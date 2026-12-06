@@ -1,0 +1,217 @@
+{# Scout -> other agents: the registry. Self-contained like _ai.html: it reads
+   its own state from /advisor/agents/registry, so it cannot regress the rest
+   of the settings view. Gated by the caller on advisor.configure. #}
+{% from "settings/_ai_signin_fields.html" import auth_select, signin_fields %}
+<div id="sa-agents-root">
+  <div class="fw-card" id="card-scout-agents">
+    <div class="fw-card-header"><h2 class="fw-card-title">{{ _('Agents Scout can consult') }}</h2></div>
+    <div class="fw-card-body">
+      <p class="text-secondary" style="font-size:13px">{{ _('Scout is the SATOM specialist. Register other agents here — one for Cisco, one for Linux, one for your firewall team\'s runbooks — and Scout can put a question to them during a chat, ask follow-ups, and answer the operator from what they said. The operator sees each consultation live and as a link to its transcript.') }}
+        <a href="{{ url_for('advisor.agent_conversations') }}">{{ _('Agent conversations') }}</a>
+        {{ _('lists every transcript; the audit log records each question as') }} <code>scout.agent_ask</code>.</p>
+      <ul class="text-secondary mb-3" style="font-size:12.5px">
+        <li>{{ _('An agent is any chat endpoint SATOM can already talk to: Ollama, OpenAI-compatible (LiteLLM, vLLM, Open WebUI, an n8n or in-house agent behind that API) or Anthropic. The model name is the agent\'s name on that endpoint.') }}</li>
+        <li>{{ _('The agent sees only the question Scout writes — never SATOM, its devices or its logs. An agent outside the LAN needs "Allow external providers" (Providers tab); its questions are redacted first and logged as exports.') }}</li>
+        <li>{{ _('Scout uses agents only when read-only tool calls are allowed. Each question counts as one of Scout\'s tool calls; one consultation holds at most the agent\'s question limit.') }}</li>
+      </ul>
+      <div id="sa-flags" class="mb-2"></div>
+      <div id="sa-agent-list" class="mb-3"></div>
+      <button type="button" class="btn btn-fw-outline btn-sm" id="sa-agent-new"><i class="bi bi-plus-lg me-1"></i>{{ _('Add agent') }}</button>
+    </div>
+  </div>
+
+  <div class="fw-card" id="sa-agent-form-card" style="display:none">
+    <div class="fw-card-header"><h2 class="fw-card-title">{{ _('Agent') }}</h2></div>
+    <div class="fw-card-body">
+      <input type="hidden" id="sa-a-editing" value="">
+      <div class="row g-2">
+        <div class="col-md-3"><label class="form-label" for="sa-a-key">{{ _('Key (slug, unique)') }}</label><input class="form-control" id="sa-a-key" placeholder="cisco"></div>
+        <div class="col-md-3"><label class="form-label" for="sa-a-label">{{ _('Label') }}</label><input class="form-control" id="sa-a-label" placeholder="{{ _('Cisco network agent') }}"></div>
+        <div class="col-md-3"><label class="form-label" for="sa-a-kind">{{ _('Kind') }}</label>
+          <select class="form-select" id="sa-a-kind">
+            <option value="ollama">{{ _('Ollama') }}</option>
+            <option value="openai">{{ _('OpenAI-compatible') }}</option>
+            <option value="anthropic">{{ _('Anthropic') }}</option>
+          </select>
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" id="sa-a-enabled" checked>
+            <label class="form-check-label" for="sa-a-enabled">{{ _('Enabled') }}</label>
+          </div>
+        </div>
+        <div class="col-12"><label class="form-label" for="sa-a-specialty">{{ _('Specialty') }} <span class="text-secondary">{{ _('(Scout reads this to decide whom to ask)') }}</span></label>
+          <input class="form-control" id="sa-a-specialty" maxlength="300" placeholder="{{ _('Cisco IOS-XE / NX-OS routing, switching, ACLs and NAT on the core in front of the WAFs') }}"></div>
+        <div class="col-md-6"><label class="form-label" for="sa-a-url">{{ _('Base URL') }}</label><input class="form-control" id="sa-a-url" placeholder="{{ _('http://192.0.2.5:11434 or https://gateway.example/v1') }}"></div>
+        <div class="col-md-3"><label class="form-label" for="sa-a-model">{{ _('Model / agent name') }}</label><input class="form-control" id="sa-a-model" placeholder="cisco-expert"></div>
+        {{ auth_select('sa-a') }}
+        <div class="col-md-6" data-auth="api_key" data-auth-of="sa-a"><label class="form-label" for="sa-a-secret">{{ _('API key') }} <span class="text-secondary">{{ _('(blank = keep)') }}</span></label><input type="password" class="form-control" id="sa-a-secret" autocomplete="new-password"></div>
+        <div class="col-md-6" data-auth="connection" data-auth-of="sa-a" hidden><label class="form-label" for="sa-a-conn">{{ _('Connection') }}</label>
+          <select class="form-select" id="sa-a-conn"><option value="">{{ _('Choose a connection') }}</option></select>
+          <div class="form-text">{{ _('A Plugin Studio HTTP connection with Session login, OAuth2 or Bearer: SATOM borrows its token, renewed by the lifetime set on the connection.') }}</div></div>
+        {{ signin_fields('sa-a') }}
+        <div class="col-md-3"><label class="form-label" for="sa-a-turns">{{ _('Questions per consultation') }}</label><input type="number" class="form-control" id="sa-a-turns" min="1" max="8" step="1"></div>
+        <div class="col-md-3"><label class="form-label" for="sa-a-timeout">{{ _('Timeout (seconds)') }}</label><input type="number" class="form-control" id="sa-a-timeout" min="10" max="300" step="5"></div>
+        <div class="col-12"><label class="form-label" for="sa-a-persona">{{ _('Persona') }} <span class="text-secondary">{{ _('(system prompt sent to the agent; blank = the default below. Leave blank when the endpoint already is an agent with its own instructions.)') }}</span></label>
+          <textarea class="form-control" id="sa-a-persona" rows="3" maxlength="4000"></textarea>
+          <div class="form-text" id="sa-a-persona-default"></div></div>
+      </div>
+      <div class="d-flex gap-2 mt-3 align-items-center">
+        <button type="button" class="btn btn-fw-primary btn-sm" id="sa-a-save">{{ _('Save agent') }}</button>
+        <button type="button" class="btn btn-fw-outline btn-sm" id="sa-a-test">{{ _('Test') }}</button>
+        <button type="button" class="btn btn-fw-outline btn-sm" id="sa-a-cancel">{{ _('Cancel') }}</button>
+        <span class="text-secondary small" id="sa-a-result"></span>
+      </div>
+      <div class="form-text">{{ _('Test asks the saved agent one short question; save first. Nothing is filed as a consultation, the audit log records the test.') }}</div>
+    </div>
+  </div>
+</div>
+
+<script src="{{ asset('js/ai_signin_form.js') }}" nonce="{{ csp_nonce }}"></script>
+<script nonce="{{ csp_nonce }}">
+(function(){
+  var root = document.getElementById('sa-agents-root');
+  if (!root) return;
+  var SI = window.SatomAiSignin;
+  if (SI) SI.bind('sa-a', 'sa-a-kind');
+  var csrf = (document.querySelector('meta[name=csrf-token]')||{}).content || '';
+  var BASE = {{ url_for('advisor.agent_registry')|tojson }};
+  var state = {agents: []};
+  function el(id){ return document.getElementById(id); }
+  function esc(s){ var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+  function api(url, opts){
+    opts = opts || {};
+    opts.headers = Object.assign({'X-CSRFToken': csrf, 'X-CSRF-Token': csrf,
+                                  'Content-Type': 'application/json'}, opts.headers || {});
+    return fetch(url, opts).then(function(r){ return r.json(); });
+  }
+
+  function renderFlags(d){
+    var bits = [];
+    if (!d.tools_enabled) bits.push('<span class="fw-badge fw-badge-warning">tool calls off</span> ' +
+      esc('Scout cannot consult agents until "Allow read-only tool calls" is on (Providers tab).'));
+    if (!d.external_allowed && (d.agents || []).some(function(a){ return a.external; }))
+      bits.push('<span class="fw-badge fw-badge-warning">external off</span> ' +
+        esc('Agents outside the LAN are refused until "Allow external providers" is on.'));
+    el('sa-flags').innerHTML = bits.map(function(b){ return '<div class="small mb-1">' + b + '</div>'; }).join('');
+  }
+
+  function renderList(d){
+    var rows = d.agents || [];
+    if (!rows.length){
+      el('sa-agent-list').innerHTML = '<div class="text-secondary small">No agents yet. Scout answers from SATOM alone.</div>';
+      return;
+    }
+    var h = '<table class="table fw-table mb-0"><thead><tr><th>Agent</th><th>Specialty</th><th>Endpoint</th>' +
+            '<th>Limits</th><th>Status</th><th></th></tr></thead><tbody>';
+    rows.forEach(function(a){
+      h += '<tr><td><strong>' + esc(a.label) + '</strong><div class="text-muted small">' + esc(a.key) + '</div></td>' +
+           '<td class="small">' + esc(a.specialty) + '</td>' +
+           '<td class="small"><code>' + esc(a.base_url) + '</code><div class="text-muted">' + esc(a.kind) + ' · ' + esc(a.model) +
+             ((a.auth || 'api_key') === 'api_key' && a.has_secret ? ' · key stored' : '') + '</div>' +
+             '<div class="text-muted"><i class="bi bi-key me-1" aria-hidden="true"></i>' + esc(SI ? SI.describe(a) : (a.auth || 'api_key')) + '</div></td>' +
+           '<td class="small">' + esc(a.max_turns) + ' questions · ' + esc(a.timeout_s) + ' s</td>' +
+           '<td>' + (a.enabled ? '<span class="fw-badge fw-badge-success">enabled</span>' : '<span class="fw-badge fw-badge-secondary">disabled</span>') +
+             (a.external ? ' <span class="fw-badge fw-badge-warning">outside the LAN</span>' : '') + '</td>' +
+           '<td class="text-nowrap"><button type="button" class="btn btn-sm btn-fw-outline" data-sa="edit" data-key="' + esc(a.key) + '">Edit</button> ' +
+           '<button type="button" class="btn btn-sm btn-fw-outline" data-sa="test" data-key="' + esc(a.key) + '">Test</button> ' +
+           '<button type="button" class="btn btn-sm btn-fw-outline" data-sa="delete" data-key="' + esc(a.key) + '">Delete</button>' +
+           '<div class="small text-secondary" data-sa-result="' + esc(a.key) + '"></div></td></tr>';
+    });
+    el('sa-agent-list').innerHTML = h + '</tbody></table>';
+  }
+
+  function refresh(){
+    return api(BASE).then(function(d){
+      state = d;
+      renderFlags(d); renderList(d);
+      var sel = el('sa-a-conn'), keep = sel.value;
+      sel.querySelectorAll('option[data-conn]').forEach(function(o){ o.remove(); });
+      (d.connections || []).forEach(function(c){
+        var o = document.createElement('option'); o.value = c.slug; o.setAttribute('data-conn', '1');
+        o.textContent = c.name + ' (' + c.auth + ')'; sel.appendChild(o);
+      });
+      sel.value = keep;
+      el('sa-a-persona-default').textContent = 'Default persona: ' + (d.default_persona || '');
+    }).catch(function(){ el('sa-agent-list').textContent = 'Could not read the agent list — no answer from SATOM.'; });
+  }
+
+  function openForm(a){
+    var lim = state.limits || {max_turns: [1, 8, 4], timeout_s: [10, 300, 120]};
+    el('sa-agent-form-card').style.display = '';
+    el('sa-a-result').textContent = '';
+    el('sa-a-editing').value = a ? a.key : '';
+    el('sa-a-key').value = a ? a.key : '';
+    el('sa-a-key').disabled = !!a;
+    el('sa-a-label').value = a ? a.label : '';
+    el('sa-a-kind').value = a ? a.kind : 'ollama';
+    el('sa-a-enabled').checked = a ? !!a.enabled : true;
+    el('sa-a-specialty').value = a ? a.specialty : '';
+    el('sa-a-url').value = a ? a.base_url : '';
+    el('sa-a-model').value = a ? a.model : '';
+    el('sa-a-secret').value = '';
+    el('sa-a-turns').value = a ? a.max_turns : lim.max_turns[2];
+    el('sa-a-timeout').value = a ? a.timeout_s : lim.timeout_s[2];
+    el('sa-a-persona').value = a ? (a.persona || '') : '';
+    var sel = el('sa-a-conn'), want = a ? (a.connection || '') : '';
+    if (want && !Array.prototype.some.call(sel.options, function(o){ return o.value === want; })){
+      var o = document.createElement('option'); o.value = want; o.textContent = want + ' (missing)'; sel.appendChild(o);
+    }
+    sel.value = want;
+    if (SI) SI.fill('sa-a', 'sa-a-kind', a);
+    el('sa-agent-form-card').scrollIntoView({block: 'nearest'});
+  }
+
+  function test(key, out){
+    out.textContent = 'Asking…';
+    api(BASE + '/' + encodeURIComponent(key) + '/test', {method: 'POST', body: '{}'}).then(function(d){
+      out.textContent = d.ok ? ('OK — ' + d.reply) : ('Failed — ' + d.error);
+    }).catch(function(){ out.textContent = 'Failed — no answer from SATOM'; });
+  }
+
+  root.addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-sa]');
+    if (b){
+      var key = b.getAttribute('data-key'), act = b.getAttribute('data-sa');
+      var a = (state.agents || []).filter(function(x){ return x.key === key; })[0];
+      if (act === 'edit') openForm(a);
+      else if (act === 'test') test(key, root.querySelector('[data-sa-result="' + key + '"]'));
+      else if (act === 'delete' && confirm('Delete agent "' + key + '"? Its transcripts stay on file.'))
+        api(BASE + '/' + encodeURIComponent(key) + '/delete', {method: 'POST', body: '{}'}).then(refresh);
+      return;
+    }
+    var id = ev.target.id || (ev.target.closest('button') || {}).id;
+    if (id === 'sa-agent-new') openForm(null);
+    else if (id === 'sa-a-cancel') el('sa-agent-form-card').style.display = 'none';
+    else if (id === 'sa-a-test'){
+      var k = el('sa-a-editing').value || el('sa-a-key').value.trim();
+      if (!k || !(state.agents || []).some(function(x){ return x.key === k; })){
+        el('sa-a-result').textContent = 'Save the agent first, then test it.'; return;
+      }
+      test(k, el('sa-a-result'));
+    }
+    else if (id === 'sa-a-save'){
+      var au = SI ? SI.read('sa-a') : {auth: 'api_key', auth_config: {}, secret: ''};
+      var body = {
+        key: el('sa-a-editing').value || el('sa-a-key').value.trim(),
+        label: el('sa-a-label').value.trim(), kind: el('sa-a-kind').value,
+        enabled: el('sa-a-enabled').checked, specialty: el('sa-a-specialty').value.trim(),
+        base_url: el('sa-a-url').value.trim(), model: el('sa-a-model').value.trim(),
+        auth: au.auth, auth_config: au.auth_config,
+        api_key: au.auth === 'api_key' ? el('sa-a-secret').value : au.secret,
+        connection: au.auth === 'connection' ? el('sa-a-conn').value : '',
+        max_turns: el('sa-a-turns').value, timeout_s: el('sa-a-timeout').value,
+        persona: el('sa-a-persona').value
+      };
+      el('sa-a-result').textContent = 'Saving…';
+      api(BASE + '/save', {method: 'POST', body: JSON.stringify(body)}).then(function(d){
+        if (!d.ok){ el('sa-a-result').textContent = d.error || 'not saved'; return; }
+        el('sa-agent-form-card').style.display = 'none';
+        refresh();
+      }).catch(function(){ el('sa-a-result').textContent = 'not saved — no answer from SATOM'; });
+    }
+  });
+
+  refresh();
+})();
+</script>

@@ -1,0 +1,43 @@
+{# How a Scout provider or agent signs in to its endpoint -- the same choices
+   and fields as VEYRS (Settings > AI > Providers). ``p`` prefixes every id
+   (ai-p, sa-a); app/static/js/ai_signin_form.js shows the fields of the chosen
+   authentication and reads them back. The API key and "Plugin Studio
+   connection" inputs stay in the caller's form, tagged data-auth="api_key" /
+   data-auth="connection". Service: app/services/ai_signin.py. #}
+{% macro auth_select(p) %}
+<div class="col-md-6"><label class="form-label" for="{{ p }}-auth">{{ _('Authentication') }}</label>
+  <select class="form-select" id="{{ p }}-auth" data-auth-select="{{ p }}" aria-describedby="{{ p }}-auth-help">
+    <option value="api_key">{{ _('API key') }}</option>
+    <option value="session">{{ _('Sign in with a user (token renewed automatically)') }}</option>
+    <option value="oauth2">{{ _('OAuth 2.0 client credentials (token renewed automatically)') }}</option>
+    <option value="connection">{{ _('Plugin Studio connection') }}</option>
+  </select>
+  <div class="form-text" id="{{ p }}-auth-help">{{ _('Signing in is for OpenAI-compatible gateways whose token expires: SATOM signs in, renews the token before it expires and signs in again when the gateway answers 401.') }}</div></div>
+{% endmacro %}
+
+{% macro signin_fields(p) %}
+<div class="col-md-6" data-auth="session oauth2" data-auth-of="{{ p }}" hidden><label class="form-label" for="{{ p }}-token_url">{{ _('Token URL') }} *</label>
+  <input class="form-control" id="{{ p }}-token_url" data-cfg="token_url" placeholder="https://ai-gateway.example.com/auth/token" autocomplete="off" spellcheck="false"></div>
+<div class="col-md-3" data-auth="session" data-auth-of="{{ p }}" hidden><label class="form-label" for="{{ p }}-username">{{ _('User name') }} *</label>
+  <input class="form-control" id="{{ p }}-username" data-cfg="username" autocomplete="off" spellcheck="false"></div>
+<div class="col-md-3" data-auth="session" data-auth-of="{{ p }}" hidden><label class="form-label" for="{{ p }}-password">{{ _('Password') }} * <span class="text-secondary">{{ _('(blank = keep)') }}</span></label>
+  <input type="password" class="form-control" id="{{ p }}-password" data-secret="session" autocomplete="new-password"></div>
+<div class="col-md-3" data-auth="session" data-auth-of="{{ p }}" hidden><label class="form-label" for="{{ p }}-username_field">{{ _('User field') }}</label>
+  <input class="form-control" id="{{ p }}-username_field" data-cfg="username_field" placeholder="username" spellcheck="false"></div>
+<div class="col-md-3" data-auth="session" data-auth-of="{{ p }}" hidden><label class="form-label" for="{{ p }}-password_field">{{ _('Password field') }}</label>
+  <input class="form-control" id="{{ p }}-password_field" data-cfg="password_field" placeholder="password" spellcheck="false"></div>
+<div class="col-md-3" data-auth="session" data-auth-of="{{ p }}" hidden><label class="form-label" for="{{ p }}-body_format">{{ _('Body') }}</label>
+  <select class="form-select" id="{{ p }}-body_format" data-cfg="body_format">
+    <option value="">{{ _('Auto (form, then JSON)') }}</option><option value="json">JSON</option><option value="form">{{ _('Form') }}</option></select></div>
+<div class="col-md-3" data-auth="oauth2" data-auth-of="{{ p }}" hidden><label class="form-label" for="{{ p }}-client_id">{{ _('Client ID') }} *</label>
+  <input class="form-control" id="{{ p }}-client_id" data-cfg="client_id" autocomplete="off" spellcheck="false"></div>
+<div class="col-md-3" data-auth="oauth2" data-auth-of="{{ p }}" hidden><label class="form-label" for="{{ p }}-client_secret">{{ _('Client secret') }} * <span class="text-secondary">{{ _('(blank = keep)') }}</span></label>
+  <input type="password" class="form-control" id="{{ p }}-client_secret" data-secret="oauth2" autocomplete="new-password"></div>
+<div class="col-md-3" data-auth="oauth2" data-auth-of="{{ p }}" hidden><label class="form-label" for="{{ p }}-scope">{{ _('Scope') }}</label>
+  <input class="form-control" id="{{ p }}-scope" data-cfg="scope" spellcheck="false"></div>
+<div class="col-md-3" data-auth="session oauth2" data-auth-of="{{ p }}" hidden><label class="form-label" for="{{ p }}-token_field">{{ _('Token field') }}</label>
+  <input class="form-control" id="{{ p }}-token_field" data-cfg="token_field" placeholder="{{ _('Auto (access_token, token, id_token)') }}" spellcheck="false"></div>
+<div class="col-md-3" data-auth="session oauth2" data-auth-of="{{ p }}" hidden><label class="form-label" for="{{ p }}-lifetime_minutes">{{ _('Session lifetime (minutes)') }}</label>
+  <input type="number" class="form-control" id="{{ p }}-lifetime_minutes" data-cfg="lifetime_minutes" min="1" max="10080" step="1" placeholder="{{ _('Auto') }}" aria-describedby="{{ p }}-lifetime-help"></div>
+<div class="col-12" data-auth="session oauth2" data-auth-of="{{ p }}" hidden><div class="form-text" id="{{ p }}-lifetime-help">{{ _('Leave the lifetime empty if you do not know it: SATOM reads it from the sign-in answer (expires_in, expires_at) or from the token itself (JWT exp), and renews the token before it expires. A value you type is a maximum; if the server says less, the server wins. The Base URL above stays the model\'s own address; the password or client secret goes only to the token URL.') }}</div></div>
+{% endmacro %}

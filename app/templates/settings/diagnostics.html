@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+{% block title %}Settings — {{ _('Diagnostics') }}{% endblock %}
+
+{#
+   Settings › System › Diagnostics.  The operator CLI's 'satom diagnose all'
+   for an operator who has the console but no shell, plus a support bundle
+   (checks + versions + this node's logs) to download.
+
+   The checks run as ROOT in the privileged runner: as the service account
+   nginx -t cannot read its keys and the root units' journal is closed, so the
+   same command would call a healthy node broken.  This page only queues,
+   polls and shows what the runner wrote (services/node_diagnostics.py).
+   The per-check detail is whatever the CLI prints: a check added to
+   'diagnose all' appears here without touching this file.
+#}
+
+{% set badge = {'ok': 'success', 'info': 'info', 'warn': 'warning', 'bad': 'danger'} %}
+{% set word = {'ok': 'pass', 'info': 'info', 'warn': 'WARN', 'bad': 'FAIL'} %}
+
+{% block content %}
+<div class="fw-page-header d-flex justify-content-between align-items-start">
+  <div>
+    <h4 class="mb-1"><i class="bi bi-clipboard2-pulse me-2"></i>Settings — {{ _('Diagnostics') }}</h4>
+    <p class="text-muted mb-0" style="font-size:13px;">
+      {{ _('Every check of the operator CLI (satom diagnose all), run as root on this node, and a support bundle with its logs to download.') }}
+      <span class="fw-badge fw-badge-secondary ms-1">{{ node }} · {{ role }}</span>
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-fw-outline btn-sm" href="{{ url_for('settings.index') }}#tab-general">
+      <i class="bi bi-arrow-left me-1"></i>{{ _('Settings') }}</a>
+  </div>
+</div>
+
+<div class="fw-settings-layout">
+  {% include "settings/_nav.html" %}
+  <div class="fw-settings-main" id="diag-root"
+       data-run-url="{{ url_for('settings.diagnostics_run') }}"
+       data-status-url="{{ url_for('settings.diagnostics_status', uid='__ID__') }}"
+       data-pending="{{ pending.id if pending else '' }}"
+       data-l-run="{{ _('Run all checks') }}" data-l-bundle="{{ _('Build support bundle') }}"
+       data-l-gone="{{ _('The request is gone from this node.') }}">
+
+  {% if unavailable %}
+    <div class="fw-alert-warning mb-3"><i class="bi bi-exclamation-triangle me-1"></i>{{ unavailable }}</div>
+  {% endif %}
+
+  {# ── actions + live progress ─────────────────────────────────────────── #}
+  <div class="fw-card mb-3 p-3">
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <button type="button" class="btn btn-fw-primary btn-sm" data-diag-action="run"
+              {% if unavailable %}disabled{% endif %}>
+        <i class="bi bi-play-circle me-1"></i>{{ _('Run all checks') }}</button>
+      <button type="button" class="btn btn-fw-secondary btn-sm" data-diag-action="bundle"
+              {% if unavailable %}disabled{% endif %}>
+        <i class="bi bi-file-earmark-zip me-1"></i>{{ _('Build support bundle') }}</button>
+      <span class="text-muted" style="font-size:12px;">
+        {{ _('Read-only: nothing on this node is changed. A bundle takes up to a few minutes.') }}</span>
+    </div>
+    <div id="diag-progress" class="mt-3 d-none">
+      <div class="d-flex align-items-center gap-2">
+        <span class="spinner-border spinner-border-sm" role="status"></span>
+        <strong id="diag-progress-title"></strong>
+        <span id="diag-progress-state" class="fw-badge fw-badge-info"></span>
+      </div>
+      <ul id="diag-progress-steps" class="mb-0 mt-2" style="font-size:12px;"></ul>
+      <div id="diag-progress-error" class="fw-alert-danger mt-2 d-none"></div>
+    </div>
+  </div>
+
+  {# ── installed software and versions ───────────────────────────────────── #}
+  <div class="fw-card mb-3 p-3">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="mb-0"><i class="bi bi-box-seam me-1"></i>{{ _('Installed software and versions') }}</h6>
+      <span class="fw-badge fw-badge-{{ badge.get(install.status, 'secondary') }}">{{ word.get(install.status, install.status) }}</span>
+    </div>
+    {% if install.findings %}
+      <ul class="mb-2">{% for f in install.findings %}<li>{{ f }}</li>{% endfor %}</ul>
+    {% else %}
+      <p class="text-muted mb-2" style="font-size:13px;">
+        {{ _('Every required component is installed and every pinned Python package matches requirements.txt.') }}</p>
+    {% endif %}
+    <details>
+      <summary style="cursor:pointer;font-size:13px;">
+        {{ _('Components') }} ({{ install.components|length }}) ·
+        {{ _('Python packages') }} {{ install.python.ok }}/{{ install.python.pinned }}</summary>
+      <table class="table table-sm mt-2 mb-0" style="font-size:12px;">
+        <thead><tr><th>{{ _('Component') }}</th><th>{{ _('Needed') }}</th><th>{{ _('State') }}</th><th>{{ _('Version') }}</th></tr></thead>
+        <tbody>
+        {% for c in install.components %}
+          <tr><td>{{ c.label }}</td><td>{{ c.need }}</td>
+              <td><span class="fw-badge fw-badge-nowrap fw-badge-{{ {'ok': 'success', 'missing': 'danger'}.get(c.state, 'secondary') }}">{{ c.state }}</span></td>
+              <td><code>{{ c.version or '—' }}</code></td></tr>
+        {% endfor %}
+        {% for m in install.python.mismatch %}
+          <tr><td>{{ m.name }} (Python)</td><td>required</td>
+              <td><span class="fw-badge fw-badge-warning fw-badge-nowrap">differs</span></td>
+              <td><code>{{ m.have }}</code> → <code>{{ m.want }}</code></td></tr>
+        {% endfor %}
+        {% for m in install.python.missing %}
+          <tr><td>{{ m.name }} (Python)</td><td>required</td>
+              <td><span class="fw-badge fw-badge-danger fw-badge-nowrap">missing</span></td>
+              <td><code>{{ m.want }}</code></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </details>
+  </div>
+
+  {# ── the checks of the last run ────────────────────────────────────────── #}
+  <div class="fw-card mb-3 p-3">
+    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+      <h6 class="mb-0"><i class="bi bi-list-check me-1"></i>{{ _('Checks') }}</h6>
+      {% if last %}
+        <div class="d-flex gap-2 align-items-center" style="font-size:12px;">
+          <span class="fw-badge fw-badge-danger">{{ counts.bad }} FAIL</span>
+          <span class="fw-badge fw-badge-warning">{{ counts.warn }} WARN</span>
+          <span class="fw-badge fw-badge-success">{{ counts.ok + counts.info }} pass</span>
+          <span class="text-muted">{{ last.updated_at }} · {{ last.requested_by }}</span>
+          <a class="btn btn-fw-outline btn-sm" href="{{ url_for('settings.diagnostics_result', uid=last.id) }}">
+            <i class="bi bi-download me-1"></i>JSON</a>
+        </div>
+      {% endif %}
+    </div>
+    {% if not last %}
+      <p class="text-muted mb-0" style="font-size:13px;">{{ _('No run yet on this node. Press Run all checks.') }}</p>
+    {% else %}
+      {% if result and result.data and result.data.as_root is sameas false %}
+        <div class="fw-alert-warning mb-2">{{ _('This result was produced without root: some checks could not run.') }}</div>
+      {% endif %}
+      {% for c in checks %}
+        <details class="border-top py-2">
+          <summary style="cursor:pointer;">
+            <span class="fw-badge fw-badge-nowrap fw-badge-{{ badge.get(c.status, 'secondary') }} me-2">{{ word.get(c.status, c.status) }}</span>
+            <strong>{{ c.name }}</strong>
+            <span class="text-muted ms-2" style="font-size:12px;">{{ c.title }}</span>
+            {% if c.status in ('warn', 'bad') and c.notes %}
+              <div class="text-muted ms-5" style="font-size:12px;">{{ c.notes[0] }}</div>
+            {% endif %}
+          </summary>
+          <div class="mt-2 ms-2">
+            {% for n in c.notes %}<div class="fw-alert-{{ 'danger' if c.status == 'bad' else ('warning' if c.status == 'warn' else 'info') }} mb-1" style="font-size:12px;">{{ n }}</div>{% endfor %}
+            {% for s in c.sections %}
+              {% if s.heading %}<div class="text-muted mt-2" style="font-size:12px;font-weight:600;">{{ s.heading }}</div>{% endif %}
+              {% if s.kind == 'rows' %}
+                <table class="table table-sm mb-1" style="font-size:12px;"><tbody>
+                {% for row in s.body %}
+                  <tr><td class="text-muted" style="width:40%;">{{ row[0] }}</td><td>{{ row[1] if row|length > 1 else '' }}</td></tr>
+                {% endfor %}
+                </tbody></table>
+              {% else %}
+                <pre class="fw-code-block mb-1" style="font-size:11px;white-space:pre-wrap;">{% for ln in s.body %}{{ ln }}
+{% endfor %}</pre>
+              {% endif %}
+            {% endfor %}
+          </div>
+        </details>
+      {% endfor %}
+    {% endif %}
+  </div>
+
+  {# ── support bundles ───────────────────────────────────────────────────── #}
+  <div class="fw-card mb-3 p-3">
+    <h6 class="mb-2"><i class="bi bi-file-earmark-zip me-1"></i>{{ _('Support bundles') }}</h6>
+    <p class="text-muted mb-2" style="font-size:12px;">
+      {{ _('Each bundle is the one sudo satom execute support bundle writes: every check, the installed versions, the host facts, the journal of the SATOM units, nginx and PostgreSQL (last 3000 lines each), the nginx configuration and the install log. Passwords, tokens, keys and credentials in URLs are redacted before packing; review a bundle before you send it outside your organisation. The newest five are kept.') }}</p>
+    {% if bundles %}
+      <table class="table table-sm mb-0" style="font-size:12px;">
+        <thead><tr><th>{{ _('Bundle') }}</th><th>{{ _('Size') }}</th><th>{{ _('Created') }}</th><th></th></tr></thead>
+        <tbody>
+        {% for b in bundles %}
+          <tr><td><code>{{ b.name }}</code></td><td>{{ (b.size / 1024)|round(1) }} KiB</td><td>{{ b.at }}</td>
+              <td class="text-end"><a class="btn btn-fw-outline btn-sm" href="{{ url_for('settings.diagnostics_bundle', name=b.name) }}">
+                <i class="bi bi-download me-1"></i>{{ _('Download') }}</a></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="text-muted mb-0" style="font-size:13px;">{{ _('No bundle yet.') }}</p>
+    {% endif %}
+  </div>
+
+  {# ── recent runs ───────────────────────────────────────────────────────── #}
+  {% if history %}
+  <details class="fw-card mb-3 p-3">
+    <summary style="cursor:pointer;"><strong>{{ _('Recent runs') }}</strong> ({{ history|length }})</summary>
+    <table class="table table-sm mt-2 mb-0" style="font-size:12px;">
+      <tbody>
+      {% for h in history %}
+        <tr><td><code>{{ h.id }}</code></td><td>{{ h.action }}</td>
+            <td><span class="fw-badge fw-badge-nowrap fw-badge-{{ {'done': 'success', 'failed': 'danger'}.get(h.state, 'info') }}">{{ h.state }}</span></td>
+            <td>{{ h.requested_by }}</td><td>{{ h.started_at }}</td>
+            <td>{{ h.error or h.stale or '' }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endif %}
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+(function () {
+  var root = document.getElementById('diag-root');
+  if (!root) return;
+  var meta = document.querySelector('meta[name="csrf-token"]');
+  var box = document.getElementById('diag-progress');
+  var title = document.getElementById('diag-progress-title');
+  var state = document.getElementById('diag-progress-state');
+  var steps = document.getElementById('diag-progress-steps');
+  var errBox = document.getElementById('diag-progress-error');
+  var buttons = root.querySelectorAll('[data-diag-action]');
+
+  function busy(on) {
+    Array.prototype.forEach.call(buttons, function (b) { b.disabled = on; });
+  }
+  function fail(msg) {
+    errBox.textContent = msg;
+    errBox.classList.remove('d-none');
+    busy(false);
+  }
+  function render(st) {
+    box.classList.remove('d-none');
+    title.textContent = (st.action === 'bundle' ? root.dataset.lBundle : root.dataset.lRun) + ' · ' + (st.id || '');
+    state.textContent = st.state + (st.current ? ' — ' + st.current.name : '');
+    while (steps.firstChild) steps.removeChild(steps.firstChild);
+    (st.steps || []).forEach(function (s) {
+      var li = document.createElement('li');
+      li.textContent = (s.ok ? '✓ ' : '✗ ') + s.name + (s.detail ? ' — ' + s.detail : '');
+      steps.appendChild(li);
+    });
+    if (st.stale) fail(st.stale);
+  }
+  function poll(uid) {
+    busy(true);
+    fetch(root.dataset.statusUrl.replace('__ID__', encodeURIComponent(uid)),
+          {credentials: 'same-origin'})
+      .then(function (r) { return r.json(); })
+      .then(function (st) {
+        render(st);
+        if (st.state === 'done') { window.location.reload(); return; }
+        if (st.state === 'failed') { fail(st.error || 'failed'); return; }
+        if (st.state === 'unknown') { fail(root.dataset.lGone); return; }
+        setTimeout(function () { poll(uid); }, 2000);
+      })
+      .catch(function (e) { fail(String(e)); });
+  }
+  Array.prototype.forEach.call(buttons, function (b) {
+    b.addEventListener('click', function () {
+      errBox.classList.add('d-none');
+      busy(true);
+      fetch(root.dataset.runUrl, {
+        method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json',
+                  'X-CSRFToken': (meta && meta.content) || ''},
+        body: JSON.stringify({action: b.dataset.diagAction})
+      }).then(function (r) { return r.json().then(function (j) { return [r.ok, j]; }); })
+        .then(function (res) {
+          if (!res[0]) { fail(res[1].error || 'could not queue'); return; }
+          poll(res[1].uid);
+        })
+        .catch(function (e) { fail(String(e)); });
+    });
+  });
+  if (root.dataset.pending) poll(root.dataset.pending);
+})();
+</script>
+{% endblock %}

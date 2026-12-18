@@ -1,0 +1,92 @@
+{# SI-0038: New user / Delete user, the same two buttons and dialogs on the
+   Profiles, Groups and Users pages (Administrator > Access > Users). Each
+   dialog walks one step at a time and sends ONE request at the end
+   (users.wizard_create / users.wizard_delete), so nothing is half made.
+   Drawn for users.manage only; a new profile also needs profiles.manage. #}
+{% if current_user and current_user.can('user_manage') %}
+<div class="d-flex gap-2 mb-3 justify-content-end" id="uw-bar">
+  <button type="button" class="btn btn-fw-primary btn-sm" data-uw-open="new"><i class="bi bi-person-plus me-1"></i>{{ _('New user') }}</button>
+  <button type="button" class="btn btn-outline-danger btn-sm" data-uw-open="del"><i class="bi bi-person-x me-1"></i>{{ _('Delete user') }}</button>
+</div>
+
+<div class="modal fade fw-modal" id="uw-new" tabindex="-1" aria-labelledby="uw-new-title" aria-hidden="true">
+  <div class="modal-dialog modal-lg"><div class="modal-content">
+    <div class="modal-header">
+      <h5 class="modal-title" id="uw-new-title"><i class="bi bi-person-plus me-2"></i>{{ _('New user') }} — <span id="uw-step-name"></span></h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+    </div>
+    <div class="modal-body" style="font-size:13px;">
+      <ol class="d-flex gap-3 list-unstyled small mb-3" id="uw-steps">
+        <li data-step="0">1. {{ _('Profile') }}</li><li data-step="1">2. {{ _('Groups') }}</li>
+        <li data-step="2">3. {{ _('Account') }}</li><li data-step="3">4. {{ _('Review') }}</li>
+      </ol>
+      <section data-pane="0">
+        <p class="text-muted">{{ _('The profile decides what the user may do (its permissions and ADOMs).') }}</p>
+        <div class="form-check"><input class="form-check-input" type="radio" name="uw-pmode" id="uw-pm-old" value="old">
+          <label class="form-check-label" for="uw-pm-old">{{ _('Use an existing profile') }}</label></div>
+        <select class="form-select form-select-sm my-2" id="uw-profile" style="max-width:360px;"></select>
+        <div class="form-check" id="uw-pm-new-row"><input class="form-check-input" type="radio" name="uw-pmode" id="uw-pm-new" value="new">
+          <label class="form-check-label" for="uw-pm-new">{{ _('Create a new profile') }}</label></div>
+        <div class="row g-2 mt-1 ms-3" id="uw-newp">
+          <div class="col-md-6"><label class="fw-form-label" for="uw-np-name">{{ _('Profile name') }}</label><input class="form-control form-control-sm" id="uw-np-name" maxlength="64"></div>
+          <div class="col-md-6"><label class="fw-form-label" for="uw-np-desc">{{ _('Description') }}</label><input class="form-control form-control-sm" id="uw-np-desc"></div>
+          <div class="col-md-6"><label class="fw-form-label" for="uw-np-base">{{ _('Permissions: copy them from') }}</label><select class="form-select form-select-sm" id="uw-np-base"></select></div>
+          <div class="col-md-6"><label class="fw-form-label" for="uw-np-kind">{{ _('Type') }}</label>
+            <select class="form-select form-select-sm" id="uw-np-kind"><option value="">{{ _('As the profile copied') }}</option><option value="console">{{ _('Console') }}</option><option value="apps">{{ _('Apps only') }}</option></select></div>
+          <div class="col-12 text-muted small">{{ _('After the user is created you can fine-tune the new profile\'s permissions on its page.') }}</div>
+        </div>
+        <div class="text-muted small mt-2" id="uw-noprof" hidden>{{ _('Creating a profile needs the profiles.manage permission.') }}</div>
+      </section>
+      <section data-pane="1" hidden>
+        <p class="text-muted">{{ _('Groups decide which Plugin Studio apps and Wiki articles are shared with the user. Optional.') }}</p>
+        <div id="uw-groups" style="max-height:220px;overflow:auto;"></div>
+        <label class="fw-form-label mt-2" for="uw-newgroup">{{ _('And a new group with this user (optional)') }}</label>
+        <input class="form-control form-control-sm" id="uw-newgroup" maxlength="64" style="max-width:360px;">
+      </section>
+      <section data-pane="2" hidden>
+        <div class="row g-2">
+          <div class="col-md-4"><label class="fw-form-label" for="uw-username">{{ _('Username') }}</label><input class="form-control form-control-sm" id="uw-username" autocomplete="off"></div>
+          <div class="col-md-4"><label class="fw-form-label" for="uw-pw">{{ _('Password') }}</label><input type="password" class="form-control form-control-sm" id="uw-pw" autocomplete="new-password" placeholder="{{ _('At least 12 characters') }}"></div>
+          <div class="col-md-4"><label class="fw-form-label" for="uw-pw2">{{ _('Confirm password') }}</label><input type="password" class="form-control form-control-sm" id="uw-pw2" autocomplete="new-password"></div>
+        </div>
+      </section>
+      <section data-pane="3" hidden><ul id="uw-review" class="mb-0"></ul></section>
+      <div id="uw-err" class="mt-2" style="font-size:12px;color:#8B1C2A;"></div>
+      <div id="uw-done" class="fw-alert fw-alert-success mt-2" hidden></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" id="uw-back">{{ _('Back') }}</button>
+      <button type="button" class="btn btn-fw-primary" id="uw-next">{{ _('Next') }}</button>
+      <button type="button" class="btn btn-fw-primary" id="uw-create" hidden><i class="bi bi-check-lg me-1"></i>{{ _('Create user') }}</button>
+    </div>
+  </div></div>
+</div>
+
+<div class="modal fade fw-modal" id="uw-del" tabindex="-1" aria-labelledby="uw-del-title" aria-hidden="true">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header">
+      <h5 class="modal-title" id="uw-del-title"><i class="bi bi-person-x me-2"></i>{{ _('Delete user') }}</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+    </div>
+    <div class="modal-body" style="font-size:13px;">
+      <label class="fw-form-label" for="uw-del-user">{{ _('Which user?') }}</label>
+      <select class="form-select form-select-sm mb-3" id="uw-del-user"></select>
+      <div id="uw-del-plan"></div>
+      <div class="form-check mt-2" id="uw-del-prow" hidden><input class="form-check-input" type="checkbox" id="uw-del-profile">
+        <label class="form-check-label" for="uw-del-profile" id="uw-del-plabel"></label></div>
+      <div id="uw-del-err" class="mt-2" style="font-size:12px;color:#8B1C2A;"></div>
+      <div id="uw-del-done" class="fw-alert fw-alert-success mt-2" hidden></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+      <button type="button" class="btn btn-danger" id="uw-del-go" disabled><i class="bi bi-trash me-1"></i>{{ _('Delete user') }}</button>
+    </div>
+  </div></div>
+</div>
+<script type="application/json" id="uw-config">{{ {
+  'data': url_for('users.wizard_data'), 'create': url_for('users.wizard_create'),
+  'base': url_for('users.wizard_delete_plan', id=0)[:-14],
+  'csrf': csrf_token()
+}|tojson }}</script>
+<script src="{{ asset('js/user_wizard.js') }}" nonce="{{ csp_nonce }}"></script>
+{% endif %}

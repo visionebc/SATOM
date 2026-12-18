@@ -1,0 +1,2686 @@
+{
+ "hidden_layer_edges": [
+  [
+   "models",
+   "clients",
+   5
+  ],
+  [
+   "core",
+   "entry",
+   1
+  ],
+  [
+   "entry",
+   "factory",
+   2
+  ],
+  [
+   "entry",
+   "models",
+   1
+  ],
+  [
+   "entry",
+   "core",
+   2
+  ],
+  [
+   "core",
+   "presentation",
+   4
+  ],
+  [
+   "factory",
+   "auth",
+   3
+  ],
+  [
+   "factory",
+   "presentation",
+   2
+  ],
+  [
+   "registry",
+   "core",
+   2
+  ],
+  [
+   "presentation",
+   "observability_lab",
+   1
+  ],
+  [
+   "services",
+   "factory",
+   2
+  ],
+  [
+   "services",
+   "auth",
+   1
+  ],
+  [
+   "auth",
+   "models",
+   4
+  ],
+  [
+   "auth",
+   "core",
+   2
+  ],
+  [
+   "auth",
+   "presentation",
+   1
+  ],
+  [
+   "observability_lab",
+   "core",
+   4
+  ],
+  [
+   "observability_lab",
+   "services",
+   3
+  ]
+ ],
+ "matrix": [
+  [
+   "models",
+   "core",
+   36
+  ],
+  [
+   "core",
+   "models",
+   12
+  ],
+  [
+   "models",
+   "models",
+   14
+  ],
+  [
+   "models",
+   "Platform (settings, security, update)",
+   9
+  ],
+  [
+   "models",
+   "Device knowledge (API/GUI registry)",
+   2
+  ],
+  [
+   "models",
+   "clients",
+   5
+  ],
+  [
+   "models",
+   "Executor (provisioning & changes)",
+   5
+  ],
+  [
+   "core",
+   "core",
+   9
+  ],
+  [
+   "core",
+   "Device knowledge (API/GUI registry)",
+   34
+  ],
+  [
+   "core",
+   "Platform (settings, security, update)",
+   6
+  ],
+  [
+   "core",
+   "Device access (read/write paths)",
+   1
+  ],
+  [
+   "core",
+   "Executor (provisioning & changes)",
+   1
+  ],
+  [
+   "core",
+   "Sentinel & AI (Scout, Advisor)",
+   3
+  ],
+  [
+   "core",
+   "presentation",
+   4
+  ],
+  [
+   "core",
+   "Intent (templates, baselines, WAF)",
+   2
+  ],
+  [
+   "core",
+   "Diagrams & Architecture",
+   1
+  ],
+  [
+   "models",
+   "Orchestrator & Alerting",
+   1
+  ],
+  [
+   "models",
+   "Collector & Monitoring",
+   2
+  ],
+  [
+   "factory",
+   "core",
+   24
+  ],
+  [
+   "factory",
+   "Platform (settings, security, update)",
+   22
+  ],
+  [
+   "factory",
+   "Executor (provisioning & changes)",
+   20
+  ],
+  [
+   "factory",
+   "auth",
+   3
+  ],
+  [
+   "factory",
+   "Plugin Studio & Script Library",
+   9
+  ],
+  [
+   "factory",
+   "presentation",
+   2
+  ],
+  [
+   "factory",
+   "Device knowledge (API/GUI registry)",
+   14
+  ],
+  [
+   "factory",
+   "Device access (read/write paths)",
+   1
+  ],
+  [
+   "factory",
+   "Collector & Monitoring",
+   8
+  ],
+  [
+   "factory",
+   "models",
+   55
+  ],
+  [
+   "factory",
+   "Diagrams & Architecture",
+   2
+  ],
+  [
+   "factory",
+   "Sentinel & AI (Scout, Advisor)",
+   6
+  ],
+  [
+   "factory",
+   "Intent (templates, baselines, WAF)",
+   1
+  ],
+  [
+   "factory",
+   "Orchestrator & Alerting",
+   6
+  ],
+  [
+   "factory",
+   "Source of Truth & history",
+   2
+  ],
+  [
+   "registry",
+   "Device knowledge (API/GUI registry)",
+   9
+  ],
+  [
+   "registry",
+   "Executor (provisioning & changes)",
+   2
+  ],
+  [
+   "registry",
+   "models",
+   6
+  ],
+  [
+   "registry",
+   "registry",
+   3
+  ],
+  [
+   "registry",
+   "core",
+   2
+  ],
+  [
+   "presentation",
+   "auth",
+   121
+  ],
+  [
+   "presentation",
+   "models",
+   294
+  ],
+  [
+   "presentation",
+   "Executor (provisioning & changes)",
+   183
+  ],
+  [
+   "presentation",
+   "Platform (settings, security, update)",
+   285
+  ],
+  [
+   "presentation",
+   "Device knowledge (API/GUI registry)",
+   325
+  ],
+  [
+   "presentation",
+   "core",
+   141
+  ],
+  [
+   "presentation",
+   "Plugin Studio & Script Library",
+   236
+  ],
+  [
+   "presentation",
+   "Orchestrator & Alerting",
+   94
+  ],
+  [
+   "presentation",
+   "Collector & Monitoring",
+   133
+  ],
+  [
+   "presentation",
+   "Device access (read/write paths)",
+   67
+  ],
+  [
+   "presentation",
+   "Intent (templates, baselines, WAF)",
+   85
+  ],
+  [
+   "presentation",
+   "Source of Truth & history",
+   78
+  ],
+  [
+   "presentation",
+   "registry",
+   16
+  ],
+  [
+   "presentation",
+   "Diagrams & Architecture",
+   32
+  ],
+  [
+   "presentation",
+   "clients",
+   33
+  ],
+  [
+   "presentation",
+   "presentation",
+   118
+  ],
+  [
+   "presentation",
+   "Sentinel & AI (Scout, Advisor)",
+   60
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Plugin Studio & Script Library",
+   335
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "models",
+   80
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Platform (settings, security, update)",
+   76
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "core",
+   33
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Source of Truth & history",
+   5
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Platform (settings, security, update)",
+   66
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Executor (provisioning & changes)",
+   49
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "models",
+   98
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Executor (provisioning & changes)",
+   121
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Intent (templates, baselines, WAF)",
+   23
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Device knowledge (API/GUI registry)",
+   49
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Device access (read/write paths)",
+   14
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Collector & Monitoring",
+   15
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Orchestrator & Alerting",
+   42
+  ],
+  [
+   "Collector & Monitoring",
+   "Device knowledge (API/GUI registry)",
+   56
+  ],
+  [
+   "Collector & Monitoring",
+   "clients",
+   36
+  ],
+  [
+   "Collector & Monitoring",
+   "Device access (read/write paths)",
+   27
+  ],
+  [
+   "Collector & Monitoring",
+   "Intent (templates, baselines, WAF)",
+   5
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Platform (settings, security, update)",
+   77
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "Intent (templates, baselines, WAF)",
+   4
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "registry",
+   25
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "Device knowledge (API/GUI registry)",
+   184
+  ],
+  [
+   "Orchestrator & Alerting",
+   "models",
+   44
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Platform (settings, security, update)",
+   24
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Executor (provisioning & changes)",
+   22
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "core",
+   56
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "presentation",
+   3
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "clients",
+   15
+  ],
+  [
+   "Source of Truth & history",
+   "core",
+   4
+  ],
+  [
+   "Source of Truth & history",
+   "models",
+   63
+  ],
+  [
+   "Source of Truth & history",
+   "registry",
+   4
+  ],
+  [
+   "Source of Truth & history",
+   "Device knowledge (API/GUI registry)",
+   17
+  ],
+  [
+   "Source of Truth & history",
+   "Executor (provisioning & changes)",
+   12
+  ],
+  [
+   "Source of Truth & history",
+   "Device access (read/write paths)",
+   1
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Source of Truth & history",
+   11
+  ],
+  [
+   "Platform (settings, security, update)",
+   "core",
+   43
+  ],
+  [
+   "Platform (settings, security, update)",
+   "models",
+   65
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "clients",
+   21
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Plugin Studio & Script Library",
+   35
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "Executor (provisioning & changes)",
+   34
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "models",
+   78
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "core",
+   43
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "Plugin Studio & Script Library",
+   4
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "Collector & Monitoring",
+   20
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "Device access (read/write paths)",
+   29
+  ],
+  [
+   "Source of Truth & history",
+   "Platform (settings, security, update)",
+   18
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Device knowledge (API/GUI registry)",
+   25
+  ],
+  [
+   "Device access (read/write paths)",
+   "Sentinel & AI (Scout, Advisor)",
+   1
+  ],
+  [
+   "Device access (read/write paths)",
+   "core",
+   33
+  ],
+  [
+   "Device access (read/write paths)",
+   "models",
+   38
+  ],
+  [
+   "Device access (read/write paths)",
+   "Platform (settings, security, update)",
+   4
+  ],
+  [
+   "Source of Truth & history",
+   "Source of Truth & history",
+   17
+  ],
+  [
+   "Collector & Monitoring",
+   "Collector & Monitoring",
+   67
+  ],
+  [
+   "Collector & Monitoring",
+   "models",
+   132
+  ],
+  [
+   "Collector & Monitoring",
+   "Executor (provisioning & changes)",
+   29
+  ],
+  [
+   "Collector & Monitoring",
+   "Platform (settings, security, update)",
+   39
+  ],
+  [
+   "Collector & Monitoring",
+   "Orchestrator & Alerting",
+   12
+  ],
+  [
+   "Collector & Monitoring",
+   "Source of Truth & history",
+   12
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "core",
+   10
+  ],
+  [
+   "Collector & Monitoring",
+   "core",
+   48
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "Platform (settings, security, update)",
+   33
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "Source of Truth & history",
+   8
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "Executor (provisioning & changes)",
+   9
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "Device knowledge (API/GUI registry)",
+   34
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "registry",
+   7
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "Intent (templates, baselines, WAF)",
+   58
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "Platform (settings, security, update)",
+   7
+  ],
+  [
+   "Diagrams & Architecture",
+   "Plugin Studio & Script Library",
+   1
+  ],
+  [
+   "Diagrams & Architecture",
+   "Diagrams & Architecture",
+   67
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Diagrams & Architecture",
+   7
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Orchestrator & Alerting",
+   16
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "presentation",
+   9
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Orchestrator & Alerting",
+   33
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Device knowledge (API/GUI registry)",
+   17
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Platform (settings, security, update)",
+   19
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "models",
+   68
+  ],
+  [
+   "Device access (read/write paths)",
+   "Device access (read/write paths)",
+   10
+  ],
+  [
+   "Device access (read/write paths)",
+   "Collector & Monitoring",
+   8
+  ],
+  [
+   "Device access (read/write paths)",
+   "Device knowledge (API/GUI registry)",
+   13
+  ],
+  [
+   "Collector & Monitoring",
+   "Plugin Studio & Script Library",
+   2
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "models",
+   61
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "registry",
+   7
+  ],
+  [
+   "Collector & Monitoring",
+   "registry",
+   17
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Plugin Studio & Script Library",
+   8
+  ],
+  [
+   "Source of Truth & history",
+   "Intent (templates, baselines, WAF)",
+   3
+  ],
+  [
+   "Source of Truth & history",
+   "clients",
+   3
+  ],
+  [
+   "Diagrams & Architecture",
+   "models",
+   12
+  ],
+  [
+   "Diagrams & Architecture",
+   "Device access (read/write paths)",
+   9
+  ],
+  [
+   "Diagrams & Architecture",
+   "Device knowledge (API/GUI registry)",
+   2
+  ],
+  [
+   "Collector & Monitoring",
+   "Diagrams & Architecture",
+   8
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "Collector & Monitoring",
+   5
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "clients",
+   2
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Diagrams & Architecture",
+   1
+  ],
+  [
+   "Device access (read/write paths)",
+   "Orchestrator & Alerting",
+   11
+  ],
+  [
+   "Device access (read/write paths)",
+   "Executor (provisioning & changes)",
+   3
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Executor (provisioning & changes)",
+   23
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Plugin Studio & Script Library",
+   19
+  ],
+  [
+   "Collector & Monitoring",
+   "Sentinel & AI (Scout, Advisor)",
+   1
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Source of Truth & history",
+   19
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Device knowledge (API/GUI registry)",
+   31
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Sentinel & AI (Scout, Advisor)",
+   61
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Collector & Monitoring",
+   9
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Sentinel & AI (Scout, Advisor)",
+   3
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Executor (provisioning & changes)",
+   14
+  ],
+  [
+   "Diagrams & Architecture",
+   "registry",
+   2
+  ],
+  [
+   "Device access (read/write paths)",
+   "registry",
+   5
+  ],
+  [
+   "Source of Truth & history",
+   "Plugin Studio & Script Library",
+   1
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Orchestrator & Alerting",
+   9
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "Orchestrator & Alerting",
+   11
+  ],
+  [
+   "Source of Truth & history",
+   "Diagrams & Architecture",
+   1
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Source of Truth & history",
+   9
+  ],
+  [
+   "Orchestrator & Alerting",
+   "registry",
+   1
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Diagrams & Architecture",
+   1
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Collector & Monitoring",
+   15
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Sentinel & AI (Scout, Advisor)",
+   6
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Intent (templates, baselines, WAF)",
+   5
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Device access (read/write paths)",
+   2
+  ],
+  [
+   "Orchestrator & Alerting",
+   "clients",
+   1
+  ],
+  [
+   "Orchestrator & Alerting",
+   "core",
+   10
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Device knowledge (API/GUI registry)",
+   18
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "presentation",
+   4
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "Device access (read/write paths)",
+   8
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "Source of Truth & history",
+   8
+  ],
+  [
+   "Diagrams & Architecture",
+   "core",
+   8
+  ],
+  [
+   "Diagrams & Architecture",
+   "Platform (settings, security, update)",
+   4
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "clients",
+   5
+  ],
+  [
+   "Device access (read/write paths)",
+   "clients",
+   1
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "factory",
+   1
+  ],
+  [
+   "Collector & Monitoring",
+   "presentation",
+   1
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "Orchestrator & Alerting",
+   2
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Collector & Monitoring",
+   3
+  ],
+  [
+   "Diagrams & Architecture",
+   "Executor (provisioning & changes)",
+   5
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Sentinel & AI (Scout, Advisor)",
+   1
+  ],
+  [
+   "Orchestrator & Alerting",
+   "presentation",
+   1
+  ],
+  [
+   "Diagrams & Architecture",
+   "Source of Truth & history",
+   2
+  ],
+  [
+   "Diagrams & Architecture",
+   "factory",
+   1
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Plugin Studio & Script Library",
+   10
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "clients",
+   4
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Collector & Monitoring",
+   11
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Device access (read/write paths)",
+   4
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Diagrams & Architecture",
+   6
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Intent (templates, baselines, WAF)",
+   3
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "auth",
+   1
+  ],
+  [
+   "Diagrams & Architecture",
+   "clients",
+   2
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "core",
+   9
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "Sentinel & AI (Scout, Advisor)",
+   2
+  ],
+  [
+   "Source of Truth & history",
+   "Orchestrator & Alerting",
+   13
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "Plugin Studio & Script Library",
+   1
+  ],
+  [
+   "Platform (settings, security, update)",
+   "clients",
+   1
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "registry",
+   2
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Device access (read/write paths)",
+   3
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Device access (read/write paths)",
+   7
+  ],
+  [
+   "Diagrams & Architecture",
+   "Collector & Monitoring",
+   1
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Diagrams & Architecture",
+   1
+  ],
+  [
+   "Source of Truth & history",
+   "Collector & Monitoring",
+   2
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Intent (templates, baselines, WAF)",
+   5
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Sentinel & AI (Scout, Advisor)",
+   1
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Intent (templates, baselines, WAF)",
+   1
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Source of Truth & history",
+   1
+  ],
+  [
+   "Device access (read/write paths)",
+   "Source of Truth & history",
+   1
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "Sentinel & AI (Scout, Advisor)",
+   4
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "presentation",
+   1
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Orchestrator & Alerting",
+   4
+  ],
+  [
+   "auth",
+   "models",
+   4
+  ],
+  [
+   "auth",
+   "Device knowledge (API/GUI registry)",
+   1
+  ],
+  [
+   "auth",
+   "auth",
+   3
+  ],
+  [
+   "auth",
+   "core",
+   2
+  ],
+  [
+   "auth",
+   "Platform (settings, security, update)",
+   12
+  ],
+  [
+   "auth",
+   "Orchestrator & Alerting",
+   5
+  ],
+  [
+   "auth",
+   "Plugin Studio & Script Library",
+   1
+  ],
+  [
+   "auth",
+   "Executor (provisioning & changes)",
+   1
+  ],
+  [
+   "auth",
+   "presentation",
+   1
+  ],
+  [
+   "clients",
+   "Orchestrator & Alerting",
+   8
+  ],
+  [
+   "clients",
+   "Device access (read/write paths)",
+   1
+  ],
+  [
+   "clients",
+   "Executor (provisioning & changes)",
+   2
+  ],
+  [
+   "clients",
+   "Platform (settings, security, update)",
+   1
+  ],
+  [
+   "clients",
+   "clients",
+   10
+  ],
+  [
+   "clients",
+   "registry",
+   8
+  ],
+  [
+   "clients",
+   "Device knowledge (API/GUI registry)",
+   1
+  ]
+ ],
+ "order": [
+  "factory",
+  "presentation",
+  "auth",
+  "Orchestrator & Alerting",
+  "Sentinel & AI (Scout, Advisor)",
+  "Collector & Monitoring",
+  "Source of Truth & history",
+  "Intent (templates, baselines, WAF)",
+  "Executor (provisioning & changes)",
+  "Diagrams & Architecture",
+  "Device knowledge (API/GUI registry)",
+  "Device access (read/write paths)",
+  "Plugin Studio & Script Library",
+  "Platform (settings, security, update)",
+  "clients",
+  "registry",
+  "models",
+  "core"
+ ],
+ "layers": {
+  "models": [
+   45,
+   11155
+  ],
+  "core": [
+   20,
+   3854
+  ],
+  "entry": [
+   3,
+   313
+  ],
+  "factory": [
+   1,
+   3862
+  ],
+  "registry": [
+   5,
+   2420
+  ],
+  "presentation": [
+   142,
+   62952
+  ],
+  "services": [
+   492,
+   249616
+  ],
+  "auth": [
+   6,
+   988
+  ],
+  "observability_lab": [
+   30,
+   5665
+  ],
+  "clients": [
+   8,
+   2256
+  ],
+  "vendor": [
+   6,
+   332
+  ],
+  "cli": [
+   29,
+   12269
+  ]
+ },
+ "layer_edges": [
+  [
+   "presentation",
+   "services",
+   1578
+  ],
+  [
+   "services",
+   "models",
+   739
+  ],
+  [
+   "services",
+   "core",
+   297
+  ],
+  [
+   "presentation",
+   "models",
+   294
+  ],
+  [
+   "presentation",
+   "core",
+   141
+  ],
+  [
+   "presentation",
+   "auth",
+   121
+  ],
+  [
+   "factory",
+   "services",
+   91
+  ],
+  [
+   "services",
+   "clients",
+   91
+  ],
+  [
+   "services",
+   "registry",
+   70
+  ],
+  [
+   "factory",
+   "models",
+   55
+  ],
+  [
+   "core",
+   "services",
+   48
+  ],
+  [
+   "models",
+   "core",
+   36
+  ],
+  [
+   "presentation",
+   "clients",
+   33
+  ],
+  [
+   "factory",
+   "core",
+   24
+  ],
+  [
+   "auth",
+   "services",
+   20
+  ],
+  [
+   "models",
+   "services",
+   19
+  ],
+  [
+   "services",
+   "presentation",
+   19
+  ],
+  [
+   "presentation",
+   "registry",
+   16
+  ],
+  [
+   "clients",
+   "services",
+   13
+  ],
+  [
+   "core",
+   "models",
+   12
+  ],
+  [
+   "registry",
+   "services",
+   11
+  ],
+  [
+   "entry",
+   "services",
+   8
+  ],
+  [
+   "clients",
+   "registry",
+   8
+  ],
+  [
+   "observability_lab",
+   "models",
+   7
+  ],
+  [
+   "registry",
+   "models",
+   6
+  ],
+  [
+   "services",
+   "vendor",
+   6
+  ],
+  [
+   "models",
+   "clients",
+   5
+  ],
+  [
+   "core",
+   "presentation",
+   4
+  ],
+  [
+   "auth",
+   "models",
+   4
+  ],
+  [
+   "observability_lab",
+   "core",
+   4
+  ],
+  [
+   "factory",
+   "auth",
+   3
+  ],
+  [
+   "observability_lab",
+   "services",
+   3
+  ],
+  [
+   "entry",
+   "factory",
+   2
+  ],
+  [
+   "entry",
+   "core",
+   2
+  ],
+  [
+   "factory",
+   "presentation",
+   2
+  ],
+  [
+   "registry",
+   "core",
+   2
+  ],
+  [
+   "services",
+   "factory",
+   2
+  ],
+  [
+   "auth",
+   "core",
+   2
+  ],
+  [
+   "core",
+   "entry",
+   1
+  ],
+  [
+   "entry",
+   "models",
+   1
+  ],
+  [
+   "presentation",
+   "observability_lab",
+   1
+  ],
+  [
+   "services",
+   "auth",
+   1
+  ],
+  [
+   "auth",
+   "presentation",
+   1
+  ]
+ ],
+ "domains": {
+  "Plugin Studio & Script Library": [
+   68,
+   36268
+  ],
+  "Source of Truth & history": [
+   25,
+   12149
+  ],
+  "Executor (provisioning & changes)": [
+   76,
+   36691
+  ],
+  "Collector & Monitoring": [
+   57,
+   32324
+  ],
+  "Platform (settings, security, update)": [
+   53,
+   20172
+  ],
+  "Device knowledge (API/GUI registry)": [
+   66,
+   34081
+  ],
+  "Orchestrator & Alerting": [
+   21,
+   14953
+  ],
+  "Device access (read/write paths)": [
+   15,
+   7747
+  ],
+  "Intent (templates, baselines, WAF)": [
+   34,
+   14610
+  ],
+  "Diagrams & Architecture": [
+   45,
+   25351
+  ],
+  "Sentinel & AI (Scout, Advisor)": [
+   32,
+   15270
+  ]
+ },
+ "domain_edges": [
+  [
+   "presentation",
+   "Device knowledge (API/GUI registry)",
+   325
+  ],
+  [
+   "presentation",
+   "Platform (settings, security, update)",
+   285
+  ],
+  [
+   "presentation",
+   "Plugin Studio & Script Library",
+   236
+  ],
+  [
+   "presentation",
+   "Executor (provisioning & changes)",
+   183
+  ],
+  [
+   "presentation",
+   "Collector & Monitoring",
+   133
+  ],
+  [
+   "Collector & Monitoring",
+   "models",
+   132
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "models",
+   98
+  ],
+  [
+   "presentation",
+   "Orchestrator & Alerting",
+   94
+  ],
+  [
+   "presentation",
+   "Intent (templates, baselines, WAF)",
+   85
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "models",
+   80
+  ],
+  [
+   "presentation",
+   "Source of Truth & history",
+   78
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "models",
+   78
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Platform (settings, security, update)",
+   76
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "models",
+   68
+  ],
+  [
+   "presentation",
+   "Device access (read/write paths)",
+   67
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Platform (settings, security, update)",
+   66
+  ],
+  [
+   "Platform (settings, security, update)",
+   "models",
+   65
+  ],
+  [
+   "Source of Truth & history",
+   "models",
+   63
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "models",
+   61
+  ],
+  [
+   "presentation",
+   "Sentinel & AI (Scout, Advisor)",
+   60
+  ],
+  [
+   "Collector & Monitoring",
+   "Device knowledge (API/GUI registry)",
+   56
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "core",
+   56
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Executor (provisioning & changes)",
+   49
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Device knowledge (API/GUI registry)",
+   49
+  ],
+  [
+   "Collector & Monitoring",
+   "core",
+   48
+  ],
+  [
+   "Orchestrator & Alerting",
+   "models",
+   44
+  ],
+  [
+   "Platform (settings, security, update)",
+   "core",
+   43
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "core",
+   43
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Orchestrator & Alerting",
+   42
+  ],
+  [
+   "Collector & Monitoring",
+   "Platform (settings, security, update)",
+   39
+  ],
+  [
+   "Device access (read/write paths)",
+   "models",
+   38
+  ],
+  [
+   "Collector & Monitoring",
+   "clients",
+   36
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Plugin Studio & Script Library",
+   35
+  ],
+  [
+   "core",
+   "Device knowledge (API/GUI registry)",
+   34
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "Executor (provisioning & changes)",
+   34
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "Device knowledge (API/GUI registry)",
+   34
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "core",
+   33
+  ],
+  [
+   "Device access (read/write paths)",
+   "core",
+   33
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "Platform (settings, security, update)",
+   33
+  ],
+  [
+   "presentation",
+   "Diagrams & Architecture",
+   32
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Device knowledge (API/GUI registry)",
+   31
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "Device access (read/write paths)",
+   29
+  ],
+  [
+   "Collector & Monitoring",
+   "Executor (provisioning & changes)",
+   29
+  ],
+  [
+   "Collector & Monitoring",
+   "Device access (read/write paths)",
+   27
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "registry",
+   25
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Device knowledge (API/GUI registry)",
+   25
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Platform (settings, security, update)",
+   24
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Intent (templates, baselines, WAF)",
+   23
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Executor (provisioning & changes)",
+   23
+  ],
+  [
+   "factory",
+   "Platform (settings, security, update)",
+   22
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Executor (provisioning & changes)",
+   22
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "clients",
+   21
+  ],
+  [
+   "factory",
+   "Executor (provisioning & changes)",
+   20
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "Collector & Monitoring",
+   20
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Platform (settings, security, update)",
+   19
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Plugin Studio & Script Library",
+   19
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Source of Truth & history",
+   19
+  ],
+  [
+   "Source of Truth & history",
+   "Platform (settings, security, update)",
+   18
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Device knowledge (API/GUI registry)",
+   18
+  ],
+  [
+   "Source of Truth & history",
+   "Device knowledge (API/GUI registry)",
+   17
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Device knowledge (API/GUI registry)",
+   17
+  ],
+  [
+   "Collector & Monitoring",
+   "registry",
+   17
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Orchestrator & Alerting",
+   16
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Collector & Monitoring",
+   15
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "clients",
+   15
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Collector & Monitoring",
+   15
+  ],
+  [
+   "factory",
+   "Device knowledge (API/GUI registry)",
+   14
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Device access (read/write paths)",
+   14
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Executor (provisioning & changes)",
+   14
+  ],
+  [
+   "Device access (read/write paths)",
+   "Device knowledge (API/GUI registry)",
+   13
+  ],
+  [
+   "Source of Truth & history",
+   "Orchestrator & Alerting",
+   13
+  ],
+  [
+   "Source of Truth & history",
+   "Executor (provisioning & changes)",
+   12
+  ],
+  [
+   "Collector & Monitoring",
+   "Orchestrator & Alerting",
+   12
+  ],
+  [
+   "Collector & Monitoring",
+   "Source of Truth & history",
+   12
+  ],
+  [
+   "Diagrams & Architecture",
+   "models",
+   12
+  ],
+  [
+   "auth",
+   "Platform (settings, security, update)",
+   12
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Source of Truth & history",
+   11
+  ],
+  [
+   "Device access (read/write paths)",
+   "Orchestrator & Alerting",
+   11
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "Orchestrator & Alerting",
+   11
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Collector & Monitoring",
+   11
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "core",
+   10
+  ],
+  [
+   "Orchestrator & Alerting",
+   "core",
+   10
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Plugin Studio & Script Library",
+   10
+  ],
+  [
+   "models",
+   "Platform (settings, security, update)",
+   9
+  ],
+  [
+   "factory",
+   "Plugin Studio & Script Library",
+   9
+  ],
+  [
+   "registry",
+   "Device knowledge (API/GUI registry)",
+   9
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "Executor (provisioning & changes)",
+   9
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "presentation",
+   9
+  ],
+  [
+   "Diagrams & Architecture",
+   "Device access (read/write paths)",
+   9
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Collector & Monitoring",
+   9
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Orchestrator & Alerting",
+   9
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Source of Truth & history",
+   9
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "core",
+   9
+  ],
+  [
+   "factory",
+   "Collector & Monitoring",
+   8
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "Source of Truth & history",
+   8
+  ],
+  [
+   "Device access (read/write paths)",
+   "Collector & Monitoring",
+   8
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Plugin Studio & Script Library",
+   8
+  ],
+  [
+   "Collector & Monitoring",
+   "Diagrams & Architecture",
+   8
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "Device access (read/write paths)",
+   8
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "Source of Truth & history",
+   8
+  ],
+  [
+   "Diagrams & Architecture",
+   "core",
+   8
+  ],
+  [
+   "clients",
+   "Orchestrator & Alerting",
+   8
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "registry",
+   7
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "Platform (settings, security, update)",
+   7
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Diagrams & Architecture",
+   7
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "registry",
+   7
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Device access (read/write paths)",
+   7
+  ],
+  [
+   "core",
+   "Platform (settings, security, update)",
+   6
+  ],
+  [
+   "factory",
+   "Sentinel & AI (Scout, Advisor)",
+   6
+  ],
+  [
+   "factory",
+   "Orchestrator & Alerting",
+   6
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "vendor",
+   6
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Sentinel & AI (Scout, Advisor)",
+   6
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Diagrams & Architecture",
+   6
+  ],
+  [
+   "models",
+   "Executor (provisioning & changes)",
+   5
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Source of Truth & history",
+   5
+  ],
+  [
+   "Collector & Monitoring",
+   "Intent (templates, baselines, WAF)",
+   5
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "Collector & Monitoring",
+   5
+  ],
+  [
+   "Device access (read/write paths)",
+   "registry",
+   5
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Intent (templates, baselines, WAF)",
+   5
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "clients",
+   5
+  ],
+  [
+   "Diagrams & Architecture",
+   "Executor (provisioning & changes)",
+   5
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Intent (templates, baselines, WAF)",
+   5
+  ],
+  [
+   "auth",
+   "Orchestrator & Alerting",
+   5
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "Intent (templates, baselines, WAF)",
+   4
+  ],
+  [
+   "Source of Truth & history",
+   "core",
+   4
+  ],
+  [
+   "Source of Truth & history",
+   "registry",
+   4
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "Plugin Studio & Script Library",
+   4
+  ],
+  [
+   "Device access (read/write paths)",
+   "Platform (settings, security, update)",
+   4
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "presentation",
+   4
+  ],
+  [
+   "Diagrams & Architecture",
+   "Platform (settings, security, update)",
+   4
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "clients",
+   4
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Device access (read/write paths)",
+   4
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "Sentinel & AI (Scout, Advisor)",
+   4
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Orchestrator & Alerting",
+   4
+  ],
+  [
+   "core",
+   "Sentinel & AI (Scout, Advisor)",
+   3
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "presentation",
+   3
+  ],
+  [
+   "Source of Truth & history",
+   "Intent (templates, baselines, WAF)",
+   3
+  ],
+  [
+   "Source of Truth & history",
+   "clients",
+   3
+  ],
+  [
+   "Device access (read/write paths)",
+   "Executor (provisioning & changes)",
+   3
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Sentinel & AI (Scout, Advisor)",
+   3
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Collector & Monitoring",
+   3
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "Intent (templates, baselines, WAF)",
+   3
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Device access (read/write paths)",
+   3
+  ],
+  [
+   "models",
+   "Device knowledge (API/GUI registry)",
+   2
+  ],
+  [
+   "entry",
+   "Plugin Studio & Script Library",
+   2
+  ],
+  [
+   "entry",
+   "Orchestrator & Alerting",
+   2
+  ],
+  [
+   "entry",
+   "Platform (settings, security, update)",
+   2
+  ],
+  [
+   "entry",
+   "Collector & Monitoring",
+   2
+  ],
+  [
+   "core",
+   "Intent (templates, baselines, WAF)",
+   2
+  ],
+  [
+   "models",
+   "Collector & Monitoring",
+   2
+  ],
+  [
+   "factory",
+   "Diagrams & Architecture",
+   2
+  ],
+  [
+   "factory",
+   "Source of Truth & history",
+   2
+  ],
+  [
+   "registry",
+   "Executor (provisioning & changes)",
+   2
+  ],
+  [
+   "Collector & Monitoring",
+   "Plugin Studio & Script Library",
+   2
+  ],
+  [
+   "Diagrams & Architecture",
+   "Device knowledge (API/GUI registry)",
+   2
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "clients",
+   2
+  ],
+  [
+   "Diagrams & Architecture",
+   "registry",
+   2
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Device access (read/write paths)",
+   2
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "Orchestrator & Alerting",
+   2
+  ],
+  [
+   "Diagrams & Architecture",
+   "Source of Truth & history",
+   2
+  ],
+  [
+   "Diagrams & Architecture",
+   "clients",
+   2
+  ],
+  [
+   "Device knowledge (API/GUI registry)",
+   "Sentinel & AI (Scout, Advisor)",
+   2
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "registry",
+   2
+  ],
+  [
+   "Source of Truth & history",
+   "Collector & Monitoring",
+   2
+  ],
+  [
+   "observability_lab",
+   "Executor (provisioning & changes)",
+   2
+  ],
+  [
+   "clients",
+   "Executor (provisioning & changes)",
+   2
+  ],
+  [
+   "core",
+   "Device access (read/write paths)",
+   1
+  ],
+  [
+   "core",
+   "Executor (provisioning & changes)",
+   1
+  ],
+  [
+   "core",
+   "Diagrams & Architecture",
+   1
+  ],
+  [
+   "models",
+   "Orchestrator & Alerting",
+   1
+  ],
+  [
+   "factory",
+   "Device access (read/write paths)",
+   1
+  ],
+  [
+   "factory",
+   "Intent (templates, baselines, WAF)",
+   1
+  ],
+  [
+   "Source of Truth & history",
+   "Device access (read/write paths)",
+   1
+  ],
+  [
+   "Device access (read/write paths)",
+   "Sentinel & AI (Scout, Advisor)",
+   1
+  ],
+  [
+   "Diagrams & Architecture",
+   "Plugin Studio & Script Library",
+   1
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Diagrams & Architecture",
+   1
+  ],
+  [
+   "Collector & Monitoring",
+   "Sentinel & AI (Scout, Advisor)",
+   1
+  ],
+  [
+   "Source of Truth & history",
+   "Plugin Studio & Script Library",
+   1
+  ],
+  [
+   "Source of Truth & history",
+   "Diagrams & Architecture",
+   1
+  ],
+  [
+   "Orchestrator & Alerting",
+   "registry",
+   1
+  ],
+  [
+   "Orchestrator & Alerting",
+   "Diagrams & Architecture",
+   1
+  ],
+  [
+   "Orchestrator & Alerting",
+   "clients",
+   1
+  ],
+  [
+   "Device access (read/write paths)",
+   "clients",
+   1
+  ],
+  [
+   "Plugin Studio & Script Library",
+   "factory",
+   1
+  ],
+  [
+   "Collector & Monitoring",
+   "presentation",
+   1
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Sentinel & AI (Scout, Advisor)",
+   1
+  ],
+  [
+   "Orchestrator & Alerting",
+   "presentation",
+   1
+  ],
+  [
+   "Diagrams & Architecture",
+   "factory",
+   1
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "auth",
+   1
+  ],
+  [
+   "Intent (templates, baselines, WAF)",
+   "Plugin Studio & Script Library",
+   1
+  ],
+  [
+   "Platform (settings, security, update)",
+   "clients",
+   1
+  ],
+  [
+   "Diagrams & Architecture",
+   "Collector & Monitoring",
+   1
+  ],
+  [
+   "Platform (settings, security, update)",
+   "Diagrams & Architecture",
+   1
+  ],
+  [
+   "Executor (provisioning & changes)",
+   "Sentinel & AI (Scout, Advisor)",
+   1
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Intent (templates, baselines, WAF)",
+   1
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "Source of Truth & history",
+   1
+  ],
+  [
+   "Device access (read/write paths)",
+   "Source of Truth & history",
+   1
+  ],
+  [
+   "Sentinel & AI (Scout, Advisor)",
+   "presentation",
+   1
+  ],
+  [
+   "auth",
+   "Device knowledge (API/GUI registry)",
+   1
+  ],
+  [
+   "auth",
+   "Plugin Studio & Script Library",
+   1
+  ],
+  [
+   "auth",
+   "Executor (provisioning & changes)",
+   1
+  ],
+  [
+   "observability_lab",
+   "Diagrams & Architecture",
+   1
+  ],
+  [
+   "clients",
+   "Device access (read/write paths)",
+   1
+  ],
+  [
+   "clients",
+   "Platform (settings, security, update)",
+   1
+  ],
+  [
+   "clients",
+   "Device knowledge (API/GUI registry)",
+   1
+  ]
+ ],
+ "fanin": [
+  [
+   "app.models",
+   664
+  ],
+  [
+   "app.extensions",
+   394
+  ],
+  [
+   "app.services.audit",
+   186
+  ],
+  [
+   "app.services.product_scope",
+   135
+  ],
+  [
+   "app.services.settings_store",
+   120
+  ],
+  [
+   "app.auth.decorators",
+   104
+  ],
+  [
+   "app.services.studio_apps",
+   90
+  ],
+  [
+   "app.registry.loader",
+   86
+  ],
+  [
+   "app.services.api_library",
+   82
+  ],
+  [
+   "app.models_cache",
+   80
+  ],
+  [
+   "app.services.jobs",
+   75
+  ],
+  [
+   "app.services.self_update",
+   73
+  ],
+  [
+   "app.services.studio_connections",
+   62
+  ],
+  [
+   "app.services.firmware_versions",
+   60
+  ],
+  [
+   "app.services.gui_products",
+   53
+  ]
+ ],
+ "modules": 787,
+ "edges": 6497,
+ "lazy_share": 0.7243343081422196
+}

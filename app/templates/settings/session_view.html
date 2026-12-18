@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Session analysis') }} #{{ rec.id }}{% endblock %}
+{# One recording: who, why, until when; the screen replay (rrweb) and the
+   timeline; hide private data; export. services/session_rec.py. #}
+{% from "partials/_hint.html" import hint %}
+{% set kind_badge = {'request': 'secondary', 'page': 'info', 'click': 'primary', 'submit': 'primary',
+                     'change': 'secondary', 'js_error': 'danger', 'fetch_error': 'danger'} %}
+{% set kind_label = {'request': _('Request'), 'page': _('Page'), 'click': _('Click'), 'submit': _('Submit'),
+                     'change': _('Field'), 'js_error': _('Script error'), 'fetch_error': _('Failed request')} %}
+{% block content %}
+{% if rec.replay %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/rrweb/style.min.css') }}">
+{% endif %}
+<div class="fw-page-header d-flex justify-content-between align-items-start">
+  <div>
+    <h4 class="mb-1"><i class="bi bi-record-circle me-2"></i>{{ _('Session analysis') }} #{{ rec.id }} · {{ meta.user }}</h4>
+    <p class="text-muted mb-0" style="font-size:13px;">
+      {% if rec.active() %}<span class="fw-badge fw-badge-danger"><i class="bi bi-record-fill me-1"></i>{{ _('Recording') }}</span>
+      {% else %}<span class="fw-badge fw-badge-secondary">{{ _('Ended') }}</span>{% endif %}
+      {{ rec.started_at | localtime }} → {{ (rec.stopped_at or rec.ends_at) | localtime }}
+      · {{ _('started by') }} {{ meta.started_by }}{% if rec.stop_reason == 'size limit' %} · {{ _('stopped at the size limit') }}{% endif %}
+      · {{ meta.reason }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-fw-outline btn-sm" href="{{ url_for('settings.session_analysis') }}">
+      <i class="bi bi-arrow-left me-1"></i>{{ _('Session analysis') }}</a>
+    {% if rec.active() %}
+    <form method="post" action="{{ url_for('settings.session_stop', rid=rec.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-fw-secondary btn-sm" type="submit"><i class="bi bi-stop-circle me-1"></i>{{ _('Stop') }}</button>
+    </form>
+    {% else %}
+    <form method="post" action="{{ url_for('settings.session_delete', rid=rec.id) }}"
+          data-confirm="{{ _('Delete this recording? It cannot be recovered.') }}" id="sess-del">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-fw-outline btn-sm" type="submit"><i class="bi bi-trash me-1"></i>{{ _('Delete') }}</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="fw-settings-layout">
+  {% include "settings/_nav.html" %}
+  <div class="fw-settings-main">
+
+  {% set view_url = url_for('settings.session_view', rid=rec.id) %}
+  {% set download_url = url_for('settings.session_export', rid=rec.id) %}
+  {% set download_label = _('Export for support') %}
+  {% include "settings/_privacy_hide.html" %}
+
+  {% if rec.active() %}
+  <div class="fw-alert-info mb-3" style="font-size:13px;"><i class="bi bi-arrow-clockwise me-1"></i>
+    {{ _('Still recording. Reload this page to see the newest events.') }}</div>
+  {% endif %}
+
+  {% if error_ids %}
+  <div class="fw-card mb-3 p-3">
+    <h6 class="mb-2"><i class="bi bi-bug me-1"></i>{{ _('Errors during this session') }}</h6>
+    {% for e in error_ids %}
+      <a class="fw-badge fw-badge-danger mono me-1" href="{{ url_for('settings.error_detail', error_id=e) }}">{{ e }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if rec.replay %}
+  <div class="fw-card mb-3 p-3" id="sess-replay"
+       data-src="{{ url_for('settings.session_replay_json', rid=rec.id, hide=hide|join(',')) }}"
+       data-l-empty="{{ _('No screen events yet: the user has not opened a page since the recording started.') }}"
+       data-l-failed="{{ _('The replay could not be loaded.') }}">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <h6 class="mb-0"><i class="bi bi-play-btn me-1"></i>{{ _('Screen replay') }}</h6>
+      {{ hint(_('What the user saw. Password fields and fields named like a secret show asterisks. Click a time in the timeline below to jump there.')) }}
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2" style="font-size:12px;">
+      <button type="button" class="btn btn-fw-primary btn-sm" data-js="rp-play" disabled>
+        <i class="bi bi-play-fill"></i> <span>{{ _('Play') }}</span></button>
+      <select class="form-select form-select-sm" style="width:auto;" data-js="rp-speed" aria-label="{{ _('Speed') }}">
+        <option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option>
+      </select>
+      <input type="range" class="form-range" style="flex:1;min-width:160px;" min="0" max="0" value="0" data-js="rp-seek" aria-label="{{ _('Position') }}">
+      <span class="mono" data-js="rp-time">0:00 / 0:00</span>
+    </div>
+    <div data-js="rp-stage" style="position:relative;overflow:hidden;background:var(--fw-surface-alt);border:1px solid var(--fw-border);border-radius:6px;min-height:120px;"></div>
+    <div data-js="rp-msg" class="text-muted mt-2 d-none" style="font-size:12px;"></div>
+  </div>
+  {% endif %}
+
+  <div class="fw-card mb-3 p-3">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <h6 class="mb-0"><i class="bi bi-list-ol me-1"></i>{{ _('Timeline') }} ({{ events|length }})</h6>
+      {{ hint(_('Everything the user did, oldest first. Request rows come from the server; pages, clicks, fields and script errors from the user\'s browser. A row in red failed.')) }}
+    </div>
+    {% if not rec.timeline %}
+      <p class="text-muted mb-0" style="font-size:13px;">{{ _('This recording was started without the timeline.') }}</p>
+    {% elif events %}
+    <div class="table-responsive" style="max-height:60vh;overflow:auto;">
+    <table class="table table-sm mb-0" style="font-size:12px;">
+      <thead><tr><th>{{ _('Time') }}</th><th>{{ _('Type') }}</th><th>{{ _('What') }}</th><th>{{ _('Detail') }}</th></tr></thead>
+      <tbody>
+      {% for e in events %}
+        {% set failed = e.kind in ('js_error', 'fetch_error') or (e.data.status is defined and e.data.status >= 400) %}
+        <tr {% if failed %}class="table-danger"{% endif %}>
+          <td class="text-nowrap mono">
+            {% if rec.replay %}<a href="#sess-replay" data-js="rp-jump" data-at="{{ e.at }}" title="{{ _('Jump to this moment in the replay') }}">{{ e.at[11:19] }}</a>
+            {% else %}{{ e.at[11:19] }}{% endif %}</td>
+          <td><span class="fw-badge fw-badge-nowrap fw-badge-{{ kind_badge.get(e.kind, 'secondary') }}">{{ kind_label.get(e.kind, e.kind) }}</span></td>
+          <td class="mono" style="word-break:break-all;">{{ e.summary }}
+            {% if e.data.error_id %}<a class="fw-badge fw-badge-danger ms-1" href="{{ url_for('settings.error_detail', error_id=e.data.error_id) }}">{{ e.data.error_id }}</a>{% endif %}</td>
+          <td>{% set extra = e.data %}{% if extra.query or extra.form or extra.value is defined or extra.stack %}
+            <details><summary style="cursor:pointer;">{{ _('show') }}</summary>
+              <pre class="mb-0" style="font-size:11px;white-space:pre-wrap;">{{ extra | tojson(indent=1) }}</pre></details>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+      <p class="text-muted mb-0" style="font-size:13px;">{{ _('No events yet. The user has to open or reload a page after the recording started.') }}</p>
+    {% endif %}
+  </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if rec.replay %}
+<script src="{{ url_for('static', filename='vendor/rrweb/rrweb.umd.min.js') }}"></script>
+<script src="{{ asset('js/session_replay.js') }}"></script>
+{% endif %}
+<script nonce="{{ csp_nonce }}">
+(function () {
+  var f = document.getElementById('sess-del');
+  if (f) f.addEventListener('submit', function (ev) { if (!confirm(f.dataset.confirm)) ev.preventDefault(); });
+})();
+</script>
+{% endblock %}

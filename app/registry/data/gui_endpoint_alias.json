@@ -1,0 +1,1008 @@
+{
+  "format": "satom.gui-alias/1",
+  "product": "fortiweb",
+  "note": "FortiWeb GUI pages that read a collection through the GUI's own API (/api/v2.0/<x>, answered 500 by cmdb) while the same objects live in a cmdb collection SATOM caches, edits and audits. Measured 2026-10-09 on fortiweb17 (7.6.8 build1128) and fortiweb18 (8.0.6 build116), GETs only. confidence: 'measured' = the same objects on both sides, or every key of the layout among the build's measured fields; 'named' = cmdb twin by name and by the SATOM menu entry with the same label, both sides empty on the lab. keys: GUI key -> cmdb key ('measured' = equal on every row; 'label' = the column title names the cmdb field). computed: columns FortiWeb computes, no cmdb field holds them. derived: a computed column counted from a cached sub-table, measured equal to the GUI.",
+  "aliases": {
+    "waf/signatures": {
+      "cmdb": "waf/signature", "confidence": "measured",
+      "evidence": "Same 16 (fortiweb17) and 10 (fortiweb18) signature sets by name on both sides.",
+      "keys": {"alertOnlyCount": "sz_alert_only_list", "signatureDisabledCount": "sz_signature_disable_list",
+               "exceptionCount": "sz_filter_list", "fpmDisableCount": "sz_fpm_disable_list",
+               "subClassDisabledCount": "sz_sub_class_disable_list",
+               "customSignatureGroup": "custom-protection-group", "sensitivity_level": "sensitivity-level", "creditCardDetectionThreshold": "credit-card-detection-threshold"},
+      "key_evidence": "creditCardDetectionThreshold: fortiweb19 7.6.8 (2026-11-01) equal on 16/16 sets, and lab-sr-03 set to 7 over cmdb read 7 in the GUI API, back to 1 read 1. alertOnlyCount / signatureDisabledCount equal on every row with varying values; the other five equal on every row (16/16, 10/10) with constant values.",
+      "derived": {"mainClassEnabledCount": {
+        "count": "main_class_list", "where": {"status": "enable"}, "size": "sz_main_class_list",
+        "evidence": "fortiweb17 7.6.8, 2026-10-11: the GUI list's mainClassEnabledCount equals the set's main_class_list rows with status enable on 16/16 sets (6 of 10, 9 of 10, and 0 for the 6 empty sets)."}}
+    },
+    "waf/openapi.openapischemafile": {
+      "cmdb": "waf/openapi-file", "confidence": "measured",
+      "evidence": "Same 6 OpenAPI files by name on fortiweb17; both empty on fortiweb18."
+    },
+    "system/network.datasource_interface": {
+      "cmdb": "system/interface", "confidence": "measured",
+      "evidence": "fortiweb19 7.6.8 (2026-11-01): the GUI's Interface source and cmdb system/interface list the same names (port1, port2, port3)."
+    },
+    "system/admin.certlocal": {
+      "cmdb": "system/admin-certificate.local", "confidence": "measured",
+      "evidence": "fortiweb19 7.6.8 (2026-11-01): the GUI API and cmdb system/admin-certificate.local list the same 2 certificates by name."
+    },
+    "system/admin.certca": {
+      "cmdb": "system/admin-certificate.ca", "confidence": "named",
+      "evidence": "Same family as system/admin.certlocal -> admin-certificate.local (measured); both empty on fortiweb19 7.6.8 (2026-11-01)."
+    },
+    "system/certificate.crl": {
+      "cmdb": "system/certificate.crl", "confidence": "named",
+      "evidence": "GUI API and cmdb both answer 200 and both are empty on fortiweb19 7.6.8 (2026-11-01); same name."
+    },
+    "system/system_external_resource": {
+      "cmdb": "system/external-resource", "confidence": "measured",
+      "evidence": "fortiweb19 7.6.8 (2026-11-01): lab-ext-01 created over cmdb system/external-resource was listed by name in the GUI API's payload (IP List's IP External source), and gone from both after the delete."
+    },
+    "system/certificate.local": {
+      "cmdb": "system/certificate.local", "confidence": "measured",
+      "evidence": "fortiweb19 7.6.8 (2026-11-01): GUI API and cmdb list the same 8 local certificates by name; only the GUI API row carries pkey_type (1 RSA, 3 ECC) and cert_type, which the GUI's Certificate Group and SNI selectors filter on."
+    },
+    "system/certificate.ocsp_sign_certs": {
+      "cmdb": "system/certificate.ocsp-signing-certs", "confidence": "measured",
+      "evidence": "Every layout key among the measured fields of the cmdb collection on 7.6.8 and 8.0.6; both empty on the lab."
+    },
+    "system/certificate.xmlservercertificate": {
+      "cmdb": "system/certificate.xml-server-certificate", "confidence": "named",
+      "evidence": "cmdb GET 200 on both builds, empty; SATOM menu entry 'XML Certificate' (xml_server_certificate)."
+    },
+    "system/certificate.xmlclientcertificate": {
+      "cmdb": "system/certificate.xml-client-certificate", "confidence": "named",
+      "evidence": "cmdb GET 200 on both builds, empty; SATOM menu entry 'XML Certificate' (xml_client_certificate)."
+    },
+    "system/certificate.tslca": {
+      "cmdb": "system/certificate.tsl-ca", "confidence": "named",
+      "evidence": "cmdb GET 200 on both builds, empty; SATOM menu entry 'CA' (certificate_tsl_ca)."
+    },
+    "system/certificate.intermediateca": {
+      "cmdb": "system/certificate.intermediate-certificate", "confidence": "named",
+      "evidence": "cmdb GET 200 on both builds, empty; SATOM menu entry 'Intermediate CA' (system_certificate_intermediate_certificate)."
+    },
+    "wvs/wvspolicy": {
+      "cmdb": "wvs/policy", "confidence": "named",
+      "evidence": "cmdb GET 200 on both builds; both sides empty on the lab."
+    }
+  },
+  "pages": {
+    "router/1": {
+      "cmdb": "router/policy",
+      "confidence": "measured",
+      "evidence": "The 8.0.8 crawl (fortiweb21, no policy route on the unit) bound five of the eight Policy Route columns to nothing (col1, col3 to col6: every cell n/a). With one row on the unit, router/policy answered iif, oif, src, dst and gateway (plus iif_val / oif_val) on fortiweb17 (7.6.8) and fortiweb18 (8.0.6), the keys the 8.0.8 CLI tree of fortiweb21 lists for router policy. Incoming / Outgoing Interface of the dialog had no key (GUI model selectedInInterface / selectedOutInterface): tied to iif / oif.",
+      "keys": {
+        "col1": "iif",
+        "col3": "oif",
+        "col4": "src",
+        "col5": "dst",
+        "col6": "gateway"
+      },
+      "fields": [
+        {
+          "dialog": "dialog_policy_route",
+          "match": {
+            "gui_id": "selectedInInterface"
+          },
+          "set": {
+            "key": "iif",
+            "key_from": "measured",
+            "source": "system.interface",
+            "ref_api": "system/network.datasource_interface"
+          }
+        },
+        {
+          "dialog": "dialog_policy_route",
+          "match": {
+            "gui_id": "selectedOutInterface"
+          },
+          "set": {
+            "key": "oif",
+            "key_from": "measured",
+            "source": "system.interface",
+            "ref_api": "system/network.datasource_interface"
+          }
+        }
+      ]
+    },
+    "basic/0": {
+      "cmdb": "system/ha",
+      "confidence": "named",
+      "label": "Settings",
+      "evidence": "HA Settings was crawled on standalone units (8.0.8 fortiweb21, 7.6.8, 8.0.6): most show / hide conditions are GUI code the crawl could not read (drawn unknown, so the cloud-only controls showed on a KVM cluster), Peer IP Address was bound to tunnel-local (it showed the local address), and Role / IP / Server Port / Config Sync Port were bound to mode and eip-addr (saving would have written the HA mode as server or client). Keys from the 8.0.8 CLI tree and REST sweep of fortiweb21 (system ha has tunnel-peer, hbdev, ha-mgmt-status, ha-mgmt-interface; no role and no sync port). Sections and conditions as an 8.0.8 Active-Passive cluster over a UDP tunnel draws them (reported by the operator 2026-12-17); not yet re-crawled on a lab unit in HA.",
+      "fields": [
+        {
+          "dialog": "basic_form",
+          "contexts": {
+            "platform_aws": {
+              "platform_in": [
+                "AWS"
+              ]
+            },
+            "platform_azure": {
+              "platform_in": [
+                "AZURE"
+              ]
+            },
+            "platform_gcp": {
+              "platform_in": [
+                "GCP"
+              ]
+            },
+            "platform_oci": {
+              "platform_in": [
+                "OCI"
+              ]
+            },
+            "platform_cloud_lb": {
+              "platform_in": [
+                "AZURE",
+                "GCP",
+                "OCI"
+              ]
+            }
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "key": "mode",
+            "kind": "select"
+          },
+          "set": {
+            "options": [
+              {
+                "label": "Standalone",
+                "value": "standalone"
+              },
+              {
+                "label": "Active-Passive",
+                "value": "active-passive"
+              },
+              {
+                "label": "Active-Active-Standard",
+                "value": "active-active-standard"
+              },
+              {
+                "label": "Active-Active-High Volume",
+                "value": "active-active-high-volume"
+              }
+            ],
+            "options_by": null
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "key": "priority"
+          },
+          "set": {
+            "cond": {
+              "op": "ne",
+              "args": [
+                {
+                  "field": "mode"
+                },
+                {
+                  "lit": "standalone"
+                }
+              ]
+            },
+            "required_when": null
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "key": "override"
+          },
+          "set": {
+            "cond": {
+              "op": "ne",
+              "args": [
+                {
+                  "field": "mode"
+                },
+                {
+                  "lit": "standalone"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "label": "Role"
+          },
+          "drop": true
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "label": "IP"
+          },
+          "drop": true
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "label": "Server Port"
+          },
+          "drop": true
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "label": "Config Sync Port"
+          },
+          "drop": true
+        },
+        {
+          "dialog": "basic_form",
+          "block": 1,
+          "set": {
+            "cond": {
+              "op": "ne",
+              "args": [
+                {
+                  "field": "mode"
+                },
+                {
+                  "lit": "standalone"
+                }
+              ]
+            },
+            "title": "Networking Settings"
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "key": "network-type"
+          },
+          "set": {
+            "options": [
+              {
+                "label": "Flat",
+                "value": "flat"
+              },
+              {
+                "label": "UDP Tunnel",
+                "value": "udp-tunnel"
+              }
+            ],
+            "options_by": null
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "block": 2,
+          "set": {
+            "cond": {
+              "op": "ne",
+              "args": [
+                {
+                  "field": "mode"
+                },
+                {
+                  "lit": "standalone"
+                }
+              ]
+            },
+            "title": "Cluster Settings"
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "key": "group-id"
+          },
+          "set": {
+            "required_when": null
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "label": "Local IP Address"
+          },
+          "set": {
+            "cond": {
+              "op": "eq",
+              "args": [
+                {
+                  "field": "network-type"
+                },
+                {
+                  "lit": "udp-tunnel"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "block": 3,
+          "set": {
+            "cond": {
+              "op": "and",
+              "args": [
+                {
+                  "op": "ne",
+                  "args": [
+                    {
+                      "field": "mode"
+                    },
+                    {
+                      "lit": "standalone"
+                    }
+                  ]
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "field": "network-type"
+                    },
+                    {
+                      "lit": "udp-tunnel"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "label": "Peer IP Address"
+          },
+          "set": {
+            "key": "tunnel-peer",
+            "key_from": "measured"
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "kind": "text",
+            "label": "",
+            "key": null
+          },
+          "drop": true
+        },
+        {
+          "dialog": "basic_form",
+          "block": 4,
+          "set": {
+            "cond": {
+              "op": "ne",
+              "args": [
+                {
+                  "field": "mode"
+                },
+                {
+                  "lit": "standalone"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "key": "eip-addr",
+            "label": "Elastic IP Address"
+          },
+          "set": {
+            "cond": {
+              "ctx": "platform_aws"
+            }
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "key": "eip-aid"
+          },
+          "set": {
+            "cond": {
+              "ctx": "platform_aws"
+            }
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "key": "l7-persistence-sync"
+          },
+          "set": {
+            "cond": null
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "key": "hlck-sync"
+          },
+          "set": {
+            "cond": null
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "key": "session-pickup"
+          },
+          "set": {
+            "cond": {
+              "op": "or",
+              "args": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "field": "mode"
+                    },
+                    {
+                      "lit": "active-active-standard"
+                    }
+                  ]
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "field": "mode"
+                    },
+                    {
+                      "lit": "active-active-high-volume"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "label": "Heartbeat Interface"
+          },
+          "set": {
+            "key": "hbdev",
+            "key_from": "measured",
+            "cond": {
+              "op": "ne",
+              "args": [
+                {
+                  "field": "network-type"
+                },
+                {
+                  "lit": "udp-tunnel"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "key": "sdn-connector"
+          },
+          "set": {
+            "cond": {
+              "ctx": "platform_cloud_lb"
+            }
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "key": "lb-name"
+          },
+          "set": {
+            "cond": {
+              "ctx": "platform_azure"
+            }
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "key": "lb-gcp"
+          },
+          "set": {
+            "cond": {
+              "ctx": "platform_gcp"
+            }
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "key": "lb-ocid"
+          },
+          "set": {
+            "cond": {
+              "ctx": "platform_oci"
+            }
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "label": "HA Member"
+          },
+          "set": {
+            "text": "FortiWeb lists the cluster members here (Host Name, Serial Number, Priority, HA Role). SATOM does not read that list yet: check it on the device."
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "block": 5,
+          "set": {
+            "cond": {
+              "op": "ne",
+              "args": [
+                {
+                  "field": "mode"
+                },
+                {
+                  "lit": "standalone"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "dialog": "basic_form",
+          "match": {
+            "label": "Interface",
+            "kind": "ref"
+          },
+          "set": {
+            "key": "ha-mgmt-interface",
+            "key_from": "measured"
+          },
+          "insert": {
+            "key": "ha-mgmt-status",
+            "key_from": "measured",
+            "kind": "toggle",
+            "label": "Reserved Management Interface",
+            "label_key": "haconfig.ha_mgmt_status",
+            "on": "enable",
+            "off": "disable"
+          }
+        }
+      ]
+    },
+    "time/0": {
+      "cmdb": "system/ntp",
+      "confidence": "measured",
+      "evidence": "The GUI reads system/maintenance.systemtime (timeZone, daylightSaving, the clock) and was measured writing Set Time / Sync Interval to cmdb system/ntp. On fortiweb17 (7.6.8) and fortiweb18 (8.0.6): system/ntp holds ntpsync + syncinterval, system/ntp/ntpserver the server table (pool.ntp.org on both), system/global timezone '04' = GUI timeZone 4 and dst 'disable' = daylightSaving 0. The 8.0.6 crawl tied the server table to system/admin; corrected here.",
+      "fields": [
+        {
+          "dialog": "time_form",
+          "match": {
+            "key": "systemTime"
+          },
+          "set": {
+            "read_api": "system/maintenance.systemtime"
+          }
+        },
+        {
+          "dialog": "time_form",
+          "match": {
+            "key": "timeZone"
+          },
+          "set": {
+            "key": "timezone",
+            "bind": {
+              "endpoint": "system/global",
+              "key": "timezone",
+              "method": "PUT"
+            },
+            "pad": 2
+          }
+        },
+        {
+          "dialog": "time_form",
+          "match": {
+            "key": "daylightSaving"
+          },
+          "set": {
+            "key": "dst",
+            "bind": {
+              "endpoint": "system/global",
+              "key": "dst",
+              "method": "PUT"
+            },
+            "on": "enable",
+            "off": "disable",
+            "label": "Automatically adjust clock for daylight saving changes",
+            "label_key": "system_time.dst"
+          }
+        },
+        {
+          "dialog": "time_form",
+          "match": {
+            "kind": "select",
+            "key": null,
+            "nth": 0
+          },
+          "set": {
+            "cond": {
+              "op": "eq",
+              "args": [
+                {
+                  "field": "ntpsync"
+                },
+                {
+                  "lit": "disable"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "dialog": "time_form",
+          "match": {
+            "kind": "select",
+            "key": null,
+            "nth": 1
+          },
+          "set": {
+            "cond": {
+              "op": "eq",
+              "args": [
+                {
+                  "field": "ntpsync"
+                },
+                {
+                  "lit": "disable"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "dialog": "time_form",
+          "match": {
+            "key": "syncinterval"
+          },
+          "set": {
+            "cond": {
+              "op": "eq",
+              "args": [
+                {
+                  "field": "ntpsync"
+                },
+                {
+                  "lit": "enable"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "dialog": "time_form",
+          "match": {
+            "kind": "table"
+          },
+          "set": {
+            "endpoint": "system/ntp/ntpserver",
+            "subtable": "ntpserver",
+            "columns": [
+              {
+                "id": "id",
+                "label": "ID"
+              },
+              {
+                "id": "server",
+                "label": "Server"
+              },
+              {
+                "id": "ip-type",
+                "label": "IP Type"
+              },
+              {
+                "id": "authentication",
+                "label": "Authentication"
+              },
+              {
+                "id": "key-type",
+                "label": "Key Type"
+              },
+              {
+                "id": "key-id",
+                "label": "Key ID"
+              }
+            ]
+          }
+        },
+        {
+          "dialog": "time_form-row1",
+          "match": {
+            "label": "Server",
+            "nth": 0
+          },
+          "set": {
+            "key": "server",
+            "cond": null
+          }
+        },
+        {
+          "dialog": "time_form-row1",
+          "match": {
+            "label": "Server",
+            "nth": 1
+          },
+          "drop": true
+        },
+        {
+          "dialog": "time_form-row1",
+          "match": {
+            "label": "Server",
+            "nth": 2
+          },
+          "drop": true
+        },
+        {
+          "dialog": "time_form-row1",
+          "match": {
+            "label": "IP Type"
+          },
+          "set": {
+            "key": "ip-type"
+          }
+        },
+        {
+          "dialog": "time_form-row1",
+          "match": {
+            "label": "Authentication"
+          },
+          "set": {
+            "key": "authentication"
+          }
+        },
+        {
+          "dialog": "time_form-row1",
+          "match": {
+            "label": "Key Type"
+          },
+          "set": {
+            "key": "key-type"
+          }
+        },
+        {
+          "dialog": "time_form-row1",
+          "match": {
+            "label": "Key"
+          },
+          "set": {
+            "key": "key"
+          }
+        },
+        {
+          "dialog": "time_form-row1",
+          "match": {
+            "label": "Key ID"
+          },
+          "set": {
+            "key": "key-id"
+          }
+        }
+      ]
+    },
+    "fortisandbox/0": {
+      "cmdb": "system/fortisandbox", "confidence": "measured",
+      "evidence": "The crawl named the FortiGuard object the page also reads; all 6 layout keys (type, server, cache-timeout, email, interval, region) are measured fields of system/fortisandbox on 8.0.6 and its single object answers 200."
+    },
+    "automation/0": {
+      "cmdb": "system/automation-stitch", "confidence": "named",
+      "evidence": "The crawl bound no collection (newer GUI shell). Columns Name / Status / Trigger / Action Count / Description are fields of system/automation-stitch (measured on 8.0.6: name, status, trigger, sz_action_member, comments); 8 stitches on both labs.",
+      "keys": {"stitchStatus": "status", "col2": "trigger", "dbVersionType": "sz_action_member"},
+      "key_evidence": "label"
+    }
+  },
+  "extend": {
+    "basic": {
+      "confidence": "named",
+      "evidence": "FortiWeb draws HA Static Routing and HA Policy Route on System > High Availability only on a unit in HA (reported on an 8.0.8 cluster, 2026-12-17); every lab unit was standalone when crawled, so the crawl filed system/ha-mgmt-router-static and system/ha-mgmt-router-policy under Not in GUI. Keys from the 8.0.8 CLI tree of fortiweb21 (static: id, dst, gateway, device; policy: id, src, dst, gateway, iif, oif, priority, with no action and no fwmark); cmdb answered both on fortiweb21 (8.0.8) and fortiweb17 (7.6.8). Columns and dialogs follow the measured 8.0.8 Network > Route layouts of the same keys.",
+      "views": [
+        {
+          "label": "HA Static Routing",
+          "endpoint": "system/ha-mgmt-router-static",
+          "columns": [
+            {
+              "id": "dst",
+              "label": "IP/Mask(IPv4/IPv6)"
+            },
+            {
+              "id": "gateway",
+              "label": "Gateway(IPv4/IPv6)"
+            },
+            {
+              "id": "device",
+              "label": "Device"
+            }
+          ],
+          "create_menu": [
+            {
+              "dialog": "ha_static_route",
+              "label": null
+            }
+          ],
+          "dialogs": [
+            {
+              "dialog": "ha_static_route"
+            }
+          ],
+          "state": null
+        },
+        {
+          "label": "HA Policy Route",
+          "endpoint": "system/ha-mgmt-router-policy",
+          "columns": [
+            {
+              "id": "iif",
+              "label": "Incoming"
+            },
+            {
+              "id": "oif",
+              "label": "Outgoing"
+            },
+            {
+              "id": "src",
+              "label": "Source(IPv4/IPv6)"
+            },
+            {
+              "id": "dst",
+              "label": "IP/Mask(IPv4/IPv6)"
+            },
+            {
+              "id": "gateway",
+              "label": "Gateway(IPv4/IPv6)"
+            },
+            {
+              "id": "priority",
+              "label": "Priority"
+            }
+          ],
+          "create_menu": [
+            {
+              "dialog": "ha_policy_route",
+              "label": null
+            }
+          ],
+          "dialogs": [
+            {
+              "dialog": "ha_policy_route"
+            }
+          ],
+          "state": null
+        }
+      ],
+      "dialogs": {
+        "ha_static_route": {
+          "endpoint": "system/ha-mgmt-router-static",
+          "title": {
+            "edit": "HA Static Route",
+            "new": "HA Static Route"
+          },
+          "explored": {
+            "complete": true,
+            "trials": 0
+          },
+          "blocks": [
+            {
+              "title": null,
+              "fields": [
+                {
+                  "key": "dst",
+                  "key_from": "cli-tree",
+                  "kind": "text",
+                  "label": "Destination IP/Mask(IPv4/IPv6)"
+                },
+                {
+                  "key": "gateway",
+                  "key_from": "cli-tree",
+                  "kind": "text",
+                  "label": "Gateway(IPv4/IPv6)"
+                },
+                {
+                  "key": "device",
+                  "key_from": "cli-tree",
+                  "kind": "ref",
+                  "label": "Interface",
+                  "required": true,
+                  "source": "system.interface",
+                  "ref_api": "system/network.datasource_interface"
+                }
+              ]
+            }
+          ]
+        },
+        "ha_policy_route": {
+          "endpoint": "system/ha-mgmt-router-policy",
+          "title": {
+            "edit": "HA Policy Route",
+            "new": "HA Policy Route"
+          },
+          "explored": {
+            "complete": true,
+            "trials": 0
+          },
+          "blocks": [
+            {
+              "title": null,
+              "fields": [
+                {
+                  "key": null,
+                  "kind": "display",
+                  "label": "If Traffic Matches:"
+                },
+                {
+                  "key": "iif",
+                  "key_from": "cli-tree",
+                  "kind": "ref",
+                  "label": "Incoming Interface",
+                  "source": "system.interface",
+                  "ref_api": "system/network.datasource_interface"
+                },
+                {
+                  "key": "src",
+                  "key_from": "cli-tree",
+                  "kind": "text",
+                  "label": "Source Address/Mask (IPv4/IPv6)"
+                },
+                {
+                  "key": "dst",
+                  "key_from": "cli-tree",
+                  "kind": "text",
+                  "label": "Destination Address/Mask (IPv4/IPv6)"
+                },
+                {
+                  "key": null,
+                  "kind": "display",
+                  "label": "Force Traffic to:"
+                },
+                {
+                  "key": "oif",
+                  "key_from": "cli-tree",
+                  "kind": "ref",
+                  "label": "Outgoing Interface",
+                  "required": true,
+                  "source": "system.interface",
+                  "ref_api": "system/network.datasource_interface"
+                },
+                {
+                  "key": "gateway",
+                  "key_from": "cli-tree",
+                  "kind": "text",
+                  "label": "Gateway Address (IPv4/IPv6)"
+                },
+                {
+                  "key": "priority",
+                  "key_from": "cli-tree",
+                  "kind": "number",
+                  "label": "Priority"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "live": {
+    "policy/serverobjects.global.predefineddatatype": "FortiWeb's predefined data types (46): GUI API only, cmdb has no collection (500).",
+    "policy/serverobjects.global.predefinedglobalwhitelist": "FortiWeb's predefined global allow list: GUI API only; the cmdb group collection holds the user's groups, not these entries.",
+    "wvs/scanhistory": "Web Vulnerability Scan history: GUI API only, cmdb has no collection."
+  }
+}

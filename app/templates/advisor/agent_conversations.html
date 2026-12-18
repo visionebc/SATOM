@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Agent conversations') }} — SATOM{% endblock %}
+{#  LIGHT THEME: fw-card / fw-table / fw-badge-* only; no script.            #}
+{% block content %}
+<div class="fw-page-header">
+  <div>
+    <h1 class="fw-page-title"><i class="bi bi-people me-2 text-accent"></i>{{ _('Agent conversations') }}</h1>
+    <p class="fw-page-sub">{{ _('Every time Scout consulted another agent, with the full transcript as it was sent and as it came back. Questions to an agent outside the LAN are redacted first; a failed call is listed too.') }}
+      {% if sees_all %}{{ _('You see every operator\'s consultations.') }}{% else %}{{ _('You see your own consultations.') }}{% endif %}
+      {{ _('Newest 200.') }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    {% if conversation %}<a class="btn btn-fw-outline" href="{{ url_for('advisor.agent_conversations') }}">{{ _('All conversations') }}</a>{% endif %}
+    <a class="btn btn-fw-outline" href="{{ url_for('advisor.index') }}"><i class="bi bi-stars me-1"></i>{{ _('Scout') }}</a>
+    {% if current_user.can('advisor.configure') %}
+    <a class="btn btn-fw-outline" href="{{ url_for('settings.index') }}#tab-ai-agents"><i class="bi bi-gear me-1"></i>{{ _('Configure agents') }}</a>
+    {% endif %}
+  </div>
+</div>
+<div class="fw-card">
+  <div class="fw-card-body p-0">
+    {% if rows %}
+    <table class="table fw-table mb-0">
+      <thead><tr><th>#</th><th>{{ _('When (UTC)') }}</th><th>{{ _('Agent') }}</th><th>{{ _('First question') }}</th>
+        <th>{{ _('Turns') }}</th><th>{{ _('Outcome') }}</th><th>{{ _('Scout chat') }}</th><th>{{ _('By') }}</th></tr></thead>
+      <tbody>
+      {% for r in rows %}{% set s = r.summary() %}
+      <tr>
+        <td><a href="{{ url_for('advisor.agent_conversation', cid=r.id) }}">{{ r.id }}</a></td>
+        <td class="text-nowrap">{{ r.created_at.strftime('%Y-%m-%d %H:%M') if r.created_at }}</td>
+        <td>{{ r.agent_label }} <span class="text-muted small">({{ r.agent_key }})</span>
+          {% if r.external %}<span class="fw-badge fw-badge-warning">{{ _('external') }}</span>{% endif %}</td>
+        <td><a href="{{ url_for('advisor.agent_conversation', cid=r.id) }}">{{ s.first_question|truncate(110) }}</a></td>
+        <td>{{ r.turns }}</td>
+        <td>{% if r.ok %}<span class="fw-badge fw-badge-success">{{ _('answered') }}</span>
+            {% else %}<span class="fw-badge fw-badge-danger" title="{{ r.error }}">{{ _('failed') }}</span>{% endif %}</td>
+        <td>{% if r.conversation_id %}<a href="{{ url_for('advisor.open_conversation', cid=r.conversation_id) }}">#{{ r.conversation_id }}</a>{% else %}—{% endif %}</td>
+        <td>{{ r.username }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="p-3 mb-0 text-muted">{{ _('Scout has not consulted another agent yet. Agents are registered under Settings → AI → Scout → Agents, and Scout can use them when read-only tool calls are allowed.') }}</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

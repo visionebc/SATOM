@@ -1,0 +1,87 @@
+/* Developer reference (dev-*): additions on top of dc.css, using the
+   site's theme variables only, so aurora / abyss / classic all work. */
+.dv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 1em 0; }
+.dv-grid > div { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; background: var(--surface); }
+.dv-grid span { display: block; font-size: .72rem; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
+.dv-grid b { font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; }
+.dv-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin: 1em 0 1.4em; }
+.dv-tiles > div { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px; background: var(--surface); text-align: center; }
+.dv-tiles b { display: block; font-size: 1.35rem; color: var(--accent); }
+.dv-tiles span { font-size: .78rem; color: var(--text-2); }
+.dv-purpose { border-left: 3px solid var(--accent); padding: 6px 12px; background: var(--surface-2); border-radius: 0 var(--radius) var(--radius) 0; }
+.dv-fn { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 10px 14px; margin: 14px 0; background: var(--surface); scroll-margin-top: 120px; }
+.dv-fn:target { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.dv-fn h3 { margin: 0 0 .5em; font-size: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dv-pill { font-size: .7rem; font-weight: 600; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--border); color: var(--text-2); }
+.dv-dl { display: grid; grid-template-columns: minmax(130px, 210px) 1fr; gap: 4px 14px; margin: .4em 0; font-size: .88rem; }
+.dv-dl dt { color: var(--text-2); font-weight: 600; }
+.dv-dl dd { margin: 0; overflow-wrap: anywhere; min-width: 0; }
+.dv-dl dd .dc-table { margin: 0; }
+.dv-doc-s { white-space: pre-wrap; font-size: .86rem; background: var(--surface-2); border-radius: var(--radius); padding: 6px 10px; max-height: 18em; overflow: auto; }
+.dv-limits { font-size: .8rem; color: var(--text-2); }
+.dv-badge { font-size: .7rem; font-weight: 700; padding: 1px 8px; border-radius: 99px; }
+.dv-ok { background: color-mix(in srgb, #2f9e44 16%, transparent); color: #2f9e44; }
+.dv-bad { background: color-mix(in srgb, #e03131 16%, transparent); color: #e03131; }
+.dv-warn { background: color-mix(in srgb, #e8690c 16%, transparent); color: #e8690c; }
+.dv-muted { background: var(--surface-2); color: var(--text-2); }
+.dv-bad-t { color: #e03131; }
+.dv-fail summary { cursor: pointer; font-size: .82rem; }
+.dv-fail pre { max-height: 22em; overflow: auto; font-size: .78rem; }
+.dv-asserts { margin: .3em 0 0; padding-left: 1.2em; font-size: .82rem; }
+.dv-filter, .dv-search input, .dv-search select {
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 7px 10px; background: var(--surface); color: var(--text); font: inherit; font-size: .9rem;
+}
+.dv-filter { width: 100%; max-width: 460px; margin: .4em 0; }
+.dv-search { display: flex; flex-wrap: wrap; gap: 8px; margin: 1em 0; }
+.dv-search input { flex: 1 1 320px; }
+.dv-res { list-style: none; padding: 0; margin: 0; }
+.dv-res li { border-bottom: 1px solid var(--border-2); padding: 8px 2px; }
+.dv-res .k { font-size: .68rem; font-weight: 700; text-transform: uppercase; padding: 1px 7px; border-radius: 99px; background: var(--surface-2); color: var(--text-2); margin-right: 6px; }
+.dv-res .p { display: block; font-size: .78rem; color: var(--text-2); overflow-wrap: anywhere; }
+.dv-res .x { display: block; font-size: .84rem; }
+.dv-src-pre { font-size: .8rem; line-height: 1.45; overflow: auto; max-height: none; counter-reset: none; padding: 0; }
+.dv-src-pre .ln { display: block; padding: 0 10px 0 0; white-space: pre; }
+.dv-src-pre .ln a { display: inline-block; width: 5ch; text-align: right; margin-right: 12px; color: var(--muted, #888); text-decoration: none; user-select: none; }
+.dv-src-pre .ln.hit { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.dv-mer { overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); padding: 10px; margin: 1em 0; position: relative; }
+.dv-mer svg { height: auto; }
+.dv-mer-tools { display: flex; gap: 6px; margin-bottom: 6px; }
+.dv-mer-tools button { font-size: .75rem; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: var(--radius); padding: 2px 8px; cursor: pointer; }
+.dv-mer pre.mermaid svg { cursor: zoom-in; }
+.dv-mer-dlg { margin: auto; width: 96vw; height: 94vh; max-width: none; max-height: none; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); }
+.dv-mer-dlg[open] { display: flex; flex-direction: column; }
+.dv-mer-dlg::backdrop { background: rgb(0 0 0 / .6); }
+.dv-mer-dlg .dv-mer-tools { align-items: center; }
+.dv-mer-hint { flex: 1; font-size: .75rem; color: var(--muted); text-align: right; padding-right: 6px; }
+.dv-mer-view { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; cursor: grab; }
+.dv-mer-view.drag { cursor: grabbing; user-select: none; }
+.dv-mer-view svg { display: block; margin: 0 auto; }
+@media (max-width: 720px) { .dv-mer-hint { display: none; } }
+pre.mermaid, code.language-mermaid { white-space: pre; }
+@media (max-width: 720px) {
+  .dv-dl { grid-template-columns: 1fr; }
+  .dv-dl dt { margin-top: 6px; }
+  .dv-fn { padding: 8px 10px; }
+}
+/* diagrams live inside a <pre>: drop the code-block look, and never let a wide
+   diagram or table widen the page (grid children default to min-width: auto) */
+.dv-mer pre.mermaid { background: transparent; border: 0; padding: 0; margin: 0; color: inherit; box-shadow: none; overflow: visible; }
+.dc-main { min-width: 0; }
+.dv-doc, .dc-doc { min-width: 0; max-width: 100%; }
+.dv-mer, .dv-doc .dc-table, .dv-dl dd { max-width: 100%; }
+.dv-mer-src { max-height: 20em; overflow: auto; font-size: .75rem; }
+/* explanation (generated) and the architecture diagram page */
+.dv-expl { font-size: .88rem; border-left: 3px solid var(--border); padding: 2px 10px; }
+.dv-expl p { margin: .3em 0; }
+.dg-tools, .dg-groups { display: flex; flex-wrap: wrap; gap: 6px; margin: .8em 0; }
+.dg-tools button, .dg-tools a, .dg-groups button, .dg-cap button {
+  font-size: .8rem; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: var(--radius); padding: 4px 10px; cursor: pointer; text-decoration: none; }
+.dg-tools button:disabled { opacity: .5; cursor: wait; }
+.dg-view { position: relative; overflow: hidden; width: 100%; contain: inline-size; border: 1px solid var(--border); border-radius: var(--radius-lg); background: #fff; height: 70vh; touch-action: none; cursor: grab; }
+.dg-view-sm { contain: none; height: auto; max-height: 80vh; overflow: auto; touch-action: auto; cursor: default; padding: 8px; }
+.dg-view:focus-visible { outline: 2px solid var(--accent); }
+.dg-canvas { transform-origin: 0 0; width: max-content; }
+.dg-view-sm .dg-canvas { width: auto; }
+.dg-cap { border: 1px solid var(--accent); border-radius: var(--radius); background: var(--surface-2); padding: 8px 12px; margin: .6em 0; font-size: .9rem; }
+.dg-cap-b { display: inline-flex; gap: 6px; margin-left: 8px; }
+@media (max-width: 720px) { .dg-view { height: 60vh; } }

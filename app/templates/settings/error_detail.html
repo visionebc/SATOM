@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Error') }} {{ ev.error_id }}{% endblock %}
+{# One Error ID: what failed, where, for whom, with the traceback, and the
+   report to download for support (services/error_events.py). #}
+{% from "partials/_hint.html" import hint %}
+{% block content %}
+<div class="fw-page-header d-flex justify-content-between align-items-start">
+  <div>
+    <h4 class="mb-1"><i class="bi bi-bug me-2"></i>{{ _('Error') }} <span class="mono">{{ ev.error_id }}</span></h4>
+    <p class="text-muted mb-0" style="font-size:13px;">
+      <span class="fw-badge fw-badge-{{ 'warning' if ev.source == 'browser' else 'danger' }}">{{ _('Browser') if ev.source == 'browser' else _('Server') }}</span>
+      {{ ev.created_at | localtime }} · SATOM {{ d.version }} · {{ d.node }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-fw-outline btn-sm" href="{{ url_for('settings.errors') }}">
+      <i class="bi bi-arrow-left me-1"></i>{{ _('Errors') }}</a>
+  </div>
+</div>
+
+<div class="fw-settings-layout">
+  {% include "settings/_nav.html" %}
+  <div class="fw-settings-main">
+
+  {% set view_url = url_for('settings.error_detail', error_id=ev.error_id) %}
+  {% set download_url = url_for('settings.error_report', error_id=ev.error_id) %}
+  {% set download_label = _('Download report') %}
+  {% include "settings/_privacy_hide.html" %}
+
+  <div class="fw-card mb-3 p-3">
+    <h6 class="mb-2"><i class="bi bi-info-circle me-1"></i>{{ _('What happened') }}</h6>
+    <table class="table table-sm mb-0" style="font-size:13px;">
+      <tbody>
+        <tr><th style="width:180px;">{{ _('Exception') }}</th><td><strong>{{ d.exception }}</strong>: {{ d.message }}</td></tr>
+        <tr><th>{{ _('User') }}</th><td>{{ d.user or '—' }}
+          {% if ev.user_id and not hide %}
+            <a class="ms-2" style="font-size:12px;" href="{{ url_for('settings.session_analysis', user=ev.user_id) }}">
+              <i class="bi bi-record-circle me-1"></i>{{ _('Analyse this user\'s session') }}</a>{% endif %}</td></tr>
+        <tr><th>{{ _('Client IP') }}</th><td class="mono">{{ d.ip or '—' }}</td></tr>
+        <tr><th>{{ _('Request') }}</th><td class="mono">{{ d.request or '—' }}</td></tr>
+        <tr><th>{{ _('Where') }}</th><td class="mono">{{ d.where or '—' }}{% if d.endpoint %} · {{ d.endpoint }}{% endif %}</td></tr>
+        {% if d.recording_id %}
+        <tr><th>{{ _('Session analysis') }}</th><td>
+          <a href="{{ url_for('settings.session_view', rid=d.recording_id) }}">#{{ d.recording_id }}</a></td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="fw-card mb-3 p-3">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <h6 class="mb-0"><i class="bi bi-code-square me-1"></i>{{ _('Traceback') }}</h6>
+      {{ hint(_('The chain of calls that failed, newest last. The last lines name the file and the line that raised the error.')) }}
+    </div>
+    <pre class="mb-0" style="font-size:12px;max-height:55vh;overflow:auto;white-space:pre-wrap;background:var(--fw-surface-alt);border:1px solid var(--fw-border);border-radius:6px;padding:12px;">{{ d.traceback or _('No traceback.') }}</pre>
+  </div>
+
+  <div class="fw-card mb-3 p-3">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <h6 class="mb-0"><i class="bi bi-braces me-1"></i>{{ _('Request context') }}</h6>
+      {{ hint(_('Query and form fields of the failed request. A field whose name says password, token, key or secret shows [secret]: its value was never stored.')) }}
+    </div>
+    <pre class="mb-0" style="font-size:12px;max-height:40vh;overflow:auto;white-space:pre-wrap;background:var(--fw-surface-alt);border:1px solid var(--fw-border);border-radius:6px;padding:12px;">{{ d.context | tojson(indent=2) }}</pre>
+  </div>
+
+  </div>
+</div>
+{% endblock %}

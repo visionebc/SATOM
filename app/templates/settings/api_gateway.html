@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% from "partials/_hint.html" import hint %}
+{% block title %}Settings — API Gateway{% endblock %}
+
+{#
+   Settings > System > API Gateway (2026-12-15): SATOM published to an
+   untrusted network through a FortiWeb. The form is what SATOM trusts and
+   enforces (services/api_gateway.py); the CLI below is written from the same
+   values and is never pushed to a device from here.
+#}
+
+{% block content %}
+<div class="fw-page-header d-flex justify-content-between align-items-start">
+  <div>
+    <h4 class="mb-1"><i class="bi bi-signpost-split me-2"></i>{{ _("Settings — API Gateway") }}</h4>
+    <p class="text-muted mb-0" style="font-size:13px;">
+      {{ _("Publish the REST API and the manual to an untrusted network through a FortiWeb, and nothing else.") }}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-fw-outline btn-sm" href="{{ url_for("settings.index") }}">
+      <i class="bi bi-arrow-left me-1"></i>{{ _("Settings") }}</a>
+  </div>
+</div>
+
+<div class="fw-settings-layout">
+  {% include "settings/_nav.html" %}
+  <div class="fw-settings-main">
+
+    {% if problems %}
+    <div class="alert alert-danger" role="alert">
+      <div class="fw-semibold mb-1">{{ _("Not saved:") }}</div>
+      <ul class="mb-0">{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for("settings.api_gateway") }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="fw-card mb-3 p-3">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <h6 class="mb-0"><i class="bi bi-shield-lock me-1"></i>{{ _("What SATOM trusts and enforces") }}</h6>
+          {% if cfg.enabled %}<span class="fw-badge fw-badge-success">{{ _("On") }}</span>
+          {% else %}<span class="fw-badge fw-badge-secondary">{{ _("Off") }}</span>{% endif %}
+          {{ hint(_("When on, the FortiWeb back-end address is a trusted proxy: SATOM reads the caller from X-Forwarded-For for audit and rate limiting. A request whose last hop is the gateway only reaches /api/v1/, /manual/ (if published) and /healthz/primary, and only from the client networks below; anything else answers 404.")) }}
+        </div>
+        <div class="form-check form-switch mb-3">
+          <input class="form-check-input" type="checkbox" role="switch" id="gw-enabled" name="enabled" value="on" {% if cfg.enabled %}checked{% endif %}>
+          <label class="form-check-label" for="gw-enabled">{{ _("Gateway enabled") }}</label>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="gw-proxies">{{ _("FortiWeb back-end address") }}</label>
+            <input class="form-control form-control-sm font-monospace" id="gw-proxies" name="proxies"
+                   value="{{ cfg.proxies | join(", ") }}" placeholder="198.51.100.5">
+            <div class="form-text">{{ _("The address SATOM sees the FortiWeb connect from (its management-side interface). Several: separate with commas.") }}</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="gw-ranges">{{ _("Client networks") }}</label>
+            <input class="form-control form-control-sm font-monospace" id="gw-ranges" name="client_ranges"
+                   value="{{ cfg.client_ranges | join(", ") }}" placeholder="192.0.2.0/24, 192.0.2.10-192.0.2.20">
+            <div class="form-text">{{ _("Networks, ranges or addresses allowed to use the gateway. Empty: any source the FortiWeb lets through.") }}</div>
+          </div>
+          <div class="col-12">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="gw-docs" name="publish_docs" value="on" {% if cfg.publish_docs %}checked{% endif %}>
+              <label class="form-check-label" for="gw-docs">{{ _("Publish the manual (/manual/, including the Docs Center)") }}</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fw-card mb-3 p-3">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <h6 class="mb-0"><i class="bi bi-hdd-network me-1"></i>{{ _("FortiWeb values") }}</h6>
+          {{ hint(_("Only used to write the FortiWeb configuration below. Measured on FortiWeb 7.6.8.")) }}
+        </div>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label" for="gw-vip">{{ _("Virtual IP (address/mask)") }}</label>
+            <input class="form-control form-control-sm font-monospace" id="gw-vip" name="vip" value="{{ cfg.vip }}" placeholder="192.0.2.10/24">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="gw-spo">{{ _("SPO interface") }}</label>
+            <input class="form-control form-control-sm font-monospace" id="gw-spo" name="spo_interface" value="{{ cfg.spo_interface }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="gw-mgmt">{{ _("Management interface") }}</label>
+            <input class="form-control form-control-sm font-monospace" id="gw-mgmt" name="mgmt_interface" value="{{ cfg.mgmt_interface }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="gw-nodes">{{ _("SATOM node addresses") }}</label>
+            <input class="form-control form-control-sm font-monospace" id="gw-nodes" name="nodes" value="{{ cfg.nodes | join(", ") }}" placeholder="198.51.100.11, 198.51.100.12">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="gw-gw">{{ _("Management gateway (optional)") }}</label>
+            <input class="form-control form-control-sm font-monospace" id="gw-gw" name="mgmt_gateway" value="{{ cfg.mgmt_gateway }}" placeholder="{{ _("empty: SATOM is on the same subnet") }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="gw-cert">{{ _("FortiWeb certificate name") }}</label>
+            <input class="form-control form-control-sm font-monospace" id="gw-cert" name="certificate" value="{{ cfg.certificate }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="gw-prefix">{{ _("Object name prefix") }}</label>
+            <input class="form-control form-control-sm font-monospace" id="gw-prefix" name="prefix" value="{{ cfg.prefix }}">
+          </div>
+          <div class="col-md-8 d-flex align-items-end">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="gw-harden" name="harden_spo" value="on" {% if cfg.harden_spo %}checked{% endif %}>
+              <label class="form-check-label" for="gw-harden">{{ _("Allow only ping on the SPO interface (no GUI or SSH there)") }}</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <button type="submit" class="btn btn-fw-primary btn-sm"><i class="bi bi-check2 me-1"></i>{{ _("Save") }}</button>
+      </div>
+    </form>
+
+    <div class="fw-card mb-3 p-3">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <h6 class="mb-0"><i class="bi bi-terminal me-1"></i>{{ _("FortiWeb configuration") }}</h6>
+        {% if placeholders %}
+          <span class="fw-badge fw-badge-warning">{{ _("Replace before pasting:") }} {{ placeholders | join(" ") }}</span>
+        {% else %}
+          <span class="fw-badge fw-badge-success">{{ _("Complete") }}</span>
+        {% endif %}
+        <span class="ms-auto d-flex gap-2">
+          <button type="button" class="btn btn-fw-outline btn-sm" data-fw-copy="{{ cli }}"><i class="bi bi-clipboard me-1"></i>{{ _("Copy all") }}</button>
+          <a class="btn btn-fw-outline btn-sm" href="{{ url_for("settings.api_gateway_cli") }}"><i class="bi bi-download me-1"></i>{{ _("Download") }}</a>
+        </span>
+      </div>
+      <p class="text-muted" style="font-size:12px;">{{ _("Paste in this order: each block only uses objects created above it. Written from the saved values; save first after a change.") }}</p>
+      {% for b in blocks %}
+      <div class="mb-3">
+        <div class="d-flex align-items-center gap-2">
+          <span class="fw-semibold" style="font-size:13px;">{{ loop.index }}. {{ b.title }}</span>
+          <button type="button" class="btn btn-link btn-sm p-0" data-fw-copy="{{ b.lines | join("\n") }}" title="{{ _("Copy") }}"><i class="bi bi-clipboard"></i></button>
+        </div>
+        <div class="text-muted mb-1" style="font-size:12px;">{{ b.note }}</div>
+        <pre class="fw-code mb-0" style="font-size:12px;">{{ b.lines | join("\n") }}</pre>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="fw-card mb-3 p-3">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <h6 class="mb-0"><i class="bi bi-filetype-json me-1"></i>{{ _("API schema validation (FortiWeb GUI)") }}</h6>
+        <a class="btn btn-fw-outline btn-sm ms-auto" href="{{ url_for("settings.api_gateway_openapi") }}">
+          <i class="bi bi-download me-1"></i>{{ _("OpenAPI schema") }}</a>
+      </div>
+      <ol class="mb-0" style="font-size:13px;">{% for s in openapi_steps %}<li>{{ s }}</li>{% endfor %}</ol>
+    </div>
+
+    <div class="fw-card mb-3 p-3">
+      <h6 class="mb-2"><i class="bi bi-info-circle me-1"></i>{{ _("Known limit") }}</h6>
+      <p class="mb-0" style="font-size:13px;">{{ _("The node nginx limits /api/v1/ to 8 concurrent connections and 50 requests per second per address it sees. Behind the gateway that address is the FortiWeb, so all gateway consumers share those limits; the FortiWeb limits above apply per real client.") }}</p>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

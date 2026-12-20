@@ -1,0 +1,761 @@
+#!/usr/bin/env python3
+"""Massive config seeding for {device} (appliance id 6) — every section, WPP with
+everything, exceptions everywhere. Lab box, no validation required; every
+failure is logged and reported, never fatal."""
+import json, sys
+sys.path.insert(0, "/opt/satom")
+from urllib.parse import quote
+from dotenv import load_dotenv
+load_dotenv("/opt/satom/.env")
+from app import create_app  # noqa: E402
+
+APP = create_app()
+CTX = APP.app_context(); CTX.push()
+from app.models import Appliance  # noqa: E402
+from app.clients.fortiweb import FortiWebClient  # noqa: E402
+
+c = FortiWebClient(Appliance.query.get(6), timeout=25)
+B = "/api/v2.0/"
+
+OK, DUP, FAIL = [], [], []
+CREATED = set()
+
+
+def _err(r):
+    try:
+        j = r.json()
+    except Exception:
+        return f"HTTP {r.status_code} non-json {r.text[:120]}"
+    if r.status_code >= 400:
+        return f"HTTP {r.status_code} {str(j)[:150]}"
+    code = None
+    if isinstance(j, dict):
+        if "errcode" in j:
+            code = j["errcode"]
+        elif isinstance(j.get("results"), dict) and "errcode" in j["results"]:
+            code = j["results"]["errcode"]
+    if code not in (None, 0):
+        return f"errcode {code} {str(j)[:150]}"
+    return None
+
+
+def mk(label, path, data, mkey=None, name=None):
+    """POST create. Returns True on success/duplicate."""
+    p = B + path + (f"?mkey={quote(str(mkey), safe='')}" if mkey else "")
+    try:
+        r = c.post(p, {"data": data})
+        e = _err(r)
+    except Exception as exc:
+        e = f"EXC {exc}"
+    tag = name or data.get("name") or label
+    if e is None:
+        OK.append(label); CREATED.add(tag); print(f"  + {label}")
+        return True
+    low = e.lower()
+    if "duplicate" in low or "-5 " in e or "already exist" in low:
+        DUP.append(label); CREATED.add(tag); print(f"  = {label} (exists)")
+        return True
+    FAIL.append((label, e)); print(f"  ! {label}: {e}")
+    return False
+
+
+def mk2(label, path, variants, mkey=None, name=None):
+    """Try several payload shapes; first success wins."""
+    for i, d in enumerate(variants):
+        if mk(f"{label}" + (f"~v{i+1}" if i else ""), path, d, mkey=mkey, name=name):
+            return True
+    return False
+
+
+def st(label, path, data, mkey=None):
+    """PUT (singleton or keyed update)."""
+    p = B + path + (f"?mkey={quote(str(mkey), safe='')}" if mkey else "")
+    try:
+        r = c.put(p, {"data": data})
+        e = _err(r)
+    except Exception as exc:
+        e = f"EXC {exc}"
+    if e is None:
+        OK.append(label); print(f"  ~ {label}")
+        return True
+    FAIL.append((label, e)); print(f"  ! {label}: {e}")
+    return False
+
+
+def sec(t):
+    print(f"\n### {t}")
+
+
+# ────────────────────────── SYSTEM ──────────────────────────
+sec("System / Network")
+st("dns", "cmdb/system/dns", {"primary": "{ip}", "secondary": "8.8.8.8"})
+st("ntp.sync", "cmdb/system/ntp", {"ntpsync": "enable", "syncinterval": 60})
+for s in ("pool.ntp.org", "time.google.com", "{ip}"):
+    mk(f"ntpserver {s}", "cmdb/system/ntp/ntpserver", {"server": s}, name=f"ntp:{s}")
+st("snmp.sysinfo", "cmdb/system/snmp.sysinfo",
+   {"status": "enable", "contact-info": "noc@example.net", "location": "{hypervisor}-lab",
+    "description": "{device} lab appliance"})
+if mk("snmp.community", "cmdb/system/snmp.community",
+      {"id": 1, "name": "public-ro", "status": "enable"}, name="snmp:public-ro"):
+    mk2("snmp.community host", "cmdb/system/snmp.community/hosts",
+        [{"ip": "{ip}"}, {"host": "{ip}"}], mkey="1")
+mk2("snmp v3 user", "cmdb/system/snmp.user",
+    [{"name": "snmpv3-noc", "status": "enable"}, {"name": "snmpv3-noc"}])
+mk("accprofile prof-audit", "cmdb/system/accprofile", {"name": "prof-audit"})
+mk("admin ops-audit", "cmdb/system/admin",
+   {"name": "ops-audit", "access-profile": "prof_admin", "password": "Fw6Lab!2026"})
+st("password-policy", "cmdb/system/password-policy",
+   {"status": "enable", "minimum-length": 8})
+mk2("replacemsg group", "cmdb/system/replacemsg", [{"name": "rmsg-lab"}])
+mk2("static route TEST-NET", "cmdb/router/static",
+    [{"dst": "192.0.2.0/24", "gateway": "{ip}"},
+     {"dst": "192.0.2.0/255.255.255.0", "gateway": "{ip}"}], name="route:testnet")
+mk("v-zone", "cmdb/system/v-zone", {"name": "vz-lab"})
+st("alertmail", "cmdb/system/alertmail",
+   {"smtp-server": "{ip}", "email-from": "{device}@example.net"})
+mk("automation-email (8.0 probe)", "cmdb/system/automation-email", {"name": "auto-mail"})
+
+# ────────────────────────── USER & AUTH ──────────────────────────
+sec("User & Authentication")
+for u in ("webuser1", "webuser2", "apiuser1"):
+    mk(f"local user {u}", "cmdb/user/local-user", {"name": u, "password": "Passw0rd!23"})
+if mk("user-group grp-web", "cmdb/user/user-group", {"name": "grp-web"}):
+    for u in ("webuser1", "webuser2"):
+        mk2(f"grp-web member {u}", "cmdb/user/user-group/members",
+            [{"user-type": "local", "local-name": u},
+             {"user-type": "local-user", "local-name": u},
+             {"local-name": u}], mkey="grp-web", name=f"grpmem:{u}")
+mk("ldap-user ldap-corp", "cmdb/user/ldap-user",
+   {"name": "ldap-corp", "server": "{ip}", "port": 389, "cnid": "cn",
+    "dn": "dc=visionebc,dc=mx"})
+mk2("radius-user radius-corp", "cmdb/user/radius-user",
+    [{"name": "radius-corp", "server": "{ip}", "secret": "radius123"},
+     {"name": "radius-corp", "server": "{ip}"}])
+if mk("admin-usergrp admgrp-noc", "cmdb/user/admin-usergrp", {"name": "admgrp-noc"}):
+    mk2("admgrp member", "cmdb/user/admin-usergrp/members",
+        [{"name": "ops-audit"}, {"admin-name": "ops-audit"}], mkey="admgrp-noc")
+for probe, path in (("kerberos-user", "cmdb/user/kerberos-user"),
+                    ("ntlm-user", "cmdb/user/ntlm-user"),
+                    ("pki-user", "cmdb/user/pki-user"),
+                    ("tacacs-user", "cmdb/user/tacacs+-user")):
+    mk(f"{probe} probe", path, {"name": f"{probe}-lab"})
+
+# ────────────────────────── SERVER OBJECTS ──────────────────────────
+sec("Server Objects")
+for n, ip in (("vip-full-a", "{ip}/32"), ("vip-full-b", "{ip}/32"),
+              ("vip-full-c", "{ip}/32")):
+    mk(f"vip {n}", "cmdb/system/vip", {"name": n, "vip": ip, "interface": "port1"})
+if mk("health hc-http-std", "cmdb/server-policy/health", {"name": "hc-http-std"}):
+    mk2("hc-http item", "cmdb/server-policy/health/health-list",
+        [{"type": "http", "method": "get", "url-path": "/healthz", "interval": 10,
+          "timeout": 3, "retry-times": 3},
+         {"type": "http", "method": "get"}], mkey="hc-http-std")
+if mk("health hc-tcp-std", "cmdb/server-policy/health", {"name": "hc-tcp-std"}):
+    mk("hc-tcp item", "cmdb/server-policy/health/health-list",
+       {"type": "tcp"}, mkey="hc-tcp-std", name="hc-tcp-item")
+mk2("persistence persist-srcip", "cmdb/server-policy/persistence-policy",
+    [{"name": "persist-srcip", "type": "source-ip", "timeout": 300},
+     {"name": "persist-srcip", "type": "source-ip"}])
+mk2("persistence persist-cookie", "cmdb/server-policy/persistence-policy",
+    [{"name": "persist-cookie", "type": "insert-cookie"},
+     {"name": "persist-cookie"}])
+pools = {
+    "pool-full-web": [("{ip}", 8080), ("{ip}", 8080), ("{ip}", 8080)],
+    "pool-full-api": [("{ip}", 9000), ("{ip}", 9000)],
+}
+for pn, members in pools.items():
+    body = {"name": pn, "type": "reverse-proxy", "server-balance": "enable",
+            "lb-algo": "round-robin", "health": "hc-http-std",
+            "persistence": "persist-srcip"}
+    if mk2(f"pool {pn}", "cmdb/server-policy/server-pool",
+           [body, {"name": pn, "type": "reverse-proxy"}], name=pn):
+        for ip, port in members:
+            mk(f"{pn} member {ip}", "cmdb/server-policy/server-pool/pserver-list",
+               {"ip": ip, "port": port, "status": "enable", "weight": 1},
+               mkey=pn, name=f"{pn}:{ip}")
+for vs, vip in (("vs-full-a", "vip-full-a"), ("vs-full-b", "vip-full-b"),
+                ("vs-full-c", "vip-full-c")):
+    if mk(f"vserver {vs}", "cmdb/server-policy/vserver", {"name": vs}):
+        mk2(f"{vs} vip-list", "cmdb/server-policy/vserver/vip-list",
+            [{"vip": vip, "status": "enable"}, {"vip": vip}], mkey=vs, name=f"{vs}:vip")
+mk("service svc-8081", "cmdb/server-policy/service.custom", {"name": "svc-8081", "port": 8081})
+mk("service svc-9443", "cmdb/server-policy/service.custom", {"name": "svc-9443", "port": 9443})
+mk("ssl-ciphers ssl-strong", "cmdb/server-policy/ssl-ciphers.custom", {"name": "ssl-strong"})
+if mk("allow-hosts host-pol-full", "cmdb/server-policy/allow-hosts", {"name": "host-pol-full"}):
+    for h in ("{host}.example.net", "{host}.example.net", "{host}.example.net"):
+        mk2(f"host-list {h}", "cmdb/server-policy/allow-hosts/host-list",
+            [{"host": h, "action": "allow"}, {"host": h}], mkey="host-pol-full",
+            name=f"host:{h}")
+if mk("allow-list allowlist-std", "cmdb/server-policy/allow-list", {"name": "allowlist-std"}):
+    mk2("allow-list item", "cmdb/server-policy/allow-list/allow-list-items",
+        [{"request-type": "plain", "request-file": "/healthz"},
+         {"url": "/healthz"}, {"request-file": "/healthz"}], mkey="allowlist-std")
+for g, ip in (("ipg-lan", "{ip}/24"), ("ipg-partners", "203.0.113.0/24")):
+    if mk(f"ip-group {g}", "cmdb/server-policy/ip-group", {"name": g}):
+        mk2(f"{g} member", "cmdb/server-policy/ip-group/members",
+            [{"ip": ip}, {"type": "ip", "ip": ip}], mkey=g, name=f"{g}:m")
+if mk("content-routing cr-api", "cmdb/server-policy/http-content-routing-policy",
+      {"name": "cr-api", "server-pool": "pool-full-api"}):
+    mk2("cr-api match", "cmdb/server-policy/http-content-routing-policy/content-routing-match-list",
+        [{"match-object": "http-host", "match-expression": "{host}.example.net"},
+         {"match-object": "http-host", "match-condition": "match-sub",
+          "match-expression": "{host}.example.net"}], mkey="cr-api")
+mk("acceleration accel-std", "cmdb/server-policy/acceleration.policy", {"name": "accel-std"})
+if mk("accel exception", "cmdb/server-policy/acceleration.exception", {"name": "accel-exc"}):
+    mk2("accel-exc item", "cmdb/server-policy/acceleration.exception/list",
+        [{"url": "/nocache"}, {"request-file": "/nocache"},
+         {"url-pattern": "/nocache"}], mkey="accel-exc")
+mk("custom data type", "cmdb/server-policy/pattern.custom-data-type",
+   {"name": "dt-empid", "expression": "EMP-[0-9]{6}"})
+mk("threat-score-profile", "cmdb/server-policy/pattern.threat-score-profile", {"name": "tsp-std"})
+mk("global allow-list grp", "cmdb/server-policy/pattern.custom-global-white-list-group",
+   {"name": "gwl-custom"})
+
+# ────────────────────────── IP PROTECTION ──────────────────────────
+sec("IP Protection")
+if mk("ip-list ipl-std", "cmdb/waf/ip-list", {"name": "ipl-std"}):
+    mk2("ipl black", "cmdb/waf/ip-list/members",
+        [{"type": "black-ip", "ip": "198.51.100.7", "severity": "High"},
+         {"type": "black-ip", "ip": "198.51.100.7"}], mkey="ipl-std", name="ipl:black")
+    mk2("ipl trust", "cmdb/waf/ip-list/members",
+        [{"type": "trust-ip", "ip": "{ip}/24"},
+         {"type": "trust-ip", "ip": "{ip}"}], mkey="ipl-std", name="ipl:trust")
+if mk("geo-ip-except geo-exc", "cmdb/waf/geo-ip-except", {"name": "geo-exc"}):
+    mk2("geo-exc member", "cmdb/waf/geo-ip-except/members",
+        [{"ip": "203.0.113.10"}, {"ip": "203.0.113.10/32"}], mkey="geo-exc")
+if mk("geo-block geo-std", "cmdb/waf/geo-block-list", {"name": "geo-std"}):
+    for country in ("China", "Russian Federation", "Korea, Democratic People's Republic of"):
+        mk2(f"geo country {country[:12]}", "cmdb/waf/geo-block-list/country-list",
+            [{"country-name": country}, {"name": country}, {"country": country}],
+            mkey="geo-std", name=f"geo:{country[:12]}")
+    st("geo-std bind exception", "cmdb/waf/geo-block-list",
+       {"exception-rule": "geo-exc"}, mkey="geo-std")
+mk("trusted-ip", "cmdb/waf/trusted-ip", {"name": "tip-std"})
+if mk("ip-intel exception", "cmdb/waf/ip-intelligence-exception", {"name": "ipi-exc"}):
+    mk2("ipi-exc item", "cmdb/waf/ip-intelligence-exception/exception-list",
+        [{"ip": "198.51.100.99"}, {"ip": "198.51.100.99/32"}], mkey="ipi-exc")
+if mk("ip-intel ignore-xff", "cmdb/waf/ip-intelligence-ignore-x-forwarded-for",
+      {"name": "xff-ign"}):
+    mk("xff-ign ip", "cmdb/waf/ip-intelligence-ignore-x-forwarded-for/ip-list",
+       {"ip": "{ip}"}, mkey="xff-ign", name="xffign:ip")
+
+# ────────────────────────── WAF SUB-POLICIES ──────────────────────────
+sec("WAF: signatures + custom signatures")
+if mk("signature set sig-full", "cmdb/waf/signature", {"name": "sig-full"}):
+    mk2("sig filter (per-sig exception)", "cmdb/waf/signature/filter_list",
+        [{"signature_id": "010000001", "match-target": "URI", "operator": "REGEXP_MATCH",
+          "value": "^/legacy/.*", "concatenate-type": "OR"},
+         {"signature_id": "010000001", "match-target": "URI", "operator": "STRING_MATCH",
+          "value": "/legacy"}], mkey="sig-full", name="sig:filter1")
+    mk2("sig filter 2 (client-ip)", "cmdb/waf/signature/filter_list",
+        [{"signature_id": "030000001", "match-target": "CLIENT_IP", "operator": "EQ",
+          "ip": "{ip}", "concatenate-type": "OR"}], mkey="sig-full", name="sig:filter2")
+    mk2("sig disable", "cmdb/waf/signature/signature_disable_list",
+        [{"signature_id": "040000001"}, {"signature-id": "040000001"}],
+        mkey="sig-full", name="sig:dis")
+    mk2("sig alert-only", "cmdb/waf/signature/alert_only_list",
+        [{"signature_id": "050000001"}, {"signature-id": "050000001"}],
+        mkey="sig-full", name="sig:alert")
+    mk2("sig subclass disable", "cmdb/waf/signature/sub_class_disable_list",
+        [{"sub_class_id": "010000000"}, {"sub-class-id": "010000000"}],
+        mkey="sig-full", name="sig:subdis")
+if mk2("custom-protection-rule", "cmdb/waf/custom-protection-rule",
+       [{"name": "cpr-scanner", "action": "alert", "severity": "High"},
+        {"name": "cpr-scanner"}], name="cpr-scanner"):
+    mk2("cpr meet-condition", "cmdb/waf/custom-protection-rule/meet-condition",
+        [{"request-target": "REQUEST_URI", "request-pattern": "sqlmap"},
+         {"match-target": "URI", "operator": "STRING_MATCH", "value": "sqlmap"},
+         {"parameter": "REQUEST_URI", "value": "sqlmap"}], mkey="cpr-scanner")
+if mk("custom-protection-group", "cmdb/waf/custom-protection-group", {"name": "cpg-std"}):
+    mk2("cpg type-list", "cmdb/waf/custom-protection-group/type-list",
+        [{"custom-protection-rule": "cpr-scanner"}, {"rule-name": "cpr-scanner"},
+         {"name": "cpr-scanner"}], mkey="cpg-std")
+
+sec("WAF: access / methods / constraints (+ exceptions)")
+mk("http constraints hpc-full", "cmdb/waf/http-protocol-parameter-restriction",
+   {"name": "hpc-full"})
+if mk("hpc exception container", "cmdb/waf/http-constraints-exceptions", {"name": "hpc-exc"}):
+    mk2("hpc-exc item", "cmdb/waf/http-constraints-exceptions/http_constraints-exception-list",
+        [{"host-status": "disable", "request-type": "plain", "request-file": "/api/upload"},
+         {"request-type": "plain", "request-file": "/api/upload"}], mkey="hpc-exc")
+    st("hpc-full bind exception", "cmdb/waf/http-protocol-parameter-restriction",
+       {"exception_name": "hpc-exc"}, mkey="hpc-full")
+mk2("allow-method am-std", "cmdb/waf/allow-method-policy",
+    [{"name": "am-std", "allow-request": "get post head options"}, {"name": "am-std"}],
+    name="am-std")
+if mk("allow-method exception", "cmdb/waf/allow-method-exceptions", {"name": "am-exc"}):
+    mk2("am-exc item", "cmdb/waf/allow-method-exceptions/allow-method-exception-list",
+        [{"request-type": "plain", "request-file": "/webdav", "allow-request": "put delete"},
+         {"request-type": "plain", "request-file": "/webdav"}], mkey="am-exc")
+    st("am-std bind exception", "cmdb/waf/allow-method-policy",
+       {"allow-method-exception": "am-exc"}, mkey="am-std")
+if mk2("url-access-rule uar-block-admin", "cmdb/waf/url-access.url-access-rule",
+       [{"name": "uar-block-admin", "action": "alert_deny", "host-status": "disable"},
+        {"name": "uar-block-admin", "action": "alert"}, {"name": "uar-block-admin"}],
+       name="uar-block-admin"):
+    mk2("uar match-condition", "cmdb/waf/url-access.url-access-rule/match-condition",
+        [{"type": "regular", "reg-exp": "^/admin"},
+         {"request-type": "regular", "reg-exp": "^/admin"},
+         {"type": "plain", "reg-exp": "/admin"}], mkey="uar-block-admin")
+if mk("url-access-policy uap-std", "cmdb/waf/url-access.url-access-policy", {"name": "uap-std"}):
+    mk2("uap rule", "cmdb/waf/url-access.url-access-policy/rule",
+        [{"url-access-rule-name": "uar-block-admin"}, {"rule-name": "uar-block-admin"},
+         {"name": "uar-block-admin"}], mkey="uap-std")
+if mk2("custom-access rule car-ratelimit", "cmdb/waf/custom-access.rule",
+       [{"name": "car-ratelimit", "action": "alert", "severity": "Medium"},
+        {"name": "car-ratelimit"}], name="car-ratelimit"):
+    mk2("car url-filter", "cmdb/waf/custom-access.rule/url-filter",
+        [{"request-type": "regular", "request-file": "^/api/"},
+         {"type": "regular", "request-file": "^/api/"}], mkey="car-ratelimit")
+    mk2("car source-ip-filter", "cmdb/waf/custom-access.rule/source-ip-filter",
+        [{"source-ip": "203.0.113.0/24"}, {"ip": "203.0.113.0/24"}], mkey="car-ratelimit")
+    mk2("car access-limit", "cmdb/waf/custom-access.rule/access-limit-filter",
+        [{"access-rate-limit": 100}, {"rate": 100}], mkey="car-ratelimit")
+if mk("custom-access policy cap-std", "cmdb/waf/custom-access.policy", {"name": "cap-std"}):
+    mk2("cap rule", "cmdb/waf/custom-access.policy/rule",
+        [{"custom-access-rule": "car-ratelimit"}, {"rule-name": "car-ratelimit"},
+         {"name": "car-ratelimit"}], mkey="cap-std")
+
+sec("WAF: DoS")
+mk("dos l4 access-limit", "cmdb/waf/layer4-access-limit-rule",
+   {"name": "dos-l4-limit"})
+mk("dos l4 conn-flood", "cmdb/waf/layer4-connection-flood-check-rule",
+   {"name": "dos-l4-flood"})
+mk("dos http req-flood", "cmdb/waf/http-request-flood-prevention-rule",
+   {"name": "dos-http-flood"})
+mk("dos http conn-flood", "cmdb/waf/http-connection-flood-check-rule",
+   {"name": "dos-conn-flood"})
+refs = {}
+if "dos-l4-limit" in CREATED: refs["layer4-access-limit-rule"] = "dos-l4-limit"
+if "dos-l4-flood" in CREATED: refs["layer4-connection-flood-check-rule"] = "dos-l4-flood"
+if "dos-http-flood" in CREATED: refs["http-request-flood-prevention-rule"] = "dos-http-flood"
+if "dos-conn-flood" in CREATED: refs["http-connection-flood-check-rule"] = "dos-conn-flood"
+mk("dos container dos-full", "cmdb/waf/application-layer-dos-prevention",
+   dict({"name": "dos-full"}, **refs))
+
+sec("WAF: bot mitigation (+ exception)")
+mk("known-bots kb-std", "cmdb/waf/known-bots", {"name": "kb-std"})
+if mk("bot-deception bd-std", "cmdb/waf/bot-deception", {"name": "bd-std"}):
+    mk2("bd url", "cmdb/waf/bot-deception/url-list",
+        [{"request-type": "plain", "request-file": "/trap.html"},
+         {"url": "/trap.html"}], mkey="bd-std")
+if mk("biometrics bio-std", "cmdb/waf/biometrics-based-detection", {"name": "bio-std"}):
+    mk2("bio url", "cmdb/waf/biometrics-based-detection/url-list",
+        [{"request-type": "plain", "request-file": "/checkout"},
+         {"url": "/checkout"}], mkey="bio-std")
+mk("threshold-detect tbd-std", "cmdb/waf/threshold-based-detection.policy", {"name": "tbd-std"})
+if mk("bot exception bot-exc", "cmdb/waf/bot-mitigation-exception", {"name": "bot-exc"}):
+    mk2("bot-exc element", "cmdb/waf/bot-mitigation-exception/exception-element-list",
+        [{"match-target": "URI", "operator": "STRING_MATCH", "value": "/partner-api",
+          "concatenate-type": "or"},
+         {"match-target": "URI", "operator": "String Match", "value": "/partner-api",
+          "concatenate-type": "or"}], mkey="bot-exc")
+brefs = {}
+if "kb-std" in CREATED: brefs["known-bots"] = "kb-std"
+if "bd-std" in CREATED: brefs["bot-deception"] = "bd-std"
+if "bio-std" in CREATED: brefs["biometrics-based-detection"] = "bio-std"
+if "tbd-std" in CREATED: brefs["threshold-based-detection"] = "tbd-std"
+if "bot-exc" in CREATED: brefs["exception"] = "bot-exc"
+mk("bot container bot-full", "cmdb/waf/bot-mitigate-policy",
+   dict({"name": "bot-full"}, **brefs))
+mk("bot-allow-list", "cmdb/waf/bot-allow-list", {"name": "bal-std"})
+
+sec("WAF: syntax / headers / cookies / client-side (+ exceptions)")
+if mk("syntax-based sbd-full", "cmdb/waf/syntax-based-attack-detection", {"name": "sbd-full"}):
+    mk2("sbd exception", "cmdb/waf/syntax-based-attack-detection/exception-element-list",
+        [{"match-target": "URI", "operator": "STRING_MATCH", "value": "/legacy",
+          "attack-type": "line_comments", "concatenate-type": "AND"},
+         {"match-target": "URI", "operator": "STRING_MATCH", "value": "/legacy",
+          "concatenate-type": "AND"}], mkey="sbd-full")
+mk("header-security hhs-full", "cmdb/waf/http-header-security", {"name": "hhs-full"})
+if "hhs-full" in CREATED:
+    mk2("hhs item", "cmdb/waf/http-header-security/http-header-security-list",
+        [{"name": "x-frame-options"}, {"header-type": "x-frame-options"},
+         {"http-header-security-option": "x-frame-options"}], mkey="hhs-full")
+if mk("hhs exception", "cmdb/waf/http-header-security-exception", {"name": "hhs-exc"}):
+    mk2("hhs-exc item", "cmdb/waf/http-header-security-exception/list",
+        [{"client-ip-status": "disable", "request-url-type": "plain",
+          "request-url-pattern": "/legacy"},
+         {"request-url-type": "plain", "request-url-pattern": "/legacy"}], mkey="hhs-exc")
+if mk("cookie-security cookie-std", "cmdb/waf/cookie-security", {"name": "cookie-std"}):
+    mk2("cookie exception", "cmdb/waf/cookie-security/cookie-security-exception-list",
+        [{"cookie-name": "legacy_session"},
+         {"cookie-name": "legacy_session", "cookie-domain": "{host}.example.net",
+          "cookie-path": "/"}], mkey="cookie-std")
+if mk("allowed-origins org-std", "cmdb/waf/allowed-origins", {"name": "org-std"}):
+    mk2("org item", "cmdb/waf/allowed-origins/origin-list",
+        [{"origin": "https://{host}.example.net"},
+         {"origin-name": "https://{host}.example.net"},
+         {"url": "https://{host}.example.net"}], mkey="org-std")
+if mk2("cors rule cors-r1", "cmdb/waf/cors-protection-rule",
+       [{"name": "cors-r1", "allowed-origins": "org-std"}, {"name": "cors-r1"}],
+       name="cors-r1"):
+    mk2("cors allowed-method", "cmdb/waf/cors-protection-rule/allowed-methods-list",
+        [{"method": "GET"}, {"allowed-method": "GET"}, {"name": "GET"}], mkey="cors-r1")
+    mk2("cors allowed-header", "cmdb/waf/cors-protection-rule/allowed-headers-list",
+        [{"header": "X-Lab-Token"}, {"name": "X-Lab-Token"},
+         {"allowed-header": "X-Lab-Token"}], mkey="cors-r1")
+if mk("cors policy cors-full", "cmdb/waf/cors-protection-policy", {"name": "cors-full"}):
+    mk2("cors-full rule", "cmdb/waf/cors-protection-policy/rule-list",
+        [{"cors-protection-rule": "cors-r1"}, {"cors-rule": "cors-r1"},
+         {"rule-name": "cors-r1"}, {"name": "cors-r1"}], mkey="cors-full")
+if mk("websocket rule ws-r1", "cmdb/waf/websocket-security.rule", {"name": "ws-r1"}):
+    mk2("ws allowed-origin", "cmdb/waf/websocket-security.rule/allowed-origin-list",
+        [{"origin": "https://{host}.example.net"}, {"name": "https://{host}.example.net"}],
+        mkey="ws-r1")
+if mk("websocket policy ws-full", "cmdb/waf/websocket-security.policy", {"name": "ws-full"}):
+    mk2("ws-full rule", "cmdb/waf/websocket-security.policy/rule-list",
+        [{"websocket-security-rule": "ws-r1"}, {"rule-name": "ws-r1"},
+         {"name": "ws-r1"}], mkey="ws-full")
+if mk2("mitb rule mitb-r1", "cmdb/waf/mitb-rule",
+       [{"name": "mitb-r1", "request-url": "/login", "request-type": "plain"},
+        {"name": "mitb-r1"}], name="mitb-r1"):
+    mk2("mitb param", "cmdb/waf/mitb-rule/protected-parameter-list",
+        [{"name": "password"}, {"parameter-name": "password"}], mkey="mitb-r1")
+    mk2("mitb domain", "cmdb/waf/mitb-rule/allowed-external-domains-list",
+        [{"domain": "{host}.example.net"}, {"name": "{host}.example.net"}], mkey="mitb-r1")
+if mk("mitb policy mitb-full", "cmdb/waf/mitb-policy", {"name": "mitb-full"}):
+    mk2("mitb-full rule", "cmdb/waf/mitb-policy/rule-list",
+        [{"mitb-rule": "mitb-r1"}, {"rule-name": "mitb-r1"}, {"name": "mitb-r1"}],
+        mkey="mitb-full")
+
+sec("WAF: advanced protection (+ exceptions)")
+if mk("csrf csrf-full", "cmdb/waf/csrf-protection", {"name": "csrf-full"}):
+    mk2("csrf url", "cmdb/waf/csrf-protection/csrf-url-list",
+        [{"request-type": "plain", "request-file": "/checkout"},
+         {"type": "plain", "request-file": "/checkout"}], mkey="csrf-full")
+    mk2("csrf page", "cmdb/waf/csrf-protection/csrf-page-list",
+        [{"request-type": "plain", "request-file": "/cart"},
+         {"type": "plain", "request-file": "/cart"}], mkey="csrf-full")
+if mk("padding-oracle po-full", "cmdb/waf/padding-oracle", {"name": "po-full"}):
+    mk2("po url", "cmdb/waf/padding-oracle/protected-url-list",
+        [{"request-type": "plain", "request-file": "/token"},
+         {"url": "/token"}], mkey="po-full")
+if mk("url-enc rule ue-r1", "cmdb/waf/url-encryption.url-encryption-rule", {"name": "ue-r1"}):
+    mk2("ue url", "cmdb/waf/url-encryption.url-encryption-rule/url-list",
+        [{"url-type": "plain", "url-pattern": "/private"},
+         {"request-type": "plain", "request-file": "/private"}], mkey="ue-r1")
+    mk2("ue exception", "cmdb/waf/url-encryption.url-encryption-rule/exceptions",
+        [{"url-type": "plain", "url-pattern": "/public"},
+         {"request-type": "plain", "request-file": "/public"}], mkey="ue-r1")
+if mk("url-enc policy ue-full", "cmdb/waf/url-encryption.url-encryption-policy",
+      {"name": "ue-full"}):
+    mk2("ue-full rule", "cmdb/waf/url-encryption.url-encryption-policy/rule-list",
+        [{"url-encryption-rule": "ue-r1"}, {"rule-name": "ue-r1"}, {"name": "ue-r1"}],
+        mkey="ue-full")
+if mk("link-cloak rule lc-r1", "cmdb/waf/link-cloaking.link-cloaking-rule", {"name": "lc-r1"}):
+    mk2("lc exception", "cmdb/waf/link-cloaking.link-cloaking-rule/exceptions",
+        [{"url-type": "plain", "url-pattern": "/assets"},
+         {"request-type": "plain", "request-file": "/assets"}], mkey="lc-r1")
+if mk("link-cloak policy lc-full", "cmdb/waf/link-cloaking.link-cloaking-policy",
+      {"name": "lc-full"}):
+    mk2("lc-full rule", "cmdb/waf/link-cloaking.link-cloaking-policy/rule-list",
+        [{"link-cloaking-rule": "lc-r1"}, {"rule-name": "lc-r1"}, {"name": "lc-r1"}],
+        mkey="lc-full")
+if mk2("hidden-fields rule hf-r1", "cmdb/waf/hidden-fields-rule",
+       [{"name": "hf-r1", "request-file": "/form", "request-type": "plain"},
+        {"name": "hf-r1"}], name="hf-r1"):
+    mk2("hf field name", "cmdb/waf/hidden-fields-rule/hidden-field-name",
+        [{"name": "csrf_token"}, {"hidden-field-name": "csrf_token"}], mkey="hf-r1")
+if mk("hidden-fields policy hf-full", "cmdb/waf/hidden-fields-protection", {"name": "hf-full"}):
+    mk2("hf-full item", "cmdb/waf/hidden-fields-protection/hidden_fields_list",
+        [{"hidden-fields-rule": "hf-r1"}, {"rule-name": "hf-r1"}, {"name": "hf-r1"}],
+        mkey="hf-full")
+if mk("input-rule ir-r1", "cmdb/waf/input-rule", {"name": "ir-r1"}):
+    mk2("ir item", "cmdb/waf/input-rule/rule-list",
+        [{"parameter-name": "user", "data-type": "Email"},
+         {"parameter-name": "user"}, {"name": "user"}], mkey="ir-r1")
+if mk("param-validation pv-full", "cmdb/waf/parameter-validation-rule", {"name": "pv-full"}):
+    mk2("pv-full item", "cmdb/waf/parameter-validation-rule/input-rule-list",
+        [{"input-rule": "ir-r1"}, {"rule-name": "ir-r1"}, {"name": "ir-r1"}], mkey="pv-full")
+if mk("custom file type ft-custom", "cmdb/waf/file-upload-custom-file-type",
+      {"name": "ft-custom"}):
+    mk2("ft-custom match", "cmdb/waf/file-upload-custom-file-type/file-content-match-rule",
+        [{"match-string": "LABFILE"}, {"pattern": "LABFILE"}, {"value": "LABFILE"}],
+        mkey="ft-custom")
+if mk("file-upload rule fu-r1", "cmdb/waf/file-upload-restriction-rule", {"name": "fu-r1"}):
+    mk2("fu file-type", "cmdb/waf/file-upload-restriction-rule/file-types",
+        [{"file-type": "zip"}, {"file-type-name": "zip"}, {"name": "zip"}], mkey="fu-r1")
+    mk2("fu custom-type", "cmdb/waf/file-upload-restriction-rule/custom-file-types",
+        [{"custom-file-type": "ft-custom"}, {"name": "ft-custom"}], mkey="fu-r1")
+if mk("file-upload policy fu-full", "cmdb/waf/file-upload-restriction-policy",
+      {"name": "fu-full"}):
+    mk2("fu-full rule", "cmdb/waf/file-upload-restriction-policy/rule",
+        [{"file-upload-restriction-rule": "fu-r1"}, {"rule-name": "fu-r1"},
+         {"name": "fu-r1"}], mkey="fu-full")
+if mk("file-exception fexc-full", "cmdb/waf/file-exception-policy", {"name": "fexc-full"}):
+    mk2("fexc item", "cmdb/waf/file-exception-policy/exception-list",
+        [{"file-name": "ok.pdf", "md5": "d41d8cd98f00b204e9800998ecf8427e",
+          "comment": "allowed lab file"},
+         {"file-name": "ok.pdf", "md5": "d41d8cd98f00b204e9800998ecf8427e"}],
+        mkey="fexc-full")
+mk("webshell wsd-full", "cmdb/waf/webshell-detection-policy", {"name": "wsd-full"})
+
+sec("WAF: API protection")
+if mk("xml exempted urls", "cmdb/waf/xml-exempted-urls", {"name": "xexc-std"}):
+    mk2("xexc url", "cmdb/waf/xml-exempted-urls/url-list",
+        [{"url": "/soap/legacy"}, {"request-type": "plain", "request-file": "/soap/legacy"}],
+        mkey="xexc-std")
+if mk("ws-security rule wss-r1", "cmdb/waf/ws-security.rule", {"name": "wss-r1"}):
+    mk2("wss namespace", "cmdb/waf/ws-security.rule/namespace-mapping",
+        [{"prefix": "lab", "uri": "http://{host}.example.net/ns"},
+         {"namespace": "http://{host}.example.net/ns"}], mkey="wss-r1")
+mk("xsw rule xsw-r1", "cmdb/waf/xsw-detection.rule", {"name": "xsw-r1"})
+mk2("xml-validation rule xv-r1", "cmdb/waf/xml-validation.rule",
+    [{"name": "xv-r1"}, {"name": "xv-r1", "request-type": "plain", "request-file": "/soap"}])
+if mk("xml-validation policy xv-full", "cmdb/waf/xml-validation.policy", {"name": "xv-full"}):
+    mk2("xv-full rule", "cmdb/waf/xml-validation.policy/input-rule-list",
+        [{"xml-validation-rule": "xv-r1"}, {"input-rule": "xv-r1"}, {"rule-name": "xv-r1"},
+         {"name": "xv-r1"}], mkey="xv-full")
+mk2("json-validation rule jv-r1", "cmdb/waf/json-validation.rule",
+    [{"name": "jv-r1"}, {"name": "jv-r1", "request-type": "plain", "request-file": "/api"}])
+if mk("json-validation policy jv-full", "cmdb/waf/json-validation.policy", {"name": "jv-full"}):
+    mk2("jv-full rule", "cmdb/waf/json-validation.policy/input-rule-list",
+        [{"json-validation-rule": "jv-r1"}, {"input-rule": "jv-r1"}, {"rule-name": "jv-r1"},
+         {"name": "jv-r1"}], mkey="jv-full")
+mk("openapi policy oa-full", "cmdb/waf/openapi-validation-policy", {"name": "oa-full"})
+if mk("api-user au-1", "cmdb/waf/api-users", {"name": "au-1"}):
+    mk2("au-1 ip-access", "cmdb/waf/api-users/ip-access-list",
+        [{"ip": "{ip}/24"}, {"ip-range": "{ip}-{ip}"}], mkey="au-1")
+    mk2("au-1 referer", "cmdb/waf/api-users/http-referer-list",
+        [{"referer": "https://{host}.example.net"}, {"url": "https://{host}.example.net"}],
+        mkey="au-1")
+if mk("api-user-group aug-std", "cmdb/waf/api-user-group", {"name": "aug-std"}):
+    mk2("aug member", "cmdb/waf/api-user-group/user-list",
+        [{"api-user-name": "au-1"}, {"user-name": "au-1"}, {"name": "au-1"}], mkey="aug-std")
+if mk2("api-rules ar-1", "cmdb/waf/api-rules",
+       [{"name": "ar-1", "allow-user-group": "aug-std"}, {"name": "ar-1"}], name="ar-1"):
+    mk2("ar-1 url-prefix", "cmdb/waf/api-rules/match-url-prefixes",
+        [{"url-prefix": "/api"}, {"prefix": "/api"}, {"name": "/api"}], mkey="ar-1")
+    mk2("ar-1 attach-header", "cmdb/waf/api-rules/attach-http-header",
+        [{"header-name": "X-Lab", "header-value": "{device}"},
+         {"name": "X-Lab", "value": "{device}"}], mkey="ar-1")
+if mk("api-policy api-full", "cmdb/waf/api-policy", {"name": "api-full"}):
+    mk2("api-full rule", "cmdb/waf/api-policy/api-rule-list",
+        [{"api-rule": "ar-1"}, {"api-rule-name": "ar-1"}, {"rule-name": "ar-1"},
+         {"name": "ar-1"}], mkey="api-full")
+if mk("mobile-api rule mob-r1",
+      "cmdb/waf/mobile-api-protection.mobile-api-protection-rule", {"name": "mob-r1"}):
+    mk2("mob url", "cmdb/waf/mobile-api-protection.mobile-api-protection-rule/url-list",
+        [{"request-type": "plain", "request-file": "/mobile/api"},
+         {"url": "/mobile/api"}], mkey="mob-r1")
+if mk("mobile-api policy mob-full",
+      "cmdb/waf/mobile-api-protection.mobile-api-protection-policy", {"name": "mob-full"}):
+    mk2("mob-full rule",
+        "cmdb/waf/mobile-api-protection.mobile-api-protection-policy/rule-list",
+        [{"mobile-api-protection-rule": "mob-r1"}, {"rule-name": "mob-r1"},
+         {"name": "mob-r1"}], mkey="mob-full")
+mk("grpc rule grpc-r1", "cmdb/waf/grpc-security.rule", {"name": "grpc-r1"})
+if mk("grpc policy grpc-full", "cmdb/waf/grpc-security.policy", {"name": "grpc-full"}):
+    mk2("grpc-full rule", "cmdb/waf/grpc-security.policy/rule-list",
+        [{"grpc-security-rule": "grpc-r1"}, {"rule-name": "grpc-r1"}, {"name": "grpc-r1"}],
+        mkey="grpc-full")
+mk("graphql rule gql-r1", "cmdb/waf/graphql-validation.rule", {"name": "gql-r1"})
+if mk("graphql policy gql-full", "cmdb/waf/graphql-validation.policy", {"name": "gql-full"}):
+    mk2("gql-full rule", "cmdb/waf/graphql-validation.policy/rule-list",
+        [{"graphql-validation-rule": "gql-r1"}, {"rule-name": "gql-r1"},
+         {"name": "gql-r1"}], mkey="gql-full")
+mk("api-learning rule alr-1", "cmdb/waf/api-learning-rule", {"name": "alr-1"})
+if mk("api-learning policy alp-std", "cmdb/waf/api-learning-policy", {"name": "alp-std"}):
+    mk2("alp rule", "cmdb/waf/api-learning-policy/rule-list",
+        [{"api-learning-rule": "alr-1"}, {"rule-name": "alr-1"}, {"name": "alr-1"}],
+        mkey="alp-std")
+
+sec("WAF: app delivery / tracking / misc")
+if mk2("url-rewrite rule urw-r1", "cmdb/waf/url-rewrite.url-rewrite-rule",
+       [{"name": "urw-r1", "action": "redirect", "location": "https://{host}.example.net/moved",
+         "host-status": "disable"},
+        {"name": "urw-r1", "action": "redirect"},
+        {"name": "urw-r1"}], name="urw-r1"):
+    mk2("urw match", "cmdb/waf/url-rewrite.url-rewrite-rule/match-condition",
+        [{"object": "http-url", "reg-exp": "^/old"},
+         {"match-object": "http-url", "reg-exp": "^/old"},
+         {"reg-exp": "^/old"}], mkey="urw-r1")
+if mk("url-rewrite policy urw-full", "cmdb/waf/url-rewrite.url-rewrite-policy",
+      {"name": "urw-full"}):
+    mk2("urw-full rule", "cmdb/waf/url-rewrite.url-rewrite-policy/rule",
+        [{"url-rewrite-rule-name": "urw-r1"}, {"rule-name": "urw-r1"}, {"name": "urw-r1"}],
+        mkey="urw-full")
+if mk("http-authen rule ha-r1", "cmdb/waf/http-authen.http-authen-rule", {"name": "ha-r1"}):
+    mk2("ha-r1 rule item", "cmdb/waf/http-authen.http-authen-rule/rule",
+        [{"auth-type": "basic", "user-group": "grp-web", "realm": "Lab"},
+         {"auth-type": "basic", "user-group-name": "grp-web", "realm": "Lab"},
+         {"auth-type": "basic", "realm": "Lab"}], mkey="ha-r1")
+if mk("http-authen policy ha-full", "cmdb/waf/http-authen.http-authen-policy",
+      {"name": "ha-full"}):
+    mk2("ha-full rule", "cmdb/waf/http-authen.http-authen-policy/rule",
+        [{"http-authen-rule": "ha-r1"}, {"rule-name": "ha-r1"}, {"name": "ha-r1"}],
+        mkey="ha-full")
+if mk("compression comp-full", "cmdb/waf/file-compress-rule", {"name": "comp-full"}):
+    for ct in ("text/html", "application/json", "text/css"):
+        mk2(f"comp content {ct}", "cmdb/waf/file-compress-rule/content-types",
+            [{"content-type": ct}, {"name": ct}], mkey="comp-full", name=f"comp:{ct}")
+if mk("compression exclude-url", "cmdb/waf/exclude-url", {"name": "excurl-std"}):
+    mk2("excurl rule", "cmdb/waf/exclude-url/exclude-rules",
+        [{"request-type": "plain", "request-file": "/download"},
+         {"url": "/download"}], mkey="excurl-std")
+if mk2("user-tracking rule ut-r1", "cmdb/waf/user-tracking.rule",
+       [{"name": "ut-r1", "authentication-url": "/login", "username-parameter": "user"},
+        {"name": "ut-r1"}], name="ut-r1"):
+    pass
+if mk("user-tracking policy ut-full", "cmdb/waf/user-tracking.policy", {"name": "ut-full"}):
+    mk2("ut-full rule", "cmdb/waf/user-tracking.policy/input-rule-list",
+        [{"user-tracking-rule": "ut-r1"}, {"input-rule": "ut-r1"}, {"rule-name": "ut-r1"},
+         {"name": "ut-r1"}], mkey="ut-full")
+mk("x-forwarded-for xff-std", "cmdb/waf/x-forwarded-for", {"name": "xff-std"})
+if "xff-std" in CREATED:
+    mk2("xff ip", "cmdb/waf/x-forwarded-for/ip-list",
+        [{"ip": "{ip}"}, {"trust-ip": "{ip}"}], mkey="xff-std")
+mk("brute-force bf-std", "cmdb/waf/brute-force-login", {"name": "bf-std"})
+mk("web-scraping wsc-std", "cmdb/waf/web-scraping-detection", {"name": "wsc-std"})
+mk("session-management", "cmdb/waf/session-management", {"name": "sess-std"})
+mk("web-cache-policy wc-std", "cmdb/waf/web-cache-policy", {"name": "wc-std"})
+mk("rewrite-policy legacy", "cmdb/waf/rewrite-policy", {"name": "rwl-std"})
+mk("redirect-policy legacy", "cmdb/waf/redirect-policy", {"name": "rdl-std"})
+mk("subresource-integrity", "cmdb/waf/subresource-integrity-policy", {"name": "sri-std"})
+mk("client-side-protection", "cmdb/waf/client-side-protection-policy", {"name": "csp-std"})
+mk("waiting-room", "cmdb/waf/waiting-room-policy", {"name": "wr-std"})
+if mk("dlp exception", "cmdb/waf/dlp.exception", {"name": "dlp-exc"}):
+    mk2("dlp-exc item", "cmdb/waf/dlp.exception/exception-list",
+        [{"match-target": "URI", "operator": "STRING_MATCH", "value": "/export"},
+         {"url": "/export"}], mkey="dlp-exc")
+mk("dlp policy", "cmdb/waf/dlp.policy", {"name": "dlp-full"})
+if mk("base-signature-disable", "cmdb/waf/base-signature-disable", {"name": "bsd-std"}):
+    mk2("bsd item", "cmdb/waf/base-signature-disable/signature-list",
+        [{"signature-id": "030000001"}, {"signature_id": "030000001"}], mkey="bsd-std")
+mk("ml policy", "cmdb/waf/machine-learning-policy", {"name": "ml-std"})
+mk("url-replacer rule urr-1", "cmdb/waf/machine-learning.url-replacer-rule", {"name": "urr-1"})
+if mk("url-replacer policy urp-std", "cmdb/waf/machine-learning.url-replacer-policy",
+      {"name": "urp-std"}):
+    mk2("urp rule", "cmdb/waf/machine-learning.url-replacer-policy/rule-list",
+        [{"url-replacer-rule": "urr-1"}, {"rule-name": "urr-1"}, {"name": "urr-1"}],
+        mkey="urp-std")
+mk("site-publish auth pool", "cmdb/waf/site-publish-helper.authentication-server-pool",
+   {"name": "spool-std"})
+mk("site-publish delegation", "cmdb/waf/site-publish-helper.form-based-delegation",
+   {"name": "fbd-std"})
+mk2("site-publish rule sp-r1", "cmdb/waf/site-publish-helper.rule",
+    [{"name": "sp-r1"}, {"name": "sp-r1", "published-site": "{host}.example.net"}])
+if mk("site-publish policy sp-full", "cmdb/waf/site-publish-helper.policy",
+      {"name": "sp-full"}):
+    mk2("sp-full rule", "cmdb/waf/site-publish-helper.policy/rule-list",
+        [{"site-publish-rule": "sp-r1"}, {"rule-name": "sp-r1"}, {"name": "sp-r1"}],
+        mkey="sp-full")
+mk("dos http-access-limit legacy", "cmdb/waf/http-access-limit", {"name": "hal-std"})
+mk("dos tcp-flood legacy", "cmdb/waf/tcp-connection-flood-prevention", {"name": "tfp-std"})
+mk("dos http-flood legacy", "cmdb/waf/http-request-flood-prevention", {"name": "hfp-std"})
+
+# ────────────────────────── WPP ──────────────────────────
+sec("Web Protection Profiles")
+WPP_REFS = {
+    "signature-rule": "sig-full",
+    "http-protocol-parameter-restriction": "hpc-full",
+    "x-forwarded-for-rule": "xff-std",
+    "allow-method-policy": "am-std",
+    "ip-list-policy": "ipl-std",
+    "geo-block-list-policy": "geo-std",
+    "url-access-policy": "uap-std",
+    "custom-access-policy": "cap-std",
+    "application-layer-dos-prevention": "dos-full",
+    "bot-mitigate-policy": "bot-full",
+    "syntax-based-attack-detection": "sbd-full",
+    "http-header-security": "hhs-full",
+    "cors-protection-policy": "cors-full",
+    "cookie-security-policy": "cookie-std",
+    "websocket-security-policy": "ws-full",
+    "mitb-protection": "mitb-full",
+    "csrf-protection": "csrf-full",
+    "padding-oracle": "po-full",
+    "url-encryption-policy": "ue-full",
+    "link-cloaking-policy": "lc-full",
+    "hidden-fields-protection": "hf-full",
+    "parameter-validation-rule": "pv-full",
+    "file-upload-policy": "fu-full",
+    "file-exception-policy": "fexc-full",
+    "webshell-detection-policy": "wsd-full",
+    "xml-validation-policy": "xv-full",
+    "json-validation-policy": "jv-full",
+    "openapi-validation-policy": "oa-full",
+    "api-management-policy": "api-full",
+    "mobile-api-protection": "mob-full",
+    "grpc-policy": "grpc-full",
+    "url-rewrite-policy": "urw-full",
+    "http-authen-policy": "ha-full",
+    "file-compress-rule": "comp-full",
+    "user-tracking-policy": "ut-full",
+    "threat-score-profile": "tsp-std",
+}
+live_refs = {k: v for k, v in WPP_REFS.items() if v in CREATED}
+skipped = {k: v for k, v in WPP_REFS.items() if v not in CREATED}
+print(f"  WPP refs wired: {len(live_refs)}/{len(WPP_REFS)}"
+      + (f"  (skipped: {sorted(skipped)})" if skipped else ""))
+wpp_body = dict({"name": "wpp-full-lab", "client-management": "enable",
+                 "http-session-timeout": 1200,
+                 "comment": "lab profile - every sub-policy wired"}, **live_refs)
+if not mk("WPP wpp-full-lab (all refs)", "cmdb/waf/web-protection-profile.inline-protection",
+          wpp_body, name="wpp-full-lab"):
+    # retry ref-by-ref: start minimal, PUT each ref so one bad ref can't sink it
+    if mk("WPP wpp-full-lab (minimal)", "cmdb/waf/web-protection-profile.inline-protection",
+          {"name": "wpp-full-lab"}, name="wpp-full-lab"):
+        for k, v in live_refs.items():
+            st(f"wpp ref {k}", "cmdb/waf/web-protection-profile.inline-protection",
+               {k: v}, mkey="wpp-full-lab")
+off_refs = {k: v for k, v in live_refs.items()
+            if k in ("signature-rule", "x-forwarded-for-rule", "ip-list-policy",
+                     "geo-block-list-policy", "syntax-based-attack-detection")}
+mk("WPP offline wpp-full-offline", "cmdb/waf/web-protection-profile.offline-protection",
+   dict({"name": "wpp-full-offline"}, **off_refs), name="wpp-full-offline")
+
+# ────────────────────────── LOG & REPORT ──────────────────────────
+sec("Log & Report")
+mk2("email-policy mail-noc", "cmdb/log/email-policy",
+    [{"name": "mail-noc", "smtp-server": "{ip}", "email-from": "{device}@example.net",
+      "email-to": "noc@example.net"},
+     {"name": "mail-noc"}])
+mk2("trigger-policy trig-std", "cmdb/log/trigger-policy",
+    [{"name": "trig-std", "email-policy": "mail-noc"}, {"name": "trig-std"}])
+if mk("syslog-policy syslog-lan", "cmdb/log/syslog-policy", {"name": "syslog-lan"}):
+    mk2("syslog server", "cmdb/log/syslog-policy/syslog-server-list",
+        [{"ip": "{ip}", "port": 514}, {"server": "{ip}", "port": 514},
+         {"server-ip": "{ip}", "port": 514}], mkey="syslog-lan")
+if mk("faz-policy faz-std", "cmdb/log/fortianalyzer-policy", {"name": "faz-std"}):
+    mk2("faz server", "cmdb/log/fortianalyzer-policy/fortianalyzer-server-list",
+        [{"ip": "{ip}"}, {"server": "{ip}"}], mkey="faz-std")
+st("attack-log enable", "cmdb/log/attack-log", {"status": "enable"})
+st("traffic-log enable", "cmdb/log/traffic-log", {"status": "enable"})
+st("event-log enable", "cmdb/log/event-log", {"status": "enable"})
+mk("siem-policy", "cmdb/log/siem-policy", {"name": "siem-std"})
+mk("ftp log policy", "cmdb/log/ftp-policy", {"name": "ftp-log-std"})
+mk2("custom-sensitive-rule", "cmdb/log/custom-sensitive-rule",
+    [{"name": "sens-std", "expression": "[0-9]{16}"}, {"name": "sens-std"}])
+
+# ────────────────────────── SERVER POLICIES ──────────────────────────
+sec("Server Policies")
+wpp_name = "wpp-full-lab" if "wpp-full-lab" in CREATED else "wpp-shop-strict"
+pol_common = {"replacemsg": "Predefined", "ssl": "disable", "syncookie": "enable",
+              "http-to-https": "disable", "case-sensitive": "disable",
+              "web-protection-profile": wpp_name}
+p1 = dict(pol_common, name="pol-full-web", **{"deployment-mode": "server-pool",
+     "vserver": "vs-full-a", "service": "HTTP", "server-pool": "pool-full-web"})
+if "host-pol-full" in CREATED: p1["allow-hosts"] = "host-pol-full"
+if "allowlist-std" in CREATED: p1["allow-list"] = "allowlist-std"
+mk("policy pol-full-web", "cmdb/server-policy/policy", p1, name="pol-full-web")
+p2 = dict(pol_common, name="pol-full-api", **{"deployment-mode": "server-pool",
+     "vserver": "vs-full-c", "server-pool": "pool-full-api"})
+p2["service"] = "svc-8081" if "svc-8081" in CREATED else "HTTP"
+mk("policy pol-full-api", "cmdb/server-policy/policy", p2, name="pol-full-api")
+p3 = dict(pol_common, name="pol-full-cr", **{"deployment-mode": "http-content-routing",
+     "vserver": "vs-full-b", "service": "HTTP"})
+if mk("policy pol-full-cr", "cmdb/server-policy/policy", p3, name="pol-full-cr"):
+    mk2("pol-full-cr routing row", "cmdb/server-policy/policy/http-content-routing-list",
+        [{"content-routing-policy-name": "cr-api"},
+         {"content-routing-policy-name": "cr-api", "profile-inherit": "enable"},
+         {"http-content-routing-policy": "cr-api"}], mkey="pol-full-cr")
+
+# ────────────────────────── SUMMARY ──────────────────────────
+print("\n" + "=" * 60)
+print(f"OK: {len(OK)}   duplicates: {len(DUP)}   FAILED: {len(FAIL)}")
+if FAIL:
+    print("\nFailures:")
+    for label, e in FAIL:
+        print(f"  - {label}: {e}")

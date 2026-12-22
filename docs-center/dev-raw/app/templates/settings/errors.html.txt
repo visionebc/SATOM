@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Settings — {{ _('Errors') }}{% endblock %}
+{#
+   Settings › System › Errors. The reference a user reads on the error page
+   ("Error reference A1B2C3D4") leads here: type it in the search box and the
+   full record opens -- traceback, request, user, version, node. Browser
+   script errors get a reference of their own. services/error_events.py.
+#}
+{% from "partials/_hint.html" import hint %}
+{% block content %}
+<div class="fw-page-header d-flex justify-content-between align-items-start">
+  <div>
+    <h4 class="mb-1"><i class="bi bi-bug me-2"></i>Settings — {{ _('Errors') }}</h4>
+    <p class="text-muted mb-0" style="font-size:13px;">
+      {{ _('Every unexpected failure, with the reference the user saw. Type the reference to open its full record and download a report for support.') }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-fw-outline btn-sm" href="{{ url_for('settings.session_analysis') }}">
+      <i class="bi bi-record-circle me-1"></i>{{ _('Session analysis') }}</a>
+  </div>
+</div>
+
+<div class="fw-settings-layout">
+  {% include "settings/_nav.html" %}
+  <div class="fw-settings-main">
+
+  <form method="get" class="fw-card mb-3 p-3">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <h6 class="mb-0"><i class="bi bi-search me-1"></i>{{ _('Find an error reference') }}</h6>
+      {{ hint(_('Paste the 8-character reference from the error page (for example 3F9A01C2). An exact reference opens its record; any other text searches messages, paths, exception types and user names.')) }}
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <input class="form-control form-control-sm" style="max-width:320px;" name="q" value="{{ q }}"
+             placeholder="{{ _('Error reference or text') }}" autofocus>
+      <select class="form-select form-select-sm" style="max-width:180px;" name="source">
+        <option value="" {% if not source %}selected{% endif %}>{{ _('All sources') }}</option>
+        <option value="server" {% if source == 'server' %}selected{% endif %}>{{ _('Server') }}</option>
+        <option value="browser" {% if source == 'browser' %}selected{% endif %}>{{ _('Browser') }}</option>
+      </select>
+      <button class="btn btn-fw-primary btn-sm" type="submit"><i class="bi bi-search me-1"></i>{{ _('Search') }}</button>
+    </div>
+  </form>
+
+  <div class="fw-card mb-3 p-3">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="mb-0"><i class="bi bi-list-ul me-1"></i>{{ _('Recent errors') }} ({{ rows|length }})</h6>
+      <span class="text-muted" style="font-size:12px;">{{ _('Kept %(days)s days.', days=keep_days) }}</span>
+    </div>
+    {% if rows %}
+    <div class="table-responsive">
+    <table class="table table-sm mb-0" style="font-size:12px;">
+      <thead><tr><th>{{ _('Reference') }}</th><th>{{ _('When') }}</th><th>{{ _('Source') }}</th>
+        <th>{{ _('User') }}</th><th>{{ _('Request') }}</th><th>{{ _('Exception') }}</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td><a class="mono" href="{{ url_for('settings.error_detail', error_id=r.error_id) }}">{{ r.error_id }}</a></td>
+          <td class="text-nowrap">{{ r.created_at | localtime }}</td>
+          <td><span class="fw-badge fw-badge-{{ 'warning' if r.source == 'browser' else 'danger' }}">{{ _('Browser') if r.source == 'browser' else _('Server') }}</span></td>
+          <td>{{ r.username or '—' }}</td>
+          <td class="mono" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
+              title="{{ r.method }} {{ r.path or r.where }}">{{ r.method }} {{ r.path or r.where }}</td>
+          <td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
+              title="{{ r.exc_type }}: {{ r.message }}"><strong>{{ r.exc_type }}</strong>: {{ r.message }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+      <p class="text-muted mb-0" style="font-size:13px;">
+        {% if q %}{{ _('No error matches "%(q)s".', q=q) }}{% else %}{{ _('No errors recorded.') }}{% endif %}</p>
+    {% endif %}
+  </div>
+
+  <details class="fw-card mb-3 p-3">
+    <summary style="cursor:pointer;"><i class="bi bi-lightbulb me-1"></i>{{ _('How to use it — an example') }}</summary>
+    <ol class="mt-2 mb-0" style="font-size:13px;">
+      <li>{{ _('A user writes: "I got Something went wrong, reference 3F9A01C2".') }}</li>
+      <li>{{ _('Type 3F9A01C2 above: the record opens with the traceback, the page, the user and the time.') }}</li>
+      <li>{{ _('Tick what must not leave your network under Hide private data and download the report.') }}</li>
+      <li>{{ _('Send the .txt file to support. If the problem cannot be reproduced from the report, turn on a session analysis for that user and ask them to do it again.') }}</li>
+    </ol>
+  </details>
+
+  </div>
+</div>
+{% endblock %}

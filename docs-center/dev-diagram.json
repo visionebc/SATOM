@@ -1,0 +1,675 @@
+{
+ "commit": "ab852289b620af37b070b6b473fa9e247a7fab00",
+ "title": "SATOM architecture",
+ "overview": [
+  "SATOM is a multi-user Flask application that manages Fortinet appliances (FortiWeb, FortiGate, FortiADC, FortiAuthenticator, FortiAnalyzer) and Linux servers from one web UI and one versioned REST API. A browser or an API client reaches nginx on the node, which proxies to gunicorn on loopback; `create_app()` builds the Flask app and its 13 global before-request gates decide login, ADOM scope, IP allow-list, CSRF and rate limits before any blueprint runs.",
+  "Views and API handlers are thin: they call services in `app/services`, which talk to appliances through the httpx clients in `app/clients` and keep their state in PostgreSQL through the SQLAlchemy models. Device POSTs are replayed in job threads so a slow appliance never holds a request open.",
+  "Work that is not a request runs elsewhere: `satom-scheduler` (primary only) executes scheduled actions, device sync and metrics scrapes; `satom-reconciler` keeps the HA standby on the pushed code; `satom-updater` (root) applies update packages queued by the web worker. Plugin Studio apps and signed code plugins extend the product, and untrusted scripts run inside a bubblewrap sandbox.",
+  "Configuration history goes to a content-addressed source-of-truth store, time series to a local VictoriaMetrics, and every administrative action to the audit log."
+ ],
+ "groups": [
+  {
+   "id": "access",
+   "label": "Entry and access",
+   "fill": "#dbeafe",
+   "stroke": "#3b82f6",
+   "tour": "Every request enters through the WSGI app built by create_app(). Login, 2FA and idle-session locking live in app/auth; permission decorators and the access gates decide what each user may reach; the ADOM (product) scope is resolved per request; API clients authenticate with bearer tokens on /api/v1."
+  },
+  {
+   "id": "manage",
+   "label": "Appliance management",
+   "fill": "#fef3c7",
+   "stroke": "#d97706",
+   "tour": "The web UI is ~125 blueprints. Policy and WAF pages, the generic object editor and the endpoint registry describe what can be read or written on each appliance; device POSTs are replayed in job threads; the httpx clients do the actual REST calls."
+  },
+  {
+   "id": "ops",
+   "label": "Operations and automation",
+   "fill": "#dcfce7",
+   "stroke": "#16a34a",
+   "tour": "Device operations (backup, restore, firmware), certificate lifecycle, change requests, device sync into the source-of-truth store, scheduled actions and event triggers: the automation that runs on top of the appliance clients."
+  },
+  {
+   "id": "observe",
+   "label": "Observability",
+   "fill": "#ffe4e6",
+   "stroke": "#e11d48",
+   "tour": "Metrics are scraped per device and collector and written to VictoriaMetrics; the Sentinel pipeline turns events into detections; reports are built from the stored data."
+  },
+  {
+   "id": "extend",
+   "label": "Extensions",
+   "fill": "#e0e7ff",
+   "stroke": "#4f46e5",
+   "tour": "Plugin Studio apps, signed code plugins mounted at /x/<slug>/, and the bubblewrap sandbox that runs scripts, hooks and diagram jobs outside the web process."
+  },
+  {
+   "id": "platform",
+   "label": "Data and platform",
+   "fill": "#f1f5f9",
+   "stroke": "#475569",
+   "tour": "The SQLAlchemy models over PostgreSQL, the shared settings store, the audit log, the HA reconciler and the root update runner that applies signed update packages."
+  }
+ ],
+ "nodes": [
+  {
+   "id": "operator",
+   "label": "Operator / API client",
+   "shape": "circle",
+   "external": true
+  },
+  {
+   "id": "appliances",
+   "label": "Fortinet appliances and servers",
+   "shape": "rect",
+   "external": true
+  },
+  {
+   "id": "postgres",
+   "label": "PostgreSQL",
+   "shape": "cyl",
+   "external": true
+  },
+  {
+   "id": "vmetrics",
+   "label": "VictoriaMetrics",
+   "shape": "cyl",
+   "external": true
+  },
+  {
+   "id": "factory",
+   "label": "App factory and gates",
+   "group": "access",
+   "paths": [
+    "wsgi.py",
+    "app/__init__.py"
+   ]
+  },
+  {
+   "id": "auth",
+   "label": "Authentication and 2FA",
+   "group": "access",
+   "paths": [
+    "app/auth/routes.py",
+    "app/auth/session_lock.py",
+    "app/services/twofa.py"
+   ]
+  },
+  {
+   "id": "rbac",
+   "label": "Permissions",
+   "group": "access",
+   "paths": [
+    "app/auth/decorators.py",
+    "app/permissions.py",
+    "app/services/access.py"
+   ]
+  },
+  {
+   "id": "scope",
+   "label": "Product (ADOM) scope",
+   "group": "access",
+   "paths": [
+    "app/services/product_scope.py"
+   ]
+  },
+  {
+   "id": "api",
+   "label": "Versioned REST API",
+   "group": "access",
+   "paths": [
+    "app/api_v1/"
+   ]
+  },
+  {
+   "id": "views",
+   "label": "Web UI blueprints",
+   "group": "manage",
+   "paths": [
+    "app/views/"
+   ]
+  },
+  {
+   "id": "waf",
+   "label": "Policy and WAF",
+   "group": "manage",
+   "paths": [
+    "app/views/waf.py",
+    "app/services/waf_fleet.py",
+    "app/services/wpp_exceptions.py"
+   ]
+  },
+  {
+   "id": "objform",
+   "label": "Object editor",
+   "group": "manage",
+   "paths": [
+    "app/services/objform.py"
+   ]
+  },
+  {
+   "id": "registry",
+   "label": "Endpoint registry",
+   "group": "manage",
+   "shape": "cyl",
+   "paths": [
+    "app/registry/"
+   ]
+  },
+  {
+   "id": "devjobs",
+   "label": "Device jobs",
+   "group": "manage",
+   "paths": [
+    "app/services/device_jobs.py",
+    "app/services/jobs.py"
+   ]
+  },
+  {
+   "id": "clients",
+   "label": "Appliance clients",
+   "group": "manage",
+   "paths": [
+    "app/clients/"
+   ]
+  },
+  {
+   "id": "devops",
+   "label": "Device operations",
+   "group": "ops",
+   "paths": [
+    "app/services/fortiweb_ops.py",
+    "app/services/policy_ops.py",
+    "app/services/adc_ops.py"
+   ]
+  },
+  {
+   "id": "certs",
+   "label": "Certificate lifecycle",
+   "group": "ops",
+   "paths": [
+    "app/services/cert_manager.py",
+    "app/services/cert_service.py"
+   ]
+  },
+  {
+   "id": "cr",
+   "label": "Change requests",
+   "group": "ops",
+   "paths": [
+    "app/services/change_requests.py"
+   ]
+  },
+  {
+   "id": "sync",
+   "label": "Device sync",
+   "group": "ops",
+   "paths": [
+    "app/services/device_sync.py"
+   ]
+  },
+  {
+   "id": "sot",
+   "label": "Config source of truth",
+   "group": "ops",
+   "shape": "cyl",
+   "paths": [
+    "app/services/sot_store.py"
+   ]
+  },
+  {
+   "id": "sched",
+   "label": "Scheduler and scheduled actions",
+   "group": "ops",
+   "paths": [
+    "app/scheduler_runtime.py",
+    "app/services/scheduled_actions.py"
+   ]
+  },
+  {
+   "id": "triggers",
+   "label": "Event triggers",
+   "group": "ops",
+   "paths": [
+    "app/services/trigger_engine.py"
+   ]
+  },
+  {
+   "id": "metrics",
+   "label": "Metrics collection",
+   "group": "observe",
+   "paths": [
+    "app/services/metrics_collect.py",
+    "app/services/vm_store.py"
+   ]
+  },
+  {
+   "id": "sentinel",
+   "label": "Sentinel threat pipeline",
+   "group": "observe",
+   "paths": [
+    "app/services/sentinel/"
+   ]
+  },
+  {
+   "id": "reports",
+   "label": "Reports",
+   "group": "observe",
+   "paths": [
+    "app/services/report_builder.py"
+   ]
+  },
+  {
+   "id": "studio",
+   "label": "Plugin Studio apps",
+   "group": "extend",
+   "paths": [
+    "app/services/studio_apps.py"
+   ]
+  },
+  {
+   "id": "codeplugins",
+   "label": "Signed code plugins",
+   "group": "extend",
+   "paths": [
+    "app/services/plugin_code.py"
+   ]
+  },
+  {
+   "id": "scripts",
+   "label": "Script library and runners",
+   "group": "extend",
+   "paths": [
+    "app/services/script_library.py",
+    "app/services/script_runner.py",
+    "app/services/hook_runner.py",
+    "app/services/diagram_runner.py"
+   ]
+  },
+  {
+   "id": "sandbox",
+   "label": "Sandbox (bubblewrap)",
+   "group": "extend",
+   "paths": [
+    "app/services/sandbox.py"
+   ]
+  },
+  {
+   "id": "models",
+   "label": "Application data (models)",
+   "group": "platform",
+   "shape": "cyl",
+   "paths": [
+    "app/models.py"
+   ]
+  },
+  {
+   "id": "settings",
+   "label": "Shared settings",
+   "group": "platform",
+   "shape": "cyl",
+   "paths": [
+    "app/services/settings_store.py"
+   ]
+  },
+  {
+   "id": "audit",
+   "label": "Audit log",
+   "group": "platform",
+   "shape": "cyl",
+   "paths": [
+    "app/services/audit.py"
+   ]
+  },
+  {
+   "id": "reconciler",
+   "label": "HA reconciler",
+   "group": "platform",
+   "paths": [
+    "app/reconciler_runtime.py",
+    "app/services/reconciler.py"
+   ]
+  },
+  {
+   "id": "updater",
+   "label": "Update runner (root)",
+   "group": "platform",
+   "paths": [
+    "deploy/self_update_runner.py",
+    "app/services/self_update.py"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "operator",
+   "to": "factory",
+   "label": "HTTPS via nginx + gunicorn",
+   "kind": "runtime",
+   "cite": "deploy/satom.service:15"
+  },
+  {
+   "from": "factory",
+   "to": "auth",
+   "label": "registers"
+  },
+  {
+   "from": "factory",
+   "to": "scope",
+   "label": "resolves ADOM"
+  },
+  {
+   "from": "factory",
+   "to": "views",
+   "label": "mounts blueprints"
+  },
+  {
+   "from": "factory",
+   "to": "api",
+   "label": "mounts /api/v1 (blueprint list)",
+   "kind": "runtime",
+   "cite": "app/__init__.py:3135"
+  },
+  {
+   "from": "factory",
+   "to": "codeplugins",
+   "label": "mounts /x/slug"
+  },
+  {
+   "from": "views",
+   "to": "rbac",
+   "label": "require_permission"
+  },
+  {
+   "from": "views",
+   "to": "waf",
+   "label": "includes"
+  },
+  {
+   "from": "waf",
+   "to": "sot",
+   "label": "reads synced config"
+  },
+  {
+   "from": "views",
+   "to": "objform",
+   "label": "edits objects"
+  },
+  {
+   "from": "objform",
+   "to": "registry",
+   "label": "endpoint schema"
+  },
+  {
+   "from": "views",
+   "to": "devops",
+   "label": "backup / restore / firmware"
+  },
+  {
+   "from": "devops",
+   "to": "clients",
+   "label": "device calls"
+  },
+  {
+   "from": "views",
+   "to": "certs",
+   "label": "manages certificates"
+  },
+  {
+   "from": "views",
+   "to": "cr",
+   "label": "gates risky actions"
+  },
+  {
+   "from": "sched",
+   "to": "sync",
+   "label": "device_sync action"
+  },
+  {
+   "from": "sync",
+   "to": "sot",
+   "label": "stores snapshots"
+  },
+  {
+   "from": "sync",
+   "to": "clients",
+   "label": "reads config"
+  },
+  {
+   "from": "sched",
+   "to": "metrics",
+   "label": "metrics_scrape"
+  },
+  {
+   "from": "metrics",
+   "to": "vmetrics",
+   "label": "import/prometheus",
+   "kind": "runtime",
+   "cite": "app/services/vm_store.py:177"
+  },
+  {
+   "from": "triggers",
+   "to": "sched",
+   "label": "fires actions"
+  },
+  {
+   "from": "views",
+   "to": "sentinel",
+   "label": "Sentinel pages"
+  },
+  {
+   "from": "views",
+   "to": "reports",
+   "label": "report builder"
+  },
+  {
+   "from": "views",
+   "to": "studio",
+   "label": "Plugin Studio"
+  },
+  {
+   "from": "clients",
+   "to": "appliances",
+   "label": "REST over TLS (httpx)",
+   "kind": "runtime",
+   "cite": "app/clients/base.py:134"
+  },
+  {
+   "from": "views",
+   "to": "audit",
+   "label": "log_action"
+  },
+  {
+   "from": "views",
+   "to": "settings",
+   "label": "reads settings"
+  },
+  {
+   "from": "models",
+   "to": "postgres",
+   "label": "SQLAlchemy",
+   "kind": "runtime",
+   "cite": "app/config.py:231"
+  },
+  {
+   "from": "views",
+   "to": "models",
+   "label": "ORM"
+  },
+  {
+   "from": "views",
+   "to": "updater",
+   "label": "queues updates"
+  },
+  {
+   "from": "reconciler",
+   "to": "models",
+   "label": "node state"
+  },
+  {
+   "from": "api",
+   "to": "models",
+   "label": "tokens, ORM"
+  },
+  {
+   "from": "factory",
+   "to": "devjobs",
+   "label": "replays device POSTs"
+  },
+  {
+   "from": "certs",
+   "to": "devops",
+   "label": "pushes certificates"
+  },
+  {
+   "from": "studio",
+   "to": "scripts",
+   "label": "app scripts"
+  },
+  {
+   "from": "scripts",
+   "to": "sandbox",
+   "label": "runs in jail"
+  }
+ ],
+ "evidence": {
+  "0": [
+   "runtime, deploy/satom.service:15"
+  ],
+  "1": [
+   "app/__init__.py imports app.auth.session_lock"
+  ],
+  "2": [
+   "app/__init__.py imports app.services.product_scope"
+  ],
+  "3": [
+   "app/__init__.py imports app.views.global_home"
+  ],
+  "4": [
+   "runtime, app/__init__.py:3135"
+  ],
+  "5": [
+   "app/__init__.py imports app.services.plugin_code"
+  ],
+  "6": [
+   "app/views/adc.py imports app.auth.decorators",
+   "app/views/adc_api.py imports app.auth.decorators",
+   "app/views/adom_assets.py imports app.auth.decorators"
+  ],
+  "7": [
+   "app/views/attack_search.py imports app.services.wpp_exceptions",
+   "app/views/exceptions.py imports app.services.waf_fleet",
+   "app/views/objedit.py imports app.services.wpp_exceptions"
+  ],
+  "8": [
+   "app/services/waf_fleet.py imports app.services.sot_store"
+  ],
+  "9": [
+   "app/views/api_explorer.py imports app.services.objform",
+   "app/views/exceptions.py imports app.services.objform",
+   "app/views/objedit.py imports app.services.objform"
+  ],
+  "10": [
+   "app/services/objform.py imports app.registry.loader"
+  ],
+  "11": [
+   "app/views/adc_api.py imports app.services.adc_ops",
+   "app/views/api_explorer.py imports app.services.adc_ops",
+   "app/views/appliances.py imports app.services.adc_ops"
+  ],
+  "12": [
+   "app/services/adc_ops.py imports app.clients.base",
+   "app/services/fortiweb_ops.py imports app.clients.fortiweb",
+   "app/services/policy_ops.py imports app.clients.fortiweb"
+  ],
+  "13": [
+   "app/views/cert_manager.py imports app.services.cert_manager",
+   "app/views/container_ops.py imports app.services.cert_service",
+   "app/views/settings.py imports app.services.cert_service"
+  ],
+  "14": [
+   "app/views/appliances.py imports app.services.change_requests",
+   "app/views/change_requests.py imports app.services.change_requests",
+   "app/views/upgrade_flow.py imports app.services.change_requests"
+  ],
+  "15": [
+   "app/services/scheduled_actions.py imports app.services.device_sync"
+  ],
+  "16": [
+   "app/services/device_sync.py imports app.services.sot_store"
+  ],
+  "17": [
+   "app/services/device_sync.py imports app.clients.fortianalyzer"
+  ],
+  "18": [
+   "app/services/scheduled_actions.py imports app.services.metrics_collect"
+  ],
+  "19": [
+   "runtime, app/services/vm_store.py:177"
+  ],
+  "20": [
+   "app/services/trigger_engine.py imports app.services.scheduled_actions"
+  ],
+  "21": [
+   "app/views/sentinel.py imports app.services.sentinel.actions",
+   "app/views/settings.py imports app.services.sentinel.config"
+  ],
+  "22": [
+   "app/views/database.py imports app.services.report_builder",
+   "app/views/script_library.py imports app.services.report_builder"
+  ],
+  "23": [
+   "app/views/apps.py imports app.services.studio_apps",
+   "app/views/apps_portal.py imports app.services.studio_apps",
+   "app/views/directory_connections.py imports app.services.studio_apps"
+  ],
+  "24": [
+   "runtime, app/clients/base.py:134"
+  ],
+  "25": [
+   "app/views/_apiversions.py imports app.services.audit",
+   "app/views/_clicoverage.py imports app.services.audit",
+   "app/views/_discovery.py imports app.services.audit"
+  ],
+  "26": [
+   "app/views/_segments_form.py imports app.services.settings_store",
+   "app/views/appliances.py imports app.services.settings_store",
+   "app/views/bookmarks.py imports app.services.settings_store"
+  ],
+  "27": [
+   "runtime, app/config.py:231"
+  ],
+  "28": [
+   "app/views/_apiversions.py imports app.models",
+   "app/views/_clicoverage.py imports app.models",
+   "app/views/_discovery.py imports app.models"
+  ],
+  "29": [
+   "app/views/container_ops.py imports app.services.self_update",
+   "app/views/ha.py imports app.services.self_update",
+   "app/views/script_library.py imports app.services.self_update"
+  ],
+  "30": [
+   "app/services/reconciler.py imports app.models"
+  ],
+  "31": [
+   "app/api_v1/adc.py imports app.models",
+   "app/api_v1/apps.py imports app.models",
+   "app/api_v1/forge.py imports app.models"
+  ],
+  "32": [
+   "app/__init__.py imports app.services.device_jobs"
+  ],
+  "33": [
+   "app/services/cert_manager.py imports app.services.fortiweb_ops"
+  ],
+  "34": [
+   "app/services/studio_apps.py imports app.services.script_library"
+  ],
+  "35": [
+   "app/services/diagram_runner.py imports app.services.sandbox",
+   "app/services/hook_runner.py imports app.services.sandbox",
+   "app/services/script_runner.py imports app.services.sandbox"
+  ]
+ }
+}

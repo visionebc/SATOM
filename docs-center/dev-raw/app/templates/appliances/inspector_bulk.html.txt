@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{# SI-0037: Policy Inspector of the rows ticked on the Appliances list. One
+   section per device; each loads /appliances/<id>/inspector?part=1 on its
+   own, two at a time (appliances.inspector_bulk). #}
+{% block title %}{{ _('Policy Inspector') }} — {{ devices|length }} {{ _('devices') }}{% endblock %}
+{% block content %}
+<div class="fw-page-header d-flex justify-content-between align-items-center">
+  <h4><i class="bi bi-diagram-2 me-2"></i>{{ _('Policy Inspector') }} — {{ devices|length }} {{ _('devices') }}</h4>
+  <a href="{{ url_for('appliances.index') }}" class="btn btn-fw-secondary btn-sm">&larr; {{ _('Appliances') }}</a>
+</div>
+{% if skipped %}
+<div class="fw-alert fw-alert-warning small">{{ _('No Policy Inspector for this appliance kind, left out:') }}
+  {% for a in skipped %}<span class="fw-badge fw-badge-secondary ms-1">{{ a.name }}</span>{% endfor %}</div>
+{% endif %}
+{% for a in devices %}
+<div class="card shadow-sm mb-3" data-insp-card>
+  <div class="card-header fw-card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-hdd-network me-2"></i>{{ a.name }}
+      <span class="text-muted small ms-1">{{ 'VS Inspector' if a.kind == 'fortiadc' else 'Policy Inspector' }}</span></span>
+    <a href="{{ url_for('appliances.inspector', id=a.id) }}" class="btn btn-fw-secondary btn-sm">{{ _('Open') }}</a>
+  </div>
+  <div class="card-body" data-insp-src="{{ url_for('appliances.inspector', id=a.id, part=1) }}">
+    <span class="fw-loading-spinner"></span> <span class="text-muted small">{{ _('Waiting…') }}</span>
+  </div>
+</div>
+{% else %}
+<div class="fw-alert fw-alert-info">{{ _('No FortiWeb or FortiADC appliance ticked.') }}</div>
+{% endfor %}
+{% endblock %}
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+(function () {
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('[data-insp-src]'));
+  function next() {
+    var box = boxes.shift();
+    if (!box) return;
+    box.innerHTML = '<span class="fw-loading-spinner"></span> <span class="text-muted small">Reading the device…</span>';
+    fetch(box.getAttribute('data-insp-src'), {credentials: 'same-origin'})
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function (html) { box.innerHTML = html; })
+      .catch(function (e) {
+        box.innerHTML = '<div class="fw-alert fw-alert-danger mb-0"></div>';
+        box.firstChild.textContent = 'Could not read this device: ' + e.message;
+      })
+      .then(next);
+  }
+  next(); next();   // two devices at a time
+})();
+</script>
+{% endblock %}

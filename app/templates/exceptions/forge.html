@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}FORGE packages — {{ appliance.name }}{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="{{ _('breadcrumb') }}" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('exceptions.index') }}">{{ _('Exceptions') }}</a></li>
+    <li class="breadcrumb-item"><a href="{{ url_for('exceptions.list_exceptions', id=appliance.id) }}">{{ appliance.name }}</a></li>
+    <li class="breadcrumb-item active">{{ _('FORGE packages') }}</li>
+  </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+{% set _can_write = current_user.can('config_write') %}
+<h4 class="mb-2"><i class="bi bi-box-seam me-2"></i>{{ _('FORGE packages') }} — {{ appliance.name }}</h4>
+<p class="text-muted">{{ _('Signed signature packages pulled from FORGE, with each signature\'s verdict for this device\'s firmware') }}
+  (<code>{{ appliance.firmware or _('unknown') }}</code>). {{ _('Import writes desired state only; Deploy previews the writes first and applies only when you tick Apply. Every applied write must re-read verified, and a failed deploy undoes what it created.') }}</p>
+<div class="alert alert-secondary py-2"><i class="bi bi-patch-check me-1"></i>{{ _('You decide where a signature goes. FORGE advises: a rendering made for exactly this build, and released for it once a SATOM deployed it and re-read it verified. Tick Override to import it anyway (the nearest build\'s rendering is used if this build has none). The override is recorded on the import and in the audit log, and a verified deploy here is what FORGE reads back as the release for this build.') }}</div>
+
+{% if not cfg.configured %}
+<div class="alert alert-info py-2"><i class="bi bi-plug me-1"></i>{{ _('FORGE packages are not connected. An administrator connects them in Settings › Source of Truth & Backup › Connected products — FORGE packages.') }}</div>
+{% elif not listed.ok %}
+<div class="alert alert-danger py-2"><i class="bi bi-exclamation-octagon me-1"></i>{{ listed.error }}</div>
+{% endif %}
+
+{% if result %}
+<div class="fw-card mb-3" id="card-forge-result">
+  <div class="fw-card-header">
+    <i class="bi bi-clipboard-check me-1"></i>{{ _('Preview (nothing was written)') if result.dry_run else _('Deploy result') }}
+    {% if deploy_import %}— <code>{{ deploy_import.rule_name }}</code>{% endif %}
+    {% if result.ok %}<span class="fw-badge fw-badge-success ms-2">{{ _('ok') }}</span>{% else %}<span class="fw-badge fw-badge-danger ms-2">{{ _('refused') }}</span>{% endif %}
+  </div>
+  <div class="p-3">
+    {% if result.error %}<div class="alert alert-danger py-2 mb-2">{{ result.error }}</div>{% endif %}
+    {% if result.steps %}
+    <table class="table table-sm fw-table mb-0">
+      <thead><tr><th>{{ _('Step') }}</th><th>{{ _('Result') }}</th><th>{{ _('Request') }}</th><th>{{ _('Detail') }}</th></tr></thead>
+      <tbody>
+      {% for s in result.steps %}
+        <tr><td>{{ s.step }}</td>
+          <td>{% if s.ok %}<span class="fw-badge fw-badge-success">{{ _('ok') }}</span>{% else %}<span class="fw-badge fw-badge-danger">{{ _('failed') }}</span>{% endif %}</td>
+          <td class="font-monospace small">{% if s.request %}{{ s.request.method }} {{ s.request.path }}{% endif %}</td>
+          <td class="small">{{ s.error }}{% if s.verify %} <span class="text-muted">({{ s.verify }})</span>{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+    {% if result.rolled_back %}<p class="small fw-semibold mt-2 mb-1">{{ _('Rolled back') }}</p>
+    <ul class="small mb-0">{% for x in result.rolled_back %}<li>{{ x.label }} — {% if x.ok %}{{ _('done') }}{% else %}<span class="text-danger">{{ x.error }}</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if listed.ok %}
+<div class="fw-card mb-3" id="card-forge-packages">
+  <div class="fw-card-header"><i class="bi bi-boxes me-1"></i>{{ _('Packages in FORGE') }}</div>
+  <div class="p-3">
+    {% if not listed['items'] %}<p class="text-muted mb-0">{{ _('FORGE has no package yet.') }}</p>{% else %}
+    <table class="table table-sm fw-table mb-0">
+      <thead><tr><th>{{ _('Package') }}</th><th>{{ _('Version') }}</th><th>{{ _('Created') }}</th><th>{{ _('Signing key') }}</th><th>sha256</th><th></th></tr></thead>
+      <tbody>
+      {% for p in listed['items'] %}
+        <tr{% if p.id == pkg_id %} class="table-active"{% endif %}>
+          <td>{{ p.name }}{% if p.revoked_at %} <span class="fw-badge fw-badge-danger">{{ _('revoked') }}</span>{% endif %}</td>
+          <td>{{ p.version }}</td><td class="small">{{ p.created_at }}</td>
+          <td class="font-monospace small">{{ p.key_id }}</td><td class="font-monospace small">{{ (p.sha256 or '')[:16] }}…</td>
+          <td><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('exceptions.forge_packages', id=appliance.id, package=p.id) }}">{{ _('Open') }}</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if chosen %}
+<div class="fw-card mb-3" id="card-forge-package">
+  {% if not chosen.ok %}
+  <div class="fw-card-header"><i class="bi bi-shield-x me-1"></i>{{ _('Package refused') }}</div>
+  <div class="p-3"><div class="alert alert-danger py-2 mb-0">{{ chosen.error }}</div></div>
+  {% else %}
+  <div class="fw-card-header">
+    <i class="bi bi-shield-check me-1"></i>{{ chosen.manifest.name }} {{ chosen.manifest.version }}
+    <span class="fw-badge fw-badge-success ms-2">{{ _('signature verified') }} · {{ chosen.key_id }}</span>
+  </div>
+  <div class="p-3">
+    <p class="small text-muted mb-2">sha256 <code>{{ chosen.sha256 }}</code> · {{ _('by') }} {{ chosen.manifest.created_by }} · {{ chosen.manifest.producer }} · {{ _('expires') }} {{ chosen.manifest.expires_at }}</p>
+    {% if chosen.manifest.known_limitations %}<ul class="small mb-3">{% for l in chosen.manifest.known_limitations %}<li>{{ l }}</li>{% endfor %}</ul>{% endif %}
+    <table class="table table-sm fw-table mb-0">
+      <thead><tr><th>{{ _('Signature') }}</th><th>{{ _('Version') }}</th><th>{{ _('Rule on the FortiWeb') }}</th><th>{{ _('Verdict for this device') }}</th><th>{{ _('Detail') }}</th><th></th></tr></thead>
+      <tbody>
+      {% for e in entries %}
+        <tr><td>{{ e.slug }}</td><td>v{{ e.version }}</td><td class="font-monospace small">{{ e.rule_name }}</td>
+          <td>{% if e.status == 'ready' %}<span class="fw-badge fw-badge-success">{{ _('ready') }}</span>{% else %}<span class="fw-badge fw-badge-warning">{{ e.status }}</span>{% endif %}
+            {% if e.basis %}<span class="fw-badge {{ 'fw-badge-info' if e.basis == 'measured' else 'fw-badge-secondary' }}">{{ e.basis }}</span>{% endif %}</td>
+          <td class="small">{{ e.reasons|join('; ') }}</td>
+          <td>{% if e.status in ['ready', 'no-profile', 'not-released'] %}
+            <form method="post" action="{{ url_for('exceptions.forge_import', id=appliance.id) }}" class="d-flex gap-2 align-items-center justify-content-end">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="package" value="{{ chosen.package_id }}"><input type="hidden" name="slug" value="{{ e.slug }}">
+              {% if e.status != 'ready' %}<div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="override" id="fo-{{ loop.index }}" required><label class="form-check-label small" for="fo-{{ loop.index }}">{{ _('Override') }}</label></div>{% endif %}
+              <button type="submit" class="btn btn-sm btn-fw-primary"{% if not _can_write %} disabled title="{{ _('Needs the config_write permission') }}"{% endif %}><i class="bi bi-download me-1"></i>{{ _('Import') }}</button>
+            </form>{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="fw-card mb-3" id="card-forge-imports">
+  <div class="fw-card-header"><i class="bi bi-list-check me-1"></i>{{ _('Imported on this FortiWeb') }}</div>
+  <div class="p-3">
+    {% if not imports %}<p class="text-muted mb-0">{{ _('Nothing imported yet.') }}</p>{% else %}
+    <datalist id="forge-groups">{% for g in groups %}<option value="{{ g }}">{% endfor %}</datalist>
+    <datalist id="forge-policies">{% for p in policies %}<option value="{{ p }}">{% endfor %}</datalist>
+    <table class="table table-sm fw-table mb-0">
+      <thead><tr><th>{{ _('Signature') }}</th><th>{{ _('Package') }}</th><th>{{ _('Rule') }}</th><th>{{ _('Imported') }}</th><th>{{ _('State') }}</th><th>{{ _('Deploy') }}</th></tr></thead>
+      <tbody>
+      {% for i in imports %}
+        <tr><td>{{ i.signature_slug }} v{{ i.signature_version }}</td>
+          <td class="small">{{ i.package_name }} {{ i.package_version }}<br><span class="font-monospace text-muted">{{ i.package_sha256[:16] }}… · {{ i.key_id }}</span></td>
+          <td class="font-monospace small">{{ i.rule_name }}</td>
+          <td class="small">{{ i.imported_by }}<br>{{ i.imported_at.strftime('%Y-%m-%d %H:%M') }} UTC</td>
+          <td>{% if i.deploy_ok %}<span class="fw-badge fw-badge-success">{{ _('deployed') }}</span>{% elif i.deploy_ok == false %}<span class="fw-badge fw-badge-danger">{{ _('deploy failed') }}</span>{% else %}<span class="fw-badge fw-badge-secondary">{{ _('imported') }}</span>{% endif %}
+            {% if i.detail.verdict %}<span class="fw-badge {{ 'fw-badge-success' if i.detail.verdict == 'verified' else 'fw-badge-danger' }}">{{ i.detail.verdict }}</span>{% endif %}{% if i.detail.rolled_back %} <span class="small text-muted">{{ _('rolled back') }}</span>{% endif %}{% if i.detail.override %} <span class="fw-badge fw-badge-warning" title="{{ i.detail.override.reasons|join('; ') }}">{{ _('override') }} · {{ i.detail.override.by }}</span>{% endif %}
+            {% if i.deployed_at %}<div class="small text-muted">{{ i.deployed_by }} · {{ i.deployed_at.strftime('%Y-%m-%d %H:%M') }} UTC{% if i.group_name %} · {{ _('group') }} {{ i.group_name }}{% endif %}{% if i.signature_policy %} → {{ i.signature_policy }}{% endif %}</div>{% endif %}</td>
+          <td>{% if not i.deploy_ok %}
+            <form method="post" action="{{ url_for('exceptions.forge_deploy', id=appliance.id) }}" class="d-flex flex-wrap gap-1 align-items-center">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="import_id" value="{{ i.id }}">
+              <input type="text" name="group" list="forge-groups" class="form-control form-control-sm fw-form-control" style="width:10rem" placeholder="{{ _('group (optional)') }}" value="{{ i.group_name or '' }}">
+              <input type="text" name="policy" list="forge-policies" class="form-control form-control-sm fw-form-control" style="width:12rem" placeholder="{{ _('signature policy (optional)') }}" value="{{ i.signature_policy or '' }}">
+              <div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="apply" id="fa-{{ i.id }}"><label class="form-check-label small" for="fa-{{ i.id }}">{{ _('Apply') }}</label></div>
+              <button type="submit" class="btn btn-sm btn-outline-primary"{% if not _can_write %} disabled title="{{ _('Needs the config_write permission') }}"{% endif %}>{{ _('Preview / deploy') }}</button>
+            </form>
+            {% if not groups and not deploy_import %}<a class="small" href="{{ url_for('exceptions.forge_packages', id=appliance.id, package=pkg_id, deploy=1) }}">{{ _('Load group and policy names from the device') }}</a>{% endif %}
+          {% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="form-text mb-0 mt-2">{{ _('Without a group the rule is installed but not enabled. With a group (created if missing) and a signature policy, the group is bound to that policy; a policy that already binds another group is refused — use that group instead. A rule name that already exists on the device is refused rather than merged.') }}</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

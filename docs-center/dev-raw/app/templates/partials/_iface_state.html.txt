@@ -1,0 +1,51 @@
+{#- Interface status / access / monitor cells, one look for the appliance page
+    and the FortiWeb / FortiADC Network > Interface page (2026-12-17).
+    ``st`` = iface_state.interface_state()["by_name"][name] (or None). #}
+{% macro status_badge(st) -%}
+{% if st and st.status == 'up' %}<span class="fw-badge fw-badge-success"><i class="bi bi-arrow-up-circle-fill me-1"></i>{{ _('Up') }}</span>
+{%- elif st and st.status == 'down' %}<span class="fw-badge fw-badge-danger"><i class="bi bi-arrow-down-circle-fill me-1"></i>{{ _('Down') }}</span>
+{%- elif st and st.status == 'admin_down' %}<span class="fw-badge fw-badge-secondary fw-badge-nowrap" title="{{ _('Administratively down in the device configuration') }}">{{ _('Admin down') }}</span>
+{%- elif st and st.status == 'unmonitored' %}<span class="fw-badge fw-badge-secondary fw-badge-nowrap" title="{{ _('Monitor off for this interface: SATOM does not collect its link') }}"><i class="bi bi-eye-slash me-1"></i>{{ _('Not monitored') }}</span>
+{%- else %}<span class="fw-badge fw-badge-secondary" title="{{ _('No live link state for this interface') }}">{{ _('Unknown') }}</span>{% endif %}
+{%- endmacro %}
+{% macro admin_badge(value) -%}
+{% set v = (value or '')|string|lower %}
+{%- if v in ('up', 'enable') %}<span class="fw-badge fw-badge-success"><i class="bi bi-arrow-up-circle-fill me-1"></i>{{ _('Up') }}</span>
+{%- elif v in ('down', 'disable') %}<span class="fw-badge fw-badge-secondary fw-badge-nowrap" title="{{ _('Administratively down in the device configuration') }}"><i class="bi bi-arrow-down-circle me-1"></i>{{ _('Admin down') }}</span>
+{%- elif v %}<span class="fw-badge fw-badge-secondary">{{ value }}</span>{% endif %}
+{%- endmacro %}
+{% macro access_badges(items, v6=False) -%}
+{% for a in items or [] %}<span class="fw-badge fw-badge-info me-1"{% if v6 %} title="IPv6"{% endif %}>{{ a }}</span>{% else %}<span class="text-muted">{{ _('None') }}</span>{% endfor %}
+{%- endmacro %}
+{% macro monitor_switch(appliance_id, name, st, ifstate, can) -%}
+{% set on = not (st and st.monitored is defined and not st.monitored) %}
+{%- if not ifstate.monitor_target %}<span class="text-muted small" data-if-monitor-none title="{{ _('No Interfaces collector for this device (Monitoring > Collection): nothing monitors its interfaces') }}">—</span>
+{%- else %}<div class="form-check form-switch mb-0" title="{{ _('Monitor this interface. Off: SATOM stops collecting its link, so an unused port never shows as an interface down.') }}">
+  <input class="form-check-input" type="checkbox" role="switch" data-if-monitor="{{ name }}" data-if-aid="{{ appliance_id }}" aria-label="{{ _('Monitor %(i)s', i=name) }}"{{ ' checked' if on }}{{ ' disabled' if not can }}>
+</div>{% endif %}
+{%- endmacro %}
+{% macro monitor_js() -%}
+<script nonce="{{ csp_nonce }}">
+(function () {
+  document.querySelectorAll("input[data-if-monitor]").forEach(function (cb) {
+    if (cb.dataset.bound) return; cb.dataset.bound = "1";
+    cb.addEventListener("click", function (ev) { ev.stopPropagation(); });
+    cb.addEventListener("dblclick", function (ev) { ev.stopPropagation(); });
+    cb.addEventListener("change", function () {
+      var name = cb.getAttribute("data-if-monitor"), on = cb.checked;
+      cb.disabled = true;
+      fetch("/appliances/" + cb.getAttribute("data-if-aid") + "/interfaces/monitor", {method: "POST",
+        headers: {"Content-Type": "application/json"}, body: JSON.stringify({iface: name, monitor: on})})
+        .then(function (r) { return r.json().then(function (j) { return {ok: r.ok && j.ok, j: j}; }); })
+        .then(function (res) {
+          if (!res.ok) throw new Error((res.j && res.j.error) || "failed");
+          var t = name + (on ? ": monitor on (its link comes with the next collection)" : ": monitor off");
+          if (window.FW) FW.toast(t, "success");
+          window.setTimeout(function () { location.reload(); }, 700);
+        })
+        .catch(function (e) { cb.checked = !on; cb.disabled = false; if (window.FW) FW.toast("Not changed: " + e.message, "danger"); else alert("Not changed: " + e.message); });
+    });
+  });
+})();
+</script>
+{%- endmacro %}

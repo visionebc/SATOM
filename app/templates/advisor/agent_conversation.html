@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Agent conversation') }} #{{ row.id }} — SATOM{% endblock %}
+{% block content %}
+<div class="fw-page-header">
+  <div>
+    <h1 class="fw-page-title"><i class="bi bi-people me-2 text-accent"></i>{{ _('Scout and') }} {{ row.agent_label }} <span class="text-muted">#{{ row.id }}</span></h1>
+    <p class="fw-page-sub">{{ _('The transcript as it was sent and as it came back. Scout read the agent\'s answers as untrusted data and wrote its own reply to the operator from them.') }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-fw-outline" href="{{ url_for('advisor.agent_conversations') }}">{{ _('All agent conversations') }}</a>
+    {% if row.conversation_id %}<a class="btn btn-fw-outline" href="{{ url_for('advisor.open_conversation', cid=row.conversation_id) }}"><i class="bi bi-stars me-1"></i>{{ _('Open the Scout chat') }}</a>{% endif %}
+    <a class="btn btn-fw-outline" href="{{ url_for('advisor.agent_conversation_json', cid=row.id) }}">{{ _('JSON') }}</a>
+  </div>
+</div>
+
+<div class="fw-card mb-3">
+  <div class="fw-card-body">
+    <dl class="row mb-0 small">
+      <dt class="col-sm-2">{{ _('Agent') }}</dt><dd class="col-sm-4">{{ row.agent_label }} ({{ row.agent_key }}) · {{ row.agent_kind }} · {{ row.model }}</dd>
+      <dt class="col-sm-2">{{ _('Endpoint') }}</dt><dd class="col-sm-4"><code>{{ row.destination_host }}</code>
+        {% if row.external %}<span class="fw-badge fw-badge-warning">{{ _('outside the LAN') }}</span>{% else %}<span class="fw-badge fw-badge-secondary">{{ _('LAN') }}</span>{% endif %}</dd>
+      <dt class="col-sm-2">{{ _('Asked by') }}</dt><dd class="col-sm-4">{{ row.username }} · {{ row.created_at.strftime('%Y-%m-%d %H:%M:%S') if row.created_at }} UTC</dd>
+      <dt class="col-sm-2">{{ _('Outcome') }}</dt><dd class="col-sm-4">
+        {% if row.ok %}<span class="fw-badge fw-badge-success">{{ _('answered') }}</span>{% else %}<span class="fw-badge fw-badge-danger">{{ _('failed') }}</span> {{ row.error }}{% endif %}
+        · {{ row.turns }} {{ _('question(s)') }} · {{ '%.1f'|format((row.duration_ms or 0) / 1000) }} s
+        {% if row.redaction_count %} · {{ row.redaction_count }} {{ _('redaction(s)') }}{% endif %}</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="fw-card">
+  <div class="fw-card-body">
+    {% for t in turns %}
+    <div class="sa-turn sa-from-{{ 'scout' if t.get('from') == 'scout' else 'agent' }}">
+      <div class="sa-who">
+        {% if t.get('from') == 'scout' %}<i class="bi bi-stars"></i> {{ _('Scout asked') }}{% else %}<i class="bi bi-person-gear"></i> {{ row.agent_label }}{% endif %}
+        <span class="text-muted">· {{ t.get('at', '') }}{% if t.get('duration_ms') is not none %} · {{ '%.1f'|format((t.get('duration_ms') or 0) / 1000) }} s{% endif %}</span>
+        {% if t.get('redactions') %}<span class="fw-badge fw-badge-secondary">{{ t.get('redactions') }} {{ _('redacted') }}</span>{% endif %}
+        {% if t.get('clipped') %}<span class="fw-badge fw-badge-warning">{{ _('truncated') }}</span>{% endif %}
+      </div>
+      {% if t.get('error') %}
+      <div class="sa-text sa-error">{{ _('No answer:') }} {{ t.get('error') }}</div>
+      {% else %}
+      <div class="sa-text">{{ t.get('text', '') }}</div>
+      {% endif %}
+    </div>
+    {% else %}
+    <p class="text-muted mb-0">{{ _('This consultation has no turns on file.') }}</p>
+    {% endfor %}
+  </div>
+</div>
+
+<style nonce="{{ csp_nonce }}">
+.sa-turn{margin-bottom:14px;max-width:88%}
+.sa-turn.sa-from-agent{margin-left:auto}
+.sa-who{font-size:12px;font-weight:600;margin-bottom:3px}
+.sa-text{white-space:pre-wrap;font-size:13.5px;padding:10px 12px;border-radius:10px;border:1px solid var(--fw-border);background:var(--fw-surface-alt)}
+.sa-from-scout .sa-text{background:var(--fw-surface)}
+.sa-text.sa-error{border-color:var(--fw-danger, #8B1C2A);background:color-mix(in srgb, var(--fw-danger, #8B1C2A) 8%, transparent)}
+</style>
+{% endblock %}

@@ -1,0 +1,110 @@
+{# WAF › FORGE › Signatures (2026-12-21, owner request). Signatures FORGE sent in signed
+   packages, their verdict on EVERY visible FortiWeb, and where they were implemented.
+   The user picks the FortiWeb; FORGE's advice (no rendering for that exact build / not
+   released for it) is shown and can be overridden explicitly — no tag decides. Opening this
+   page contacts FORGE (packages, releases); the attack-log card contacts the device. #}
+{% extends "base.html" %}
+{% block title %}WAF — FORGE signatures{% endblock %}
+{% block content %}
+{% set _can_write = current_user.can('config_write') %}
+<div class="fw-page-header mb-3">
+  <h1 class="fw-page-title mb-0"><i class="bi bi-hammer me-2 text-accent"></i>{{ _('FORGE signatures') }}</h1>
+  <p class="text-muted small mb-0">{{ _('Signatures received from FORGE in signed packages (signing key pinned, sha256 checked). Pick where each one goes: SATOM shows FORGE\'s advice per FortiWeb, and you can override it. Deploying always previews first, re-reads every write and undoes a failed deploy.') }}</p>
+</div>
+
+{% if not cfg.configured %}
+<div class="alert alert-info py-2"><i class="bi bi-plug me-1"></i>{{ _('FORGE packages are not connected. An administrator connects them in Settings › Source of Truth & Backup › Connected products — FORGE packages.') }}</div>
+{% elif not listed.ok %}
+<div class="alert alert-danger py-2"><i class="bi bi-exclamation-octagon me-1"></i>{{ listed.error }}</div>
+{% endif %}
+
+{% if pkgs %}
+<form method="get" class="d-flex gap-2 align-items-end mb-3">
+  <div><label class="form-label small mb-1" for="fs-pkg">{{ _('Package') }}</label>
+  <select class="form-select form-select-sm fw-form-control" id="fs-pkg" name="package" data-fw-autosubmit>
+    {% for p in pkgs %}<option value="{{ p.id }}" {% if p.id == pkg_id %}selected{% endif %}>{{ p.name }} {{ p.version }} · {{ p.created_at[:16] if p.created_at else '' }}</option>{% endfor %}
+  </select></div>
+  <noscript><button class="btn btn-sm btn-outline-secondary">{{ _('Open') }}</button></noscript>
+</form>
+{% elif listed.ok %}<p class="text-muted">{{ _('FORGE has no package yet.') }}</p>{% endif %}
+
+{% if chosen and not chosen.ok %}
+<div class="alert alert-danger py-2"><i class="bi bi-shield-x me-1"></i>{{ _('Package refused') }}: {{ chosen.error }}</div>
+{% elif chosen %}
+<div class="fw-card mb-3" id="card-forge-signatures">
+  <div class="fw-card-header"><i class="bi bi-shield-check me-1"></i>{{ chosen.manifest.name }} {{ chosen.manifest.version }}
+    <span class="fw-badge fw-badge-success ms-2">{{ _('signature verified') }} · {{ chosen.key_id }}</span></div>
+  <div class="p-3">
+    {% if not fws %}<p class="text-muted mb-0">{{ _('No FortiWeb is visible in this console.') }}</p>{% else %}
+    <table class="table table-sm fw-table mb-0">
+      <thead><tr><th>{{ _('Signature') }}</th><th>{{ _('Verdict per FortiWeb') }}</th><th class="text-end">{{ _('Implement') }}</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr><td><span class="fw-semibold">{{ r.slug }}</span> v{{ r.version }}{% if r.title %}<div class="small text-muted">{{ r.title }}</div>{% endif %}
+            {% if r.cves %}<div class="small font-monospace">{{ r.cves|join(', ') }}</div>{% endif %}</td>
+        <td class="small">{% for a, v in r.verdicts %}<div class="mb-1"><span class="fw-semibold">{{ a.name }}</span>
+            {% if v.status == 'ready' %}<span class="fw-badge fw-badge-success">{{ _('ready') }}</span>{% elif v.status in ['no-profile','not-released'] %}<span class="fw-badge fw-badge-warning" title="{{ _('can be overridden') }}">{{ v.status }}</span>{% else %}<span class="fw-badge fw-badge-danger">{{ v.status }}</span>{% endif %}
+            {% if v.basis %}<span class="fw-badge {{ 'fw-badge-info' if v.basis == 'measured' else 'fw-badge-secondary' }}">{{ v.basis }}</span>{% endif %}
+            <span class="text-muted">{{ v.reasons|join('; ') }}</span></div>{% endfor %}</td>
+        <td class="text-end" style="min-width:18rem">
+          <form method="post" action="{{ url_for('waf.forge_implement') }}" class="d-flex flex-wrap gap-2 justify-content-end align-items-center">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="package" value="{{ chosen.package_id }}"><input type="hidden" name="slug" value="{{ r.slug }}">
+            <select class="form-select form-select-sm fw-form-control" style="width:auto" name="appliance_id" aria-label="{{ _('FortiWeb') }}" required>
+              {% for a, v in r.verdicts %}<option value="{{ a.id }}" {% if v.status not in ['ready','no-profile','not-released'] %}disabled{% endif %}>{{ a.name }} — {{ v.status }}</option>{% endfor %}
+            </select>
+            <div class="form-check mb-0" title="{{ _('Deploy even when FORGE has no rendering for this exact build (the nearest one is used) or has not released it for this build. Recorded on the import and in the audit log.') }}">
+              <input class="form-check-input" type="checkbox" name="override" id="ov-{{ loop.index }}"><label class="form-check-label small" for="ov-{{ loop.index }}">{{ _('Override FORGE\'s advice') }}</label></div>
+            <button type="submit" class="btn btn-sm btn-fw-primary"{% if not _can_write %} disabled title="{{ _('Needs the config_write permission') }}"{% endif %}><i class="bi bi-box-arrow-in-down me-1"></i>{{ _('Implement') }}</button>
+          </form></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="fw-card mb-3" id="card-forge-implemented">
+  <div class="fw-card-header"><i class="bi bi-list-check me-1"></i>{{ _('Implemented') }}</div>
+  <div class="p-3">
+    {% if not imports %}<p class="text-muted mb-0">{{ _('No FORGE signature is implemented on a FortiWeb yet.') }}</p>{% else %}
+    <table class="table table-sm fw-table mb-0">
+      <thead><tr><th>{{ _('Signature') }}</th><th>{{ _('FortiWeb') }}</th><th>{{ _('Package') }}</th><th>{{ _('State') }}</th><th class="text-end">{{ _('Actions') }}</th></tr></thead>
+      <tbody>
+      {% for i in imports %}
+      <tr><td>{{ i.signature_slug }} v{{ i.signature_version }}<div class="font-monospace small text-muted">{{ i.rule_name }}</div></td>
+        <td>{{ i.appliance.name }}<div class="small text-muted">{{ i.firmware }}</div></td>
+        <td class="small">{{ i.package_name }} {{ i.package_version }}</td>
+        <td>{% if i.deploy_ok %}<span class="fw-badge fw-badge-success">{{ _('deployed') }}</span>{% elif i.deploy_ok == false %}<span class="fw-badge fw-badge-danger">{{ _('deploy failed') }}</span>{% else %}<span class="fw-badge fw-badge-secondary">{{ _('imported') }}</span>{% endif %}
+          {% if i.detail.verdict %}<span class="fw-badge {{ 'fw-badge-success' if i.detail.verdict == 'verified' else 'fw-badge-danger' }}">{{ i.detail.verdict }}</span>{% endif %}
+          {% if i.detail.override %}<span class="fw-badge fw-badge-warning" title="{{ i.detail.override.reasons|join('; ') }}">{{ _('override') }} · {{ i.detail.override.by }}</span>{% endif %}
+          {% if i.signature_policy %}<div class="small text-muted">{{ i.group_name }} → {{ i.signature_policy }}</div>{% endif %}</td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('exceptions.forge_packages', id=i.appliance_id, package=i.package_id, deploy=1) }}">{{ _('Deploy / details') }}</a>
+          {% if i.deploy_ok %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('waf.forge_signatures', package=pkg_id, hits=i.id) }}#card-forge-hits"><i class="bi bi-activity me-1"></i>{{ _('Attack log') }}</a>{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+</div>
+
+{% if hits_for %}
+<div class="fw-card mb-3" id="card-forge-hits">
+  <div class="fw-card-header"><i class="bi bi-activity me-1"></i>{{ _('Attack log — last 24 h') }}: <code>{{ hits_for.rule_name }}</code> {{ _('on') }} {{ hits_for.appliance.name }}</div>
+  <div class="p-3">
+    <p class="small text-muted">{{ _('Read live from the FortiWeb\'s attack log (read-only). FORGE reads the same rows through /api/v1/forge/attack-log to judge a PoC: every attack request must show up here as this rule, no benign one.') }}</p>
+    {% if hits_error %}<div class="alert alert-danger py-2 mb-0"><i class="bi bi-exclamation-octagon me-1"></i>{{ hits_error }}</div>
+    {% elif not hits %}<p class="text-muted mb-0">{{ _('The device answered: this rule caught nothing in the last 24 hours.') }}</p>
+    {% else %}
+    <table class="table table-sm fw-table mb-0">
+      <thead><tr><th>{{ _('Time') }}</th><th>MSG ID</th><th>{{ _('Policy') }}</th><th>{{ _('Action') }}</th><th>{{ _('Source') }}</th><th>URL</th><th>User-Agent</th></tr></thead>
+      <tbody>{% for h in hits %}<tr><td class="small text-nowrap">{{ h.when }}</td><td class="font-monospace small">{{ h.msg_id }}</td><td class="small">{{ h.policy }}</td>
+        <td><span class="fw-badge {{ 'fw-badge-danger' if 'deny' in (h.action or '')|lower else 'fw-badge-warning' }}">{{ h.action }}</span></td><td class="small">{{ h.src }}</td>
+        <td class="font-monospace small text-break">{{ h.http_url }}</td><td class="small text-break">{{ h.http_agent }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

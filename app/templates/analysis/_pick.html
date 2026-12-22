@@ -1,0 +1,29 @@
+{# Analysis: choose the charts / tables shown + export what is shown (SI-0040).
+   Shared by the four Analysis pages; the logic is static/js/analysis_pick.js.
+   `page` keys the saved choice, so each product keeps its own. #}
+<style nonce="{{ csp_nonce }}">
+  .ana-pick-bar{display:flex;justify-content:flex-end;align-items:center;gap:.5rem;margin:-.4rem 0 .8rem}
+  .ana-pick-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.4rem 1.2rem;max-height:340px;overflow:auto;margin:.6rem 0}
+  .ana-pick-sec{display:flex;flex-direction:column;gap:.15rem}
+  .ana-pick-head{font-weight:700;font-size:.8rem;color:var(--obs-accent-strong)}
+  .ana-pick-item{font-size:.8rem;padding-left:1.1rem}
+  .ana-pick-sec input{margin-right:.3rem}
+</style>
+<div class="ana-pick-bar">
+  <span id="anaPickN" class="text-muted small"></span>
+  <button type="button" id="anaPickBtn" class="btn fw-btn-secondary btn-sm" aria-controls="anaPick">
+    <i class="bi bi-ui-checks-grid"></i> {{ _('Charts & export') }}</button>
+</div>
+<div id="anaPick" class="ana-panel" data-page="{{ page }}" hidden style="margin-bottom:1rem">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <strong>{{ _('Choose what this page shows') }}</strong>
+    <div class="d-flex gap-2">
+      <button type="button" id="anaPickAll" class="btn fw-btn-secondary btn-sm">{{ _('Show all') }}</button>
+      <button type="button" id="anaPickNone" class="btn fw-btn-secondary btn-sm">{{ _('Hide all') }}</button>
+      <button type="button" id="anaPickCsv" class="btn fw-btn-primary btn-sm"><i class="bi bi-filetype-csv"></i> {{ _('Export shown (CSV)') }}</button>
+    </div>
+  </div>
+  <div id="anaPickList" class="ana-pick-list"></div>
+  <p class="small text-muted mb-0">{{ _('Your choice is kept in this browser. The export holds the data of every chart and table still shown, with the filters applied.') }}</p>
+</div>
+<script src="{{ url_for('static', filename='js/analysis_pick.js') }}"></script>

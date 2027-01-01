@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Requests from owners') }} — SATOM{% endblock %}
+{% block content %}
+{# Operations > Requests from owners (views.service_owners.requests_bp). #}
+<div class="fw-page-header"><div>
+  <h1 class="fw-page-title"><i class="bi bi-inbox me-2 text-accent"></i>{{ _('Requests from owners') }}</h1>
+  <p class="text-muted mb-0">{{ _('What the people who run the applications ask the WAF team for, from the apps of the folder My services: let a blocked request through, publish a new service, renew a certificate. Nothing reaches a device from this page.') }}</p>
+</div></div>
+
+{% macro new_service(r) %}{% set p = r.payload %}
+<div class="small">{{ _('Port %(port)s. Servers: %(servers)s. Certificate: %(cert)s.', port=p.port, servers=p.servers|join(', '), cert=_('new') if p.certificate == 'new' else _('none')) }}
+  {{ _('Contact: %(who)s.', who=p.contact) }}{% if p.date %} {{ _('Wanted on %(day)s.', day=p.date) }}{% endif %}</div>{% endmacro %}
+
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Waiting for an answer') }}</span></div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('Request') }}</th><th>{{ _('From') }}</th><th>{{ _('Answer') }}</th></tr></thead>
+    <tbody>
+    {% for r, prop in open %}
+      <tr><td><span class="fw-badge fw-badge-info">{{ _(kinds[r.kind]) }}</span> <strong>{{ r.title }}</strong>
+          {% if r.appliance_id %}<div class="small text-muted">{{ names[r.appliance_id] }}</div>{% endif %}
+          {% if r.reason %}<div>{{ r.reason }}</div>{% endif %}
+          {% if r.kind == 'new_service' %}{{ new_service(r) }}{% endif %}
+          {% if r.kind == 'certificate' %}<div class="small">{{ _('Valid until %(day)s.', day=r.payload.until or '?') }}</div>{% endif %}
+          {% if r.kind == 'exception' %}{% set log = r.payload.row or {} %}
+          <div class="small">{{ _('Blocked %(at)s from %(ip)s by: %(what)s.', at=r.payload.at, ip=log.src or '?', what=r.payload.protection) }}
+            {% if log.msg_id %}{{ _('Attack log entry %(id)s.', id=log.msg_id) }}{% endif %}</div>
+          {% for e in prop.errors %}<div class="small text-danger">{{ e }}</div>{% endfor %}{% endif %}</td>
+        <td>{{ r.username }}<div class="small text-muted">{{ r.created_at|localtime('%Y-%m-%d %H:%M') }}</div>{% if r.email %}<div class="small">{{ r.email }}</div>{% endif %}</td>
+        <td><form method="post" action="{{ url_for('service_requests.answer', rid=r.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% if prop.types %}<label class="fw-form-label" for="sr-t{{ r.id }}">{{ _('Exception to draft') }}</label>
+          <select id="sr-t{{ r.id }}" name="exc_type" class="form-select form-select-sm mb-1">{% for t in prop.types %}<option value="{{ t.exc_type }}">{{ t.label }}</option>{% endfor %}</select>
+          {% elif r.kind == 'exception' %}<div class="small text-muted mb-1">{{ _('SATOM cannot write this exception for a FortiADC: make it on the device, then approve.') }}</div>{% endif %}
+          <label class="fw-form-label" for="sr-a{{ r.id }}">{{ _('Your answer (needed to reject)') }}</label>
+          <textarea id="sr-a{{ r.id }}" name="answer" rows="2" maxlength="2000" class="form-control form-control-sm mb-1"></textarea>
+          <button type="submit" name="decision" value="approve" class="btn btn-fw-primary btn-sm">{{ _('Approve') }}</button>
+          <button type="submit" name="decision" value="reject" class="btn btn-fw-outline btn-sm">{{ _('Reject') }}</button>
+        </form></td></tr>
+    {% else %}<tr><td colspan="3" class="text-muted">{{ _('Nothing is waiting.') }}</td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Servers out of service for a while') }}</span></div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('Service') }}</th><th>{{ _('Server') }}</th><th>{{ _('Time left') }}</th><th>{{ _('Started by') }}</th><th></th></tr></thead>
+    <tbody>
+    {% for w, server, left in out %}
+      <tr><td><strong>{{ w.service }}</strong><div class="small text-muted">{{ w.device_name }}</div></td><td>{{ server }}</td>
+        <td>{% if left > 0 %}{{ _('%(n)s minutes', n=left) }}{% else %}<span class="fw-badge fw-badge-danger">{{ _('over, not put back yet') }}</span>{% if w.last_error %}<div class="small">{{ w.last_error }}</div>{% endif %}{% endif %}</td>
+        <td>{{ w.started_by }}<div class="small">{{ w.reason }}</div></td>
+        <td class="text-end"><form method="post" action="{{ url_for('service_requests.server_end', wid=w.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-fw-outline btn-sm">{{ _('Put back now') }}</button></form></td></tr>
+    {% else %}<tr><td colspan="5" class="text-muted">{{ _('No owner has taken a server out.') }}</td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+
+<div class="fw-card">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Answered') }}</span></div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('Request') }}</th><th>{{ _('From') }}</th><th>{{ _('Answer') }}</th><th></th></tr></thead>
+    <tbody>
+    {% for r in done %}
+      <tr><td><strong>{{ r.title }}</strong>{% if r.kind == 'new_service' %}{{ new_service(r) }}{% endif %}</td><td>{{ r.username }}</td>
+        <td><span class="fw-badge {{ 'fw-badge-success' if r.state == 'approved' else 'fw-badge-warning' }}">{{ _(states[r.state]) }}</span> {{ r.answer }}
+          <div class="small text-muted">{{ r.decided_by }}{% if r.decided_at %}, {{ r.decided_at|localtime('%Y-%m-%d %H:%M') }}{% endif %}</div></td>
+        <td class="text-end">{% if r.exception_id and r.appliance_id in names and may_open('exceptions.index') %}<a class="btn btn-fw-outline btn-sm" href="{{ url_for('exceptions.index', _adom='fortiweb', id=r.appliance_id) }}">{{ _('Open the exceptions') }}</a>{% endif %}
+          {% if r.kind == 'new_service' and r.state == 'approved' %}{% if spo_app %}<button type="button" class="btn btn-fw-primary btn-sm" data-sr-open="{{ spo_app.slug }}" data-sr-inputs="{{ spo_inputs(r)|tojson|forceescape }}">{{ _('Create it with %(app)s', app=spo_app.name) }}</button>
+          {% else %}<span class="small text-muted">{{ _('Import the app spo-fortiweb to create it from here.') }}</span>{% endif %}{% endif %}</td></tr>
+    {% else %}<tr><td colspan="4" class="text-muted">{{ _('No request was answered yet.') }}</td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+<script src="{{ asset('js/apps_run.js') }}" nonce="{{ csp_nonce }}"></script>
+<script src="{{ asset('js/service_owners.js') }}" nonce="{{ csp_nonce }}"></script>
+{% endblock %}

@@ -1,0 +1,45 @@
+<div class="fw-card mb-3" id="card-leaver">
+  <div class="fw-card-header"><strong><i class="bi bi-person-dash me-1" aria-hidden="true"></i>{{ _('Which device passwords does this person know?') }}</strong></div>
+  <div class="fw-card-body">
+    <p class="small">{{ _('Choose the person. You see every device password SATOM gave them, change them all with one button, and get a list of what a person has to do by hand.') }}</p>
+    {% if not whole_fleet %}<div class="fw-alert fw-alert-warning mb-0">{{ _('Your profile reaches only some devices. Ask an administrator who reaches all of them.') }}</div>
+    {% else %}
+    <form method="get" class="row g-2 align-items-end"><input type="hidden" name="tab" value="leaver">
+      <div class="col-md-4"><label class="form-label small" for="lv-who">{{ _('Person') }}</label>
+        <select class="form-select form-select-sm" id="lv-who" name="user" required><option value="">{{ _('Choose…') }}</option>
+          {% for p in people %}<option value="{{ p.id }}" {{ 'selected' if person and p.id == person.id }}>{{ p.username }}{% if not p.is_active %} ({{ _('switched off') }}){% endif %}</option>{% endfor %}</select></div>
+      <div class="col-md-2"><button class="btn btn-fw-outline btn-sm">{{ _('Show') }}</button></div>
+    </form>{% endif %}
+  </div>
+</div>
+{% if left %}
+<div class="fw-card mb-3" id="card-leaver-change">
+  <div class="fw-card-header"><strong>{{ _('What SATOM changes') }}</strong></div>
+  <div class="fw-card-body">
+    {% if left.accounts or left.temporary %}
+    <ul class="mb-2">{% for a in left.temporary %}<li>{{ _('Removes the user %(user)s from %(device)s', user=a.username, device=a.appliance.name) }}</li>{% endfor %}
+      {% for a in left.accounts %}<li>{{ _('Gives %(user)s on %(device)s a new password', user=a.username, device=a.appliance.name) }}</li>{% endfor %}</ul>
+    <form method="post" action="{{ url_for('device_accounts.leaver_run') }}" data-ask="{{ _('Change all these passwords now?') }}">{{ csrf() }}<input type="hidden" name="user" value="{{ person.id }}">
+      <button class="btn btn-fw-danger btn-sm"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ _('Change them all now') }}</button></form>
+    {% else %}<p class="text-muted mb-0">{{ _('Nothing: SATOM has no account on the devices this person knew.') }}</p>{% endif %}
+  </div>
+</div>
+<div class="fw-card mb-3" id="card-leaver-tasks">
+  <div class="fw-card-header"><strong>{{ _('What a person has to do') }}</strong></div>
+  <div class="fw-card-body">{% if left.tasks %}<ul class="mb-0">{% for t in left.tasks %}<li>{{ t }}</li>{% endfor %}</ul>{% else %}<p class="text-muted mb-0">{{ _('Nothing.') }}</p>{% endif %}</div>
+</div>
+<div class="fw-card mb-3" id="card-leaver-seen">
+  <div class="fw-card-header"><strong>{{ _('What %(person)s saw or received', person=person.username) }}</strong></div>
+  <div class="fw-card-body">
+    {% if left.events or left.knew %}<div class="fw-table-wrapper"><table class="fw-table">
+      <thead><tr><th>{{ _('When (UTC)') }}</th><th>{{ _('Device') }}</th><th>{{ _('What') }}</th><th>{{ _('Password changed after') }}</th></tr></thead><tbody>
+      {% for e in left.events %}<tr><td class="small">{{ when(e.at) }}</td>
+        <td>{% if e.appliance_id %}{% for u in units if u.id == e.appliance_id %}{{ u.name }}{% else %}#{{ e.appliance_id }}{% endfor %}{% else %}{{ _('all with an emergency account') }}{% endif %}</td>
+        <td>{% if e.what == 'sealed' %}{{ _('sealed copy') }}{% elif e.what == 'temporary' %}{{ _('password of %(user)s', user=e.account) }}{% else %}{{ _('emergency password') }}{% endif %}: {{ e.reason }}</td>
+        <td class="small">{{ when(e.returned_at) }}</td></tr>{% endfor %}
+      {% for u in left.units if u.id in left.knew %}{% for what, at in left.knew[u.id].items() %}<tr><td class="small">{{ when(at) }}</td><td>{{ u.name }}</td><td>{{ what }}</td><td>—</td></tr>{% endfor %}{% endfor %}
+      </tbody></table></div>
+    {% else %}<p class="text-muted mb-0">{{ _('SATOM never showed this person a device password.') }}</p>{% endif %}
+  </div>
+</div>
+{% endif %}

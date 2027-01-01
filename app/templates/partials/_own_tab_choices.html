@@ -1,0 +1,21 @@
+{# The three ways a page with its own tab may open (user_settings_store.OWN_TAB_MODES).
+   Drawn by Settings › Appearance (the installation's default) and by the
+   Profile (the user's own). own_tab_now = the value ticked. #}
+{% set own_tab_labels = {
+  'close': (_('New tab, closed when I go back'), _('Back to SATOM closes it and leaves you in the tab you came from.')),
+  'keep': (_('New tab, kept open'), _('Back to SATOM opens SATOM in that tab, next to the one you came from.')),
+  'same': (_('Same tab'), _('No new tab: the page takes the place of SATOM, and Back to SATOM returns to it.'))} %}
+{% if own_tab_inherit is defined %}
+<div class="form-check mb-2">
+  <input class="form-check-input" type="radio" name="own_tab" value="" id="own-tab-inherit" {{ 'checked' if not own_tab_now }}>
+  <label class="form-check-label" for="own-tab-inherit" style="font-size:13px;">{{ _('As set for this installation') }}
+    <span class="d-block text-muted" style="font-size:12px;">{{ _('Now:') }} {{ own_tab_labels[own_tab_inherit][0] }}</span></label>
+</div>
+{% endif %}
+{% for key, (label, note) in own_tab_labels.items() %}
+<div class="form-check mb-2">
+  <input class="form-check-input" type="radio" name="own_tab" value="{{ key }}" id="own-tab-{{ key }}" {{ 'checked' if own_tab_now == key }}>
+  <label class="form-check-label" for="own-tab-{{ key }}" style="font-size:13px;">{{ label }}
+    <span class="d-block text-muted" style="font-size:12px;">{{ note }}</span></label>
+</div>
+{% endfor %}

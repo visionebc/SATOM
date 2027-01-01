@@ -1,0 +1,22 @@
+{% set names = {'open': _('from any address'), 'no_second_factor': _('no second factor'), 'default_account': _('default account'), 'password_policy': _('password policy off')} %}
+<div class="fw-card mb-3" id="card-admin-review">
+  <div class="fw-card-header d-flex justify-content-between align-items-center">
+    <strong><i class="bi bi-globe me-1" aria-hidden="true"></i>{{ _('Every administrator, the weakest first') }}</strong>
+    <a class="btn btn-fw-outline btn-sm" href="{{ url_for('device_accounts.review_csv', flag=flag, q=q, _adom=product.key) }}" data-turbo="false"><i class="bi bi-filetype-csv me-1" aria-hidden="true"></i>CSV</a>
+  </div>
+  <div class="fw-card-body">
+    <p class="small">{{ _('Accounts that are easier to attack: they accept a sign-in from any address, have no second factor, are the default account admin, or the device does not ask for strong passwords. Change them on the device. Where a product does not show something, the table says so.') }}</p>
+    <form method="get" class="row g-2 align-items-end mb-2"><input type="hidden" name="tab" value="review">
+      <div class="col-md-3"><label class="form-label small" for="rv-f">{{ _('Show') }}</label><select class="form-select form-select-sm" id="rv-f" name="flag"><option value="">{{ _('all') }}</option>{% for f in flags %}<option value="{{ f }}" {{ 'selected' if f == flag }}>{{ names[f] }} ({{ counts[f] }})</option>{% endfor %}</select></div>
+      <div class="col-md-3"><label class="form-label small" for="rv-q">{{ _('Device, administrator or profile') }}</label><input class="form-control form-control-sm" id="rv-q" name="q" value="{{ q }}"></div>
+      <div class="col-md-2"><button class="btn btn-fw-outline btn-sm">{{ _('Filter') }}</button></div></form>
+    {% if rows %}<div class="fw-table-wrapper"><table class="fw-table">
+      <thead><tr><th>{{ _('Device') }}</th><th>{{ _('Administrator') }}</th><th>{{ _('Profile') }}</th><th>{{ _('Signs in from') }}</th><th>{{ _('Second factor') }}</th><th>{{ _('To improve') }}</th></tr></thead>
+      <tbody>{% for r in rows %}{% set d = r.data %}<tr><td><strong>{{ r.device }}</strong><div class="small text-muted">{{ r.product }}</div></td>
+        <td class="font-monospace">{{ r.row.name }}{% if r.used_by_satom %} <span class="fw-badge fw-badge-info">{{ _('used by SATOM') }}</span>{% endif %}</td><td>{{ d.profile }}</td>
+        <td class="small fw-col-break">{% if d.open is none %}{{ _('not shown') }}{% else %}{{ d.hosts | join(', ') or _('any address') }}{% endif %}</td>
+        <td>{% if d.second_factor is none %}<span class="text-muted">{{ _('not shown') }}</span>{% elif d.second_factor %}{{ _('yes') }}{% else %}{{ _('no') }}{% endif %}</td>
+        <td>{% for f in r.flags %}<span class="fw-badge fw-badge-{{ 'danger' if f == 'open' else 'warning' }}">{{ names[f] }}</span> {% else %}<span class="fw-badge fw-badge-success">{{ _('nothing') }}</span>{% endfor %}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<p class="text-muted mb-0">{{ _('Nothing to show. SATOM reads the devices every hour; Unknown administrators has a button to read them now.') }}</p>{% endif %}
+  </div>
+</div>

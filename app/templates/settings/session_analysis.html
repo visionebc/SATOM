@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Settings — {{ _('Session analysis') }}{% endblock %}
+{#
+   Settings › System › Session analysis: record what ONE user does, for a
+   limited time, with a reason they can read in a banner. Timeline (requests,
+   pages, clicks, errors) and/or screen replay (rrweb). Rules in
+   docs/product-rules.md "Errors and session analysis"; services/session_rec.py.
+#}
+{% from "partials/_hint.html" import hint %}
+{% block content %}
+<div class="fw-page-header d-flex justify-content-between align-items-start">
+  <div>
+    <h4 class="mb-1"><i class="bi bi-record-circle me-2"></i>Settings — {{ _('Session analysis') }}</h4>
+    <p class="text-muted mb-0" style="font-size:13px;">
+      {{ _('Record what one user does in SATOM for a limited time, to see exactly how a problem happens. The user sees a banner for as long as it runs.') }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-fw-outline btn-sm" href="{{ url_for('settings.errors') }}">
+      <i class="bi bi-bug me-1"></i>{{ _('Errors') }}</a>
+  </div>
+</div>
+
+<div class="fw-settings-layout">
+  {% include "settings/_nav.html" %}
+  <div class="fw-settings-main">
+
+  <form method="post" action="{{ url_for('settings.session_start') }}" class="fw-card mb-3 p-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h6 class="mb-3"><i class="bi bi-play-circle me-1"></i>{{ _('Start a session analysis') }}</h6>
+    <div class="row g-3" style="font-size:13px;">
+      <div class="col-md-4">
+        <label class="form-label">{{ _('User') }}</label>
+        <select class="form-select form-select-sm" name="user_id" required>
+          <option value="">{{ _('Choose…') }}</option>
+          {% for u in users %}
+            <option value="{{ u.id }}" {% if preset_user == u.id %}selected{% endif %}>{{ u.username }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">{{ _('Duration') }}
+          {{ hint(_('The recording stops by itself at the end. Stop it earlier from this page when you have what you need.')) }}</label>
+        <select class="form-select form-select-sm" name="minutes">
+          {% for m in durations %}
+            <option value="{{ m }}" {% if m == 60 %}selected{% endif %}>
+              {% if m < 60 %}{{ _('%(n)s minutes', n=m) }}{% elif m == 60 %}{{ _('1 hour') }}{% else %}{{ _('%(n)s hours', n=m // 60) }}{% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label">{{ _('Reason') }}
+          {{ hint(_('Shown to the user in the banner and written to the audit log. Example: "Ticket 4711: saving a server policy fails".')) }}</label>
+        <input class="form-control form-control-sm" name="reason" maxlength="256" required
+               placeholder="{{ _('Ticket 4711: saving a server policy fails') }}">
+      </div>
+      <div class="col-12">
+        <label class="form-check form-check-inline">
+          <input class="form-check-input" type="checkbox" name="timeline" value="1" checked>
+          <span class="form-check-label"><strong>{{ _('Timeline') }}</strong> —
+            {{ _('every request, page, click, form submit, changed field and error, in order') }}</span>
+        </label>
+        {{ hint(_('Written by the server and the page. Light: a few kilobytes per minute. Field values whose name says password, token, key or secret are never recorded.')) }}
+        <br>
+        <label class="form-check form-check-inline mt-1">
+          <input class="form-check-input" type="checkbox" name="replay" value="1">
+          <span class="form-check-label"><strong>{{ _('Screen replay') }}</strong> —
+            {{ _('what the user saw, played back like a video') }}</span>
+        </label>
+        {{ hint(_('The page itself is recorded (rrweb) and replayed here. Password fields and fields named like a secret are masked in the user\'s browser: their text never leaves it. Heavier: up to a few megabytes per minute.')) }}
+      </div>
+    </div>
+    <div class="mt-3 d-flex align-items-center gap-2">
+      <button class="btn btn-fw-primary btn-sm" type="submit"><i class="bi bi-record-circle me-1"></i>{{ _('Start') }}</button>
+      <span class="text-muted" style="font-size:12px;">
+        {{ _('Recordings stay on this installation and are deleted %(days)s days after they end. Nothing is sent anywhere unless you export it.', days=keep_days) }}</span>
+    </div>
+  </form>
+
+  <div class="fw-card mb-3 p-3">
+    <h6 class="mb-2"><i class="bi bi-collection-play me-1"></i>{{ _('Recordings') }} ({{ recs|length }})</h6>
+    {% if recs %}
+    <div class="table-responsive">
+    <table class="table table-sm mb-0" style="font-size:12px;">
+      <thead><tr><th>#</th><th>{{ _('User') }}</th><th>{{ _('State') }}</th><th>{{ _('Mode') }}</th>
+        <th>{{ _('Started') }}</th><th>{{ _('Reason') }}</th><th>{{ _('Events') }}</th><th></th></tr></thead>
+      <tbody>
+      {% for r in recs %}
+        <tr>
+          <td><a href="{{ url_for('settings.session_view', rid=r.id) }}">#{{ r.id }}</a></td>
+          <td>{{ r.username }}</td>
+          <td>{% if r.active() %}<span class="fw-badge fw-badge-danger"><i class="bi bi-record-fill me-1"></i>{{ _('Recording') }}</span>
+              {% else %}<span class="fw-badge fw-badge-secondary">{{ _('Ended') }}</span>{% endif %}</td>
+          <td>{% if r.timeline %}{{ _('Timeline') }}{% endif %}{% if r.timeline and r.replay %} + {% endif %}{% if r.replay %}{{ _('Screen replay') }}{% endif %}</td>
+          <td class="text-nowrap">{{ r.started_at | localtime }} · {{ r.started_by }}</td>
+          <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ r.reason }}">{{ r.reason }}</td>
+          <td>{{ r.event_count }}</td>
+          <td class="text-nowrap">
+            <a class="btn btn-fw-outline btn-sm" href="{{ url_for('settings.session_view', rid=r.id) }}">{{ _('Open') }}</a>
+            {% if r.active() %}
+            <form method="post" action="{{ url_for('settings.session_stop', rid=r.id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-fw-secondary btn-sm" type="submit">{{ _('Stop') }}</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+      <p class="text-muted mb-0" style="font-size:13px;">{{ _('No recordings.') }}</p>
+    {% endif %}
+  </div>
+
+  <details class="fw-card mb-3 p-3">
+    <summary style="cursor:pointer;"><i class="bi bi-lightbulb me-1"></i>{{ _('How to use it — an example') }}</summary>
+    <ol class="mt-2 mb-0" style="font-size:13px;">
+      <li>{{ _('Operator maria says the Save button of a server policy "does nothing".') }}</li>
+      <li>{{ _('Start a session analysis for maria, 1 hour, Timeline and Screen replay, reason "Ticket 4711: Save does nothing".') }}</li>
+      <li>{{ _('Ask maria to reload the page and try again. She sees the red banner while it records.') }}</li>
+      <li>{{ _('Open the recording: the timeline shows the click on Save, the POST that answered 500 with its error reference, and the replay shows what she saw.') }}</li>
+      <li>{{ _('Stop it, tick Hide private data and export the JSON file for support.') }}</li>
+    </ol>
+  </details>
+
+  </div>
+</div>
+{% endblock %}

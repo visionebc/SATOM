@@ -1,0 +1,21 @@
+{# The four parts of a handover. ``lines``: services/shift_handover.py. A long
+   part shows its first 30 lines and opens on request. #}
+{% macro row(l) %}
+<tr><td class="text-nowrap" style="width:150px;">{{ l.when }}</td><td class="text-nowrap" style="width:160px;">{{ l.device }}</td>
+  <td class="text-break" style="min-width:240px;">{% if l.bad %}<i class="bi bi-exclamation-triangle-fill text-danger me-1" title="{{ _('Needs attention') }}" aria-label="{{ _('Needs attention') }}"></i>{% endif %}{{ l.text }}</td>
+  <td class="text-end">{% if l.link %}<a href="{{ l.link }}" target="_blank" rel="noopener">{{ _('Detail') }}</a>{% endif %}</td></tr>
+{% endmacro %}
+{% for key, name in titles.items() %}
+{% set rows = lines|selectattr('section', 'equalto', key)|list %}
+{% if rows or key != 'due' %}
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ name }}</span>
+    <span class="fw-badge {{ 'fw-badge-danger' if key in ('open', 'failed') and rows|selectattr('bad')|list else 'fw-badge-secondary' }}">{{ rows|length }}</span></div>
+  {% if rows %}
+  <div class="fw-table-wrapper"><table class="fw-table"><tbody>{% for l in rows[:30] %}{{ row(l) }}{% endfor %}</tbody></table></div>
+  {% if rows|length > 30 %}<details class="px-3 pb-2"><summary class="small">{{ _('Show %(n)s more', n=rows|length - 30) }}</summary>
+    <div class="fw-table-wrapper"><table class="fw-table"><tbody>{% for l in rows[30:] %}{{ row(l) }}{% endfor %}</tbody></table></div></details>{% endif %}
+  {% else %}<div class="fw-card-body"><p class="text-muted small mb-0">{{ _('Nothing, as far as SATOM knows.') }}</p></div>{% endif %}
+</div>
+{% endif %}
+{% endfor %}

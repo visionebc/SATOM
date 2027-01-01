@@ -1,0 +1,204 @@
+{# Settings -> System > General -> Outbound proxy: the HTTP(S) proxy SATOM uses
+   to reach the Internet. State, save and test are JSON routes
+   (/settings/outbound-proxy...); rules and why it is not HTTPS_PROXY:
+   services/outbound_proxy.py. The same page as VEYRS's. #}
+<div class="fw-card mb-3" id="card-proxy">
+  <div class="fw-card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-signpost-split me-2"></i>{{ _('Outbound proxy') }}</span>
+    <span id="px-pill" class="ms-2 fw-badge fw-badge-secondary">{{ _('Loading…') }}</span>
+  </div>
+  <div class="fw-card-body">
+    <p class="text-muted mb-2">
+      {{ _('For networks that let traffic out to the Internet only through a proxy. The connections SATOM opens to other services go through it: the update feed and packages, the package index, webhooks, cloud services, trackers, NetBox and IPAM, AI endpoints, the vault, Studio and Script Library connections, git over HTTPS and the ACME client. Addresses in your own network stay direct. A change reaches every node and worker within 30 seconds, without a restart.') }}
+    </p>
+    <p class="small text-muted mb-0" id="px-changed" hidden></p>
+    <div class="alert alert-warning small mt-3 mb-0" id="px-env" hidden></div>
+  </div>
+</div>
+
+<div class="fw-card mb-3" id="card-proxy-settings">
+  <div class="fw-card-header"><span>{{ _('Proxy') }}</span></div>
+  <div class="fw-card-body">
+    <form id="px-form" autocomplete="off">
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="px-enabled" name="enabled">
+        <label class="form-check-label" for="px-enabled">{{ _('Connect out through a proxy') }}</label>
+      </div>
+      <label class="form-label" for="px-url">{{ _('Proxy address') }}</label>
+      <input class="form-control font-monospace" id="px-url" name="url" maxlength="300" placeholder="http://proxy.example.com:8080">
+      <div class="form-text">{{ _('Scheme, host and port, for example http://proxy.example.com:8080. If the proxy inspects TLS, import its CA in the trust store too.') }}
+        <a href="#tab-catrust" data-tab-jump="#tab-catrust">{{ _('Open the trust store') }}</a></div>
+      <div class="row g-3 mt-1">
+        <div class="col-md-6">
+          <label class="form-label" for="px-username">{{ _('User name (optional)') }}</label>
+          <input class="form-control" id="px-username" name="username" maxlength="255" autocomplete="off">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="px-password" id="px-password-label">{{ _('Password (optional)') }}</label>
+          <input class="form-control" id="px-password" name="password" type="password" maxlength="500" autocomplete="new-password">
+        </div>
+      </div>
+      <div class="form-check mt-2" id="px-clear-row" hidden>
+        <input class="form-check-input" type="checkbox" id="px-clear" name="clear_password">
+        <label class="form-check-label" for="px-clear">{{ _('Remove the stored password') }}</label>
+      </div>
+      <label class="form-label mt-3" for="px-bypass">{{ _('Reach these directly, without the proxy') }}</label>
+      <textarea class="form-control font-monospace" id="px-bypass" name="bypass" rows="4" placeholder="corp.example.com&#10;192.0.2.0/24&#10;jira.internal"></textarea>
+      <div class="form-text">{{ _('One per line: a host name, a domain (it covers its subdomains), an IP address or a CIDR range. No DNS lookup is made, so list the domains of internal systems whose names look public.') }}</div>
+      <div class="form-check mt-3">
+        <input class="form-check-input" type="checkbox" id="px-private" name="bypass_private">
+        <label class="form-check-label" for="px-private">{{ _('Always reach private addresses and single-word host names directly') }}</label>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-1 mt-3">
+        <button class="btn fw-btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>{{ _('Save') }}</button>
+        <button class="btn fw-btn-secondary" type="button" id="px-test-form">{{ _('Test before saving') }}</button>
+        <span id="px-msg" class="ms-2 small" role="status"></span>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="fw-card mb-3" id="card-proxy-fixed">
+  <div class="fw-card-header"><span><i class="bi bi-lock me-2"></i>{{ _('Fixed exceptions') }}</span></div>
+  <div class="fw-card-body">
+    <p class="text-muted">{{ _('These never use the proxy above and cannot be changed here. SATOM keeps the list up to date by itself.') }}</p>
+    <h6>{{ _('Always direct') }}</h6>
+    <dl class="row mb-0">
+      {% for key, label in [('appliances', _('Managed appliances')), ('hypervisors', _('Hypervisors')), ('nodes', _('SATOM nodes')), ('vault', _('Vault, when its address is internal'))] %}
+      <dt class="col-sm-4">{{ label }}</dt><dd class="col-sm-8 font-monospace small text-break" data-px-fixed="{{ key }}">—</dd>
+      {% endfor %}
+      <dt class="col-sm-4">{{ _('This node') }}</dt><dd class="col-sm-8">{{ _('Loopback and link-local addresses, and its own services') }}</dd>
+      <dt class="col-sm-4">{{ _('Service checks') }}</dt><dd class="col-sm-8">{{ _('They measure the path from this node') }}</dd>
+    </dl>
+    <h6 class="mt-3">{{ _('Outside this setting: the configuration of the node applies') }}</h6>
+    <ul class="mb-0">
+      <li><code>satom execute update fetch</code></li>
+      <li>{{ _('The automatic git convergence of the standby node') }}</li>
+      <li>{{ _('System packages (apt, dnf, zypper) and the download of the metrics store') }}</li>
+      <li>{{ _('What a script or a hook opens by itself, without a SATOM connection') }}</li>
+      <li>{{ _('The Docker host agent and the download of images') }}</li>
+      <li>{{ _('Mail, LDAP, RADIUS, SFTP, syslog and SNMP: they are not HTTP') }}</li>
+    </ul>
+  </div>
+</div>
+
+<div class="fw-card mb-3" id="card-proxy-test">
+  <div class="fw-card-header"><span>{{ _('Test') }}</span></div>
+  <div class="fw-card-body">
+    <p class="text-muted">{{ _('Fetches an address from the node that answers this page, the way a feed would, with the setting as saved. Any HTTP answer proves the path works. Each test is recorded in the audit trail.') }}</p>
+    <form id="px-test" class="d-flex flex-wrap gap-2">
+      <input class="form-control font-monospace flex-grow-1 w-auto" name="url" maxlength="2000" aria-label="{{ _('Address to fetch') }}">
+      <button class="btn fw-btn-secondary" type="submit">{{ _('Test') }}</button>
+    </form>
+    <div id="px-out" class="mt-3" aria-live="polite"></div>
+  </div>
+</div>
+
+<script nonce="{{ csp_nonce }}">
+(function () {
+  var T = {
+    through: {{ _('Through {url}')|tojson }}, directConn: {{ _('Direct connection')|tojson }},
+    direct: {{ _('Direct')|tojson }}, changed: {{ _('Last changed {when} by {who}.')|tojson }},
+    env: {{ _('This node also defines {vars} in its environment. While the proxy below is on, it wins. While it is off, the environment still applies.')|tojson }},
+    pwStored: {{ _('Password (stored: leave empty to keep it)')|tojson }}, pwOptional: {{ _('Password (optional)')|tojson }},
+    saved: {{ _('Saved. Every node and worker uses it within {n} seconds.')|tojson }}, failed: {{ _('The request failed: {error}')|tojson }},
+    testing: {{ _('Testing…')|tojson }}, result: {{ _('Result')|tojson }}, ok: {{ _('Reachable')|tojson }},
+    bad: {{ _('Not reachable')|tojson }}, address: {{ _('Address')|tojson }}, route: {{ _('Route')|tojson }},
+    status: {{ _('HTTP status')|tojson }}, time: {{ _('Time')|tojson }}, problem: {{ _('Problem')|tojson }}
+  };
+  var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+  var $ = function (id) { return document.getElementById(id); };
+  var form = $('px-form'), testForm = $('px-test'), out = $('px-out');
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fill(text, values) {
+    return text.replace(/\{(\w+)\}/g, function (m, k) { return k in values ? values[k] : m; });
+  }
+  function say(text, bad) {
+    $('px-msg').className = 'ms-2 small ' + (bad ? 'text-danger' : 'text-success');
+    $('px-msg').textContent = text;
+  }
+  function call(url, body) {
+    var opt = { credentials: 'same-origin' };
+    if (body) {
+      opt.method = 'POST';
+      opt.headers = { 'X-CSRFToken': csrf, 'Content-Type': 'application/json' };
+      opt.body = JSON.stringify(body);
+    }
+    return fetch(url, opt).then(function (r) {
+      return r.json().catch(function () { throw new Error('HTTP ' + r.status); });
+    }).then(function (d) {
+      if (!d.ok) throw new Error(d.error || 'error');
+      return d;
+    });
+  }
+  function render(d) {
+    $('px-pill').className = 'ms-2 fw-badge ' + (d.enabled ? 'fw-badge-success' : 'fw-badge-secondary');
+    $('px-pill').textContent = d.enabled ? fill(T.through, { url: d.url }) : T.directConn;
+    $('px-changed').hidden = !d.updated_at;
+    if (d.updated_at) {
+      $('px-changed').textContent = fill(T.changed, { when: new Date(d.updated_at).toLocaleString(), who: d.updated_by || '—' });
+    }
+    $('px-env').hidden = !d.environment_proxy.length;
+    $('px-env').textContent = fill(T.env, { vars: d.environment_proxy.join(', ') });
+    form.enabled.checked = d.enabled;
+    form.url.value = d.url;
+    form.username.value = d.username;
+    form.password.value = '';
+    $('px-password-label').textContent = d.has_password ? T.pwStored : T.pwOptional;
+    $('px-clear-row').hidden = !d.has_password;
+    form.clear_password.checked = false;
+    form.bypass.value = d.bypass.join('\n');
+    form.bypass_private.checked = d.bypass_private;
+    testForm.url.placeholder = d.default_test_url;
+    document.querySelectorAll('[data-px-fixed]').forEach(function (el) {
+      el.textContent = d.fixed[el.dataset.pxFixed].join(', ') || '—';
+    });
+  }
+  function values() {
+    var v = { enabled: form.enabled.checked, url: form.url.value.trim(), username: form.username.value.trim(),
+              bypass: form.bypass.value.split(/[\n,]+/).map(function (s) { return s.trim(); }).filter(Boolean),
+              bypass_private: form.bypass_private.checked };
+    if (form.clear_password.checked) v.password = '';
+    else if (form.password.value) v.password = form.password.value;
+    return v;
+  }
+  function row(label, html) { return '<dt class="col-sm-3">' + esc(label) + '</dt><dd class="col-sm-9">' + html + '</dd>'; }
+  function runTest(body) {
+    out.textContent = T.testing;
+    call('{{ url_for("settings.outbound_proxy_test") }}', body).then(function (r) {
+      out.innerHTML = '<dl class="row mb-0">' +
+        row(T.result, '<span class="fw-badge ' + (r.reachable ? 'fw-badge-success' : 'fw-badge-danger') + '">' +
+                      esc(r.reachable ? T.ok : T.bad) + '</span>') +
+        row(T.address, '<span class="font-monospace text-break">' + esc(r.url) + '</span>') +
+        row(T.route, esc(r.route === 'proxy' ? fill(T.through, { url: r.proxy }) : T.direct)) +
+        row(T.status, r.status == null ? '—' : esc(r.status)) +
+        row(T.time, r.elapsed_ms == null ? '—' : esc(r.elapsed_ms) + ' ms') +
+        (r.error ? row(T.problem, esc(r.error)) : '') + '</dl>';
+    }).catch(function (e) {
+      out.innerHTML = '<span class="text-danger">' + esc(fill(T.failed, { error: e.message })) + '</span>';
+    });
+  }
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    call('{{ url_for("settings.save_outbound_proxy") }}', values()).then(function (d) {
+      render(d);
+      say(fill(T.saved, { n: d.refresh_seconds }), false);
+    }).catch(function (e) { say(fill(T.failed, { error: e.message }), true); });
+  });
+  $('px-test-form').addEventListener('click', function () {
+    runTest({ url: testForm.url.value.trim(), settings: values() });
+  });
+  testForm.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    runTest({ url: testForm.url.value.trim() });
+  });
+  call('{{ url_for("settings.outbound_proxy_state") }}').then(render).catch(function (e) {
+    $('px-pill').textContent = '—';
+    say(fill(T.failed, { error: e.message }), true);
+  });
+})();
+</script>

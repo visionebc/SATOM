@@ -1,0 +1,19 @@
+{# ============================================================================
+   DIAGRAMS — a first-level LINK of the sidebar, every ADOM (operator,
+   2026-12-29: "just one link; put the rest together in the next screen").
+   It opens (in the tab own_tab() says) a page whose menu (studio/_diagram_entries.html) holds
+   the library, Architecture, Service Diagram and the published diagrams.
+
+   The two live diagrams ask only their own page's key, not diagrams.view: an
+   account without it lands on the first one it may open, and an account that
+   may open none of them gets no link.
+   ========================================================================= #}
+{% if current_user.is_authenticated %}
+{% set _dg_ep = 'diagram_studio.index' if may_open('diagram_studio.index') else ('netarch.index' if may_open('netarch.index') else ('architecture.index' if may_open('architecture.index'))) %}
+{% if _dg_ep %}
+<div class="fw-nav-group fw-nav-group-link" data-nav-group="Diagrams">
+  <a class="fw-nav-section fw-nav-toplink" href="{{ url_for(_dg_ep, _adom=product.key if product else 'global', studio=1 if _dg_ep == 'architecture.index' else none) }}" data-turbo="false" {{ own_tab() }}>
+    <i class="bi bi-diagram-3 fw-nav-section-icon"></i><span>{{ _('Diagrams') }}</span></a>
+</div>
+{% endif %}
+{% endif %}

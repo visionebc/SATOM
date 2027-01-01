@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Clone / Migrate result') }} — FortiADC{% endblock %}
+
+{% block breadcrumb %}
+<div class="fw-breadcrumb mb-1">
+  <a href="{{ url_for('adc.clone', source=job.meta.source_id) }}">{{ _('Clone / Migrate') }}</a>
+  <span class="separator">/</span>
+  <span>{{ _('Result') }}</span>
+</div>
+{% endblock %}
+
+{% block content %}
+{% set running = job.status not in ('success', 'error', 'cancelled') %}
+<div class="fw-page-header">
+  <div>
+    <h1 class="fw-page-title"><i class="bi bi-clipboard2-check me-2 text-accent"></i>{{ _('Clone / Migrate result') }}</h1>
+    <p class="text-muted mb-0" style="font-size:13px;">{{ job.title }}</p>
+  </div>
+</div>
+
+{% if running %}
+<div class="fw-alert fw-alert-info mb-3" role="status">{{ job.percent }}% · {{ job.message or _('Working…') }}</div>
+{% elif not res.ok %}
+<div class="fw-alert fw-alert-danger mb-3" role="alert">
+  <strong>{{ res.error or job.error or job.message }}</strong>
+  {% if res.stuck %}<div>{{ _('These objects could not be removed from the destination:') }} {{ res.stuck|join(', ') }}</div>
+  {% elif res.error %}<div>{{ _('Nothing of this copy was left on the destination.') }}</div>{% endif %}
+</div>
+{% elif res.different or res.left_out %}
+<div class="fw-alert fw-alert-warning mb-3">{{ _('The copy is there, but not everything is equal to the source. See below.') }}</div>
+{% else %}
+<div class="fw-alert fw-alert-success mb-3">{{ _('Complete: %(n)s objects created and every parameter verified on the destination.', n=res.rows|length) }}</div>
+{% endif %}
+{% for note in res.notes or [] %}<div class="fw-alert fw-alert-warning mb-3">{{ note }}</div>{% endfor %}
+{% if res.moved %}<div class="fw-alert fw-alert-info mb-3">{{ _('Disabled on the source:') }} {{ res.moved|join(', ') }}</div>{% endif %}
+
+{% if res.ok and res.rows %}
+<div class="fw-card">
+  <div class="table-responsive"><table class="fw-table">
+    <thead><tr><th>{{ _('Object') }}</th><th>{{ _('Name') }}</th><th>{{ _('Check') }}</th></tr></thead>
+    <tbody>
+    {% for r in res.rows|reverse %}
+      <tr>
+        <td>{{ r.label }}</td>
+        <td><strong>{{ r.name }}</strong>{% if r.why %}<div class="text-muted" style="font-size:12px;">{{ _('from %(name)s', name=r.source) }}: {{ r.why }}</div>{% endif %}</td>
+        <td>
+          {% if not r.diffs and not r.left_out %}<span class="fw-badge fw-badge-success">{{ _('Equal') }}</span>{% endif %}
+          {% if r.diffs %}<span class="fw-badge fw-badge-danger">{{ _('Different') }}</span>
+            <table class="fw-table" style="font-size:12px;"><tr><th>{{ _('Parameter') }}</th><th>{{ _('Source') }}</th><th>{{ _('Destination') }}</th></tr>
+            {% for d in r.diffs %}<tr><td>{{ d.where }}{{ d.field }}</td><td>{{ d.src }}</td><td>{{ d.dst }}</td></tr>{% endfor %}</table>
+            {% for b in r.refused %}<div class="text-muted" style="font-size:12px;"><code>{{ b.line }}</code> {{ b.said }}</div>{% endfor %}{% endif %}
+          {% if r.left_out %}<div><span class="fw-badge fw-badge-warning">{{ _('Left out') }}</span> {{ r.left_out|join(', ') }}</div>{% endif %}
+          {% if r.blind %}<div class="text-muted" style="font-size:12px;">{{ _('Copied, but cannot be compared:') }} {{ r.blind|join(', ') }}</div>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if job.status not in ('success', 'error', 'cancelled') %}
+<script nonce="{{ csp_nonce }}">setTimeout(function () { window.location.reload(); }, 2000);</script>
+{% endif %}
+{% endblock %}

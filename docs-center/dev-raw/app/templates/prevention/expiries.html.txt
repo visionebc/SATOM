@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "prevention/_head.html" import head, csrf, crumb with context %}
+{% block title %}{{ _('Expiring soon') }} — SATOM{% endblock %}
+{% block breadcrumb %}{{ crumb(_('Expiring soon')) }}{% endblock %}
+{% block content %}
+{{ head('hourglass-split', _('Expiring soon'), _('Everything that runs out: licences, support contracts, certificates, firmware support, SATOM\'s own certificate and tokens, exceptions to review and coming days without changes. SATOM tells the administrators 60, 30, 14, 7 and 1 days before, once each.')) }}
+<div class="fw-card mb-3">
+  <div class="fw-card-header d-flex flex-wrap gap-2 align-items-center">
+    <span class="fw-card-title me-auto">{{ _('In the next %(n)s days', n=days) }}</span>
+    <form method="get" class="d-flex flex-wrap gap-2 align-items-center">
+      <label class="visually-hidden" for="ex-days">{{ _('Period') }}</label>
+      <select id="ex-days" name="days" class="form-select form-select-sm w-auto">{% for d in all_days %}<option value="{{ d }}" {{ 'selected' if d == days }}>{{ _('%(n)s days', n=d) }}</option>{% endfor %}</select>
+      <label class="visually-hidden" for="ex-kind">{{ _('Kind') }}</label>
+      <select id="ex-kind" name="kind" class="form-select form-select-sm w-auto"><option value="">{{ _('Everything') }}</option>{% for k, label in kinds.items() %}<option value="{{ k }}" {{ 'selected' if k == kind }}>{{ label }}</option>{% endfor %}</select>
+      <button type="submit" class="btn btn-fw-outline btn-sm">{{ _('Show') }}</button>
+    </form>
+    {% if can_read %}<form method="post" action="{{ url_for('prevention.expiries_read') }}">{{ csrf() }}<button type="submit" class="btn btn-fw-primary btn-sm">{{ _('Ask the devices now') }}</button></form>{% endif %}
+  </div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('Ends on') }}</th><th>{{ _('Left') }}</th><th>{{ _('What') }}</th><th>{{ _('Device') }}</th><th>{{ _('Kind') }}</th></tr></thead>
+    <tbody>
+    {% for i in items %}
+      <tr><td class="text-nowrap">{{ i.due }}</td>
+        <td><span class="fw-badge fw-badge-{{ i.severity }}">{% if i.days < 0 %}{{ _('over since %(n)s days', n=-i.days) }}{% elif i.days == 0 %}{{ _('today') }}{% elif i.days == 1 %}{{ _('tomorrow') }}{% else %}{{ _('%(n)s days', n=i.days) }}{% endif %}</span></td>
+        <td><a href="{{ i.link }}"{% if i.link.startswith('http') %} target="_blank" rel="noopener"{% endif %}>{{ i.label }}</a>{% if i.note %}<div class="small text-muted">{{ i.note }}</div>{% endif %}</td>
+        <td>{{ i.device or ('SATOM' if i.kind == 'satom' else '—') }}</td><td>{{ kinds[i.kind] }}</td></tr>
+    {% else %}<tr><td colspan="5" class="text-muted">{{ _('Nothing runs out in this period, as far as SATOM knows. See below what it does not know.') }}</td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+<div class="fw-card">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('What SATOM does not know') }}</span></div>
+  <div class="fw-card-body small text-muted pb-0">{{ _('These devices did not say when their licence ends, or Fortinet publishes the end of support of their firmware only behind a login. SATOM shows no guessed dates.') }}
+    <a href="{{ source }}" target="_blank" rel="noopener">{{ _('Source of the FortiOS dates') }}</a></div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('Device') }}</th><th>{{ _('Licence or support contract') }}</th><th>{{ _('End of firmware support') }}</th></tr></thead>
+    <tbody>
+    {% for u in unknown %}
+      <tr><td>{{ u.row.name }}</td><td>{% if u.licence %}{{ u.licence }}{% if u.read_at %}<div class="small text-muted">{{ _('Asked on %(day)s', day=u.read_at|localtime('%Y-%m-%d %H:%M')) }}</div>{% endif %}{% else %}{{ _('known') }}{% endif %}</td>
+        <td>{% if u.line %}{{ _('Unknown for version %(line)s.', line=u.line) }} <a href="{{ u.link }}" target="_blank" rel="noopener">{{ _('Look it up at Fortinet') }}</a>{% else %}{{ _('known') }}{% endif %}</td></tr>
+    {% else %}<tr><td colspan="3" class="text-muted">{{ _('Every date is known.') }}</td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+{% endblock %}

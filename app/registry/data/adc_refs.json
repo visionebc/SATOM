@@ -1,0 +1,1211 @@
+{
+ "measured_on": "FortiADC-KVM 8.0.4 build 0136 (CLI schema + `set <field> ?`), REST names 7.6.7 / 8.0.4",
+ "refs": {
+  "load_balance_auth_policy": {
+   "theme": [
+    "theme_id",
+    "user_app_theme"
+   ]
+  },
+  "load_balance_auth_policy_child_idp": {
+   "app-portal": [
+    "app_portal_id",
+    "user_app_portal"
+   ],
+   "oauth": [
+    "oauth_id",
+    "user_oauth"
+   ],
+   "portal-mapping": [
+    "app_portal_mapping_id",
+    "user_portal_mapping"
+   ],
+   "saml-sp": [
+    "saml_sso_id",
+    "user_saml_sp"
+   ],
+   "user-group": [
+    "user_group_id",
+    "user_user_group"
+   ]
+  },
+  "load_balance_auth_policy_child_member": {
+   "oauth": [
+    "oauth_id",
+    "user_oauth"
+   ],
+   "saml-sp": [
+    "saml_sso_id",
+    "user_saml_sp"
+   ],
+   "user-group": [
+    "user_group_id",
+    "user_user_group"
+   ]
+  },
+  "load_balance_client_ssl_profile": {
+   "backend-certificate-verify": [
+    "backend_certificate_verify",
+    "system_certificate_certificate_verify"
+   ],
+   "client-certificate-verify": [
+    "client_certificate_verify",
+    "system_certificate_certificate_verify"
+   ],
+   "forward-proxy-certificate-caching": [
+    "forward_proxy_certificate_caching",
+    "load_balance_certificate_caching"
+   ],
+   "forward-proxy-intermediate-ca-group": [
+    "forward_proxy_intermediate_ca_group",
+    "system_certificate_intermediate_ca_group"
+   ],
+   "forward-proxy-local-signing-CA": [
+    "forward_proxy_local_signing_ca",
+    "system_certificate_local"
+   ],
+   "local-certificate-group": [
+    "local_certificate_group",
+    "system_certificate_local_cert_group"
+   ]
+  },
+  "load_balance_clone_pool_child_pool_member": {
+   "destination-interface": [
+    "interface",
+    "system_interface"
+   ]
+  },
+  "load_balance_content_routing": {
+   "bookmark": [
+    "bookmark-id",
+    "user_app_bookmark"
+   ],
+   "connection-pool": [
+    "connection-pool",
+    "load_balance_connection_pool"
+   ],
+   "ippool-list": [
+    "source-pool-list",
+    "load_balance_ippool"
+   ],
+   "load-balance-method": [
+    "method",
+    "load_balance_method"
+   ],
+   "load-balance-persistence": [
+    "persistence",
+    "load_balance_persistence"
+   ],
+   "load-balance-pool": [
+    "pool",
+    "load_balance_pool"
+   ],
+   "schedule-pool-list": [
+    "schedule-pool-list",
+    "load_balance_schedule_pool"
+   ],
+   "waf-profile": [
+    "waf-profile",
+    "security_waf_profile"
+   ]
+  },
+  "load_balance_geoip_list_child_geoip_member": {
+   "region-list": [
+    "regions",
+    "system_geoip_override"
+   ]
+  },
+  "load_balance_ippool": {
+   "interface": [
+    "interface",
+    "system_interface"
+   ]
+  },
+  "load_balance_ippool_child_node_member": {
+   "interface": [
+    "interface",
+    "system_interface"
+   ]
+  },
+  "load_balance_l2_exception_list": {
+   "web-filter-profile": [
+    "web_filter_profile",
+    "load_balance_web_filter_profile"
+   ]
+  },
+  "load_balance_pagespeed": {
+   "profile": [
+    "pagespeed_profile_id",
+    "load_balance_pagespeed_profile"
+   ]
+  },
+  "load_balance_pool": {
+   "health-check-list": [
+    "health_check_list",
+    "system_health_check"
+   ],
+   "real-server-ssl-profile": [
+    "rs_profile",
+    "load_balance_real_server_ssl_profile"
+   ],
+   "sdn-connector": [
+    "sdn_connector",
+    "system_sdn_connector"
+   ]
+  },
+  "load_balance_pool_child_pool_member": {
+   "health-check-list": [
+    "m_health_check_list",
+    "system_health_check"
+   ],
+   "real-server": [
+    "real_server_id",
+    "load_balance_real_server"
+   ],
+   "real-server-ssl-profile": [
+    "rs_profile",
+    "load_balance_real_server_ssl_profile"
+   ]
+  },
+  "load_balance_profile": {
+   "allowlist": [
+    "whitelist",
+    "load_balance_allowlist"
+   ],
+   "caching": [
+    "ram_caching",
+    "load_balance_caching"
+   ],
+   "cert-verify": [
+    "cert_verify",
+    "system_certificate_certificate_verify"
+   ],
+   "client-ssl-profile": [
+    "client_ssl_profile",
+    "load_balance_client_ssl_profile"
+   ],
+   "compression": [
+    "compression",
+    "load_balance_compression"
+   ],
+   "decompression": [
+    "decompression",
+    "load_balance_decompression"
+   ],
+   "geoip-list": [
+    "geoip_list",
+    "load_balance_geoip_list"
+   ],
+   "http2-profile": [
+    "http2_profile",
+    "load_balance_http2_profile"
+   ],
+   "http3-profile": [
+    "http3_profile",
+    "load_balance_http3_profile"
+   ],
+   "intermediate-ca-group": [
+    "intermediate_ca_group",
+    "system_certificate_intermediate_ca_group"
+   ],
+   "local-cert": [
+    "local_cert",
+    "system_certificate_local"
+   ],
+   "local-cert-group": [
+    "local_cert_group",
+    "system_certificate_local_cert_group"
+   ]
+  },
+  "load_balance_real_server": {
+   "sdn-connector": [
+    "sdn_connector",
+    "system_sdn_connector"
+   ]
+  },
+  "load_balance_real_server_ssl_profile": {
+   "c3d-local-signing-CA": [
+    "c3d-local-signing-ca",
+    "system_certificate_local"
+   ],
+   "intermediate-ca-group": [
+    "intermediate-ca-group",
+    "system_certificate_intermediate_ca_group"
+   ],
+   "local-cert": [
+    "local_cert",
+    "system_certificate_local"
+   ],
+   "server-cert-verify": [
+    "cert_verify",
+    "system_certificate_certificate_verify"
+   ]
+  },
+  "load_balance_schedule_pool": {
+   "load-balance-pool": [
+    "pool",
+    "load_balance_pool"
+   ],
+   "schedule": [
+    "schedule",
+    "system_schedule_group"
+   ]
+  },
+  "load_balance_virtual_server": {
+   "adfs-published-service": [
+    "adfs-published-service",
+    "user_adfs_publish"
+   ],
+   "auth-policy": [
+    "auth_policy",
+    "load_balance_auth_policy"
+   ],
+   "av-profile": [
+    "av-profile",
+    "security_antivirus_profile"
+   ],
+   "azure-lb-backend": [
+    "azure-lb-backend",
+    "system_azure_lb_backend_ip"
+   ],
+   "bookmark": [
+    "bookmark-id",
+    "user_app_bookmark"
+   ],
+   "captcha-profile": [
+    "captcha-profile",
+    "load_balance_captcha_profile"
+   ],
+   "client-ssl-profile": [
+    "client_ssl_profile",
+    "load_balance_client_ssl_profile"
+   ],
+   "clone-pool": [
+    "clone-pool",
+    "load_balance_clone_pool"
+   ],
+   "connection-pool": [
+    "connection-pool",
+    "load_balance_connection_pool"
+   ],
+   "content-rewriting-list": [
+    "content-rewriting-list",
+    "load_balance_content_rewriting"
+   ],
+   "content-routing-list": [
+    "content-routing-list",
+    "load_balance_content_routing"
+   ],
+   "dos-profile": [
+    "dos_profile",
+    "security_dos_dos_protection_profile"
+   ],
+   "error-page": [
+    "error-page",
+    "load_balance_error_page"
+   ],
+   "interface": [
+    "interface",
+    "system_interface"
+   ],
+   "ippool": [
+    "source-pool-list",
+    "load_balance_ippool"
+   ],
+   "ippool-list": [
+    "source-pool-list",
+    "load_balance_ippool"
+   ],
+   "ips-profile": [
+    "ips_profile",
+    "security_ips_profile"
+   ],
+   "l2-exception-list": [
+    "l2-exception-list",
+    "load_balance_l2_exception_list"
+   ],
+   "load-balance-method": [
+    "method",
+    "load_balance_method"
+   ],
+   "load-balance-persistence": [
+    "persistence",
+    "load_balance_persistence"
+   ],
+   "load-balance-pool": [
+    "pool",
+    "load_balance_pool"
+   ],
+   "load-balance-profile": [
+    "profile",
+    "load_balance_profile"
+   ],
+   "pagespeed": [
+    "pagespeed",
+    "load_balance_pagespeed"
+   ],
+   "schedule-pool-list": [
+    "schedule-pool-list",
+    "load_balance_schedule_pool"
+   ],
+   "scripting": [
+    "scripting_list",
+    "system_scripting"
+   ],
+   "scripting-list": [
+    "scripting_list",
+    "system_scripting"
+   ],
+   "ssl-mirror-intf": [
+    "ssl-mirror-intf",
+    "system_interface"
+   ],
+   "stream-scripting-list": [
+    "stream_scripting_list",
+    "system_stream_scripting"
+   ],
+   "traffic-group": [
+    "traffic-group",
+    "system_traffic_group"
+   ],
+   "waf-profile": [
+    "waf-profile",
+    "security_waf_profile"
+   ],
+   "ztna-profile": [
+    "ztna_profile",
+    "security_ztna_profile"
+   ]
+  },
+  "load_balance_web_category_child_sub_category_list": {
+   "sub-category": [
+    "sub_category",
+    "load_balance_web_sub_category"
+   ]
+  },
+  "load_balance_web_filter_profile_child_category_members": {
+   "category": [
+    "category",
+    "load_balance_web_sub_category;load_balance_web_category"
+   ]
+  },
+  "security_dos_dos_protection_profile": {
+   "dns-query-flood-protection": [
+    "dns_query_rate_limit",
+    "security_dos_dns_query_flood_protection"
+   ],
+   "dns-reverse-flood-protection": [
+    "dns_query_any_rate_limit",
+    "security_dos_dns_reverse_flood_protection"
+   ],
+   "http-access-limit": [
+    "http_access_limit",
+    "security_dos_http_access_limit"
+   ],
+   "http-connection-flood-protection": [
+    "http_conn_limit",
+    "security_dos_http_connection_flood_protection"
+   ],
+   "http-request-flood-protection": [
+    "http_req_limit",
+    "security_dos_http_request_flood_protection"
+   ],
+   "tcp-access-flood-protection": [
+    "tcp_conn_limit",
+    "security_dos_tcp_access_flood_protection"
+   ],
+   "tcp-slowdata-attack-protection": [
+    "tcp_slow_data_limit",
+    "security_dos_tcp_slowdata_attack_protection"
+   ]
+  },
+  "security_dos_tcp_access_flood_protection": {
+   "exception": [
+    "exception",
+    "security_dos_exception"
+   ]
+  },
+  "security_dos_tcp_slowdata_attack_protection": {
+   "exception": [
+    "exception",
+    "security_dos_exception"
+   ]
+  },
+  "security_waf_adaptive_learning": {
+   "action": [
+    "action",
+    "security_waf_action"
+   ]
+  },
+  "security_waf_advanced_bot_protection": {
+   "bot-detection-action": [
+    "bot_action",
+    "security_waf_action"
+   ],
+   "exception": [
+    "exception",
+    "security_waf_exception"
+   ]
+  },
+  "security_waf_advanced_protection_child_advanced_protection_rule": {
+   "action": [
+    "action",
+    "security_waf_action"
+   ]
+  },
+  "security_waf_api_discovery_child_api_security_rule": {
+   "action": [
+    "action",
+    "security_waf_action"
+   ]
+  },
+  "security_waf_api_gateway_policy_child_rule_list": {
+   "rule": [
+    "src",
+    "security_waf_api_gateway_rule"
+   ]
+  },
+  "security_waf_api_gateway_rule": {
+   "action": [
+    "action",
+    "security_waf_action"
+   ],
+   "exception": [
+    "exception",
+    "security_waf_exception"
+   ]
+  },
+  "security_waf_api_gateway_rule_child_user_list": {
+   "user": [
+    "src",
+    "security_waf_api_gateway_user"
+   ]
+  },
+  "security_waf_biometrics_based_detection": {
+   "action": [
+    "action",
+    "security_waf_action"
+   ],
+   "exception": [
+    "exception_name",
+    "security_waf_exception"
+   ]
+  },
+  "security_waf_bot_detection": {
+   "action": [
+    "action",
+    "security_waf_action"
+   ],
+   "search-engine-list": [
+    "search_engine_list",
+    "security_waf_search_engine"
+   ]
+  },
+  "security_waf_brute_force_login": {
+   "action": [
+    "action",
+    "security_waf_action"
+   ],
+   "exception": [
+    "exception",
+    "security_waf_exception"
+   ]
+  },
+  "security_waf_cookie_security": {
+   "action": [
+    "action",
+    "security_waf_action"
+   ],
+   "exception": [
+    "exception",
+    "security_waf_exception"
+   ]
+  },
+  "security_waf_cors_protection_child_cors_rule_list": {
+   "action": [
+    "action",
+    "security_waf_action"
+   ],
+   "allowed-headers-list": [
+    "allowed_headers_list",
+    "security_waf_cors_headers"
+   ],
+   "allowed-origin": [
+    "allowed_origin",
+    "security_waf_allowed_origin"
+   ],
+   "exposed-headers-list": [
+    "exposed_headers_list",
+    "security_waf_cors_headers"
+   ]
+  },
+  "security_waf_credential_stuffing_defense": {
+   "action": [
+    "action",
+    "security_waf_action"
+   ]
+  },
+  "security_waf_csrf_protection": {
+   "action": [
+    "action",
+    "security_waf_action"
+   ]
+  },
+  "security_waf_data_leak_prevention": {
+   "action": [
+    "action",
+    "security_waf_action"
+   ]
+  },
+  "security_waf_data_leak_prevention_child_rule": {
+   "sensitive-data-type": [
+    "sdt",
+    "security_waf_sensitive_data_type"
+   ],
+   "sensor": [
+    "sensor",
+    "security_waf_dlp_sensors"
+   ]
+  },
+  "security_waf_dlp_dictionary_child_entries": {
+   "fg-data-type": [
+    "fgdt",
+    "security_waf_fg_data_type"
+   ]
+  },
+  "security_waf_dlp_sensors_child_entries": {
+   "dlp-dictionary": [
+    "dict",
+    "security_waf_dlp_dictionary"
+   ]
+  },
+  "security_waf_file_restriction_rule": {
+   "action": [
+    "action",
+    "security_waf_action"
+   ]
+  },
+  "security_waf_fingerprint_based_detection": {
+   "action": [
+    "action",
+    "security_waf_action"
+   ],
+   "exception": [
+    "exception_name",
+    "security_waf_exception"
+   ]
+  },
+  "security_waf_heuristic_sql_xss_injection_detection": {
+   "exception": [
+    "exception_name",
+    "security_waf_exception"
+   ],
+   "sql-injection-action": [
+    "sql_injection_action",
+    "security_waf_action"
+   ],
+   "sql-injection-detection-exception": [
+    "sql_exception_name",
+    "security_waf_exception"
+   ],
+   "xss-action": [
+    "xss_action",
+    "security_waf_action"
+   ],
+   "xss-exception": [
+    "xss_exception_name",
+    "security_waf_exception"
+   ]
+  },
+  "security_waf_hidden_field_rule": {
+   "action": [
+    "action",
+    "security_waf_action"
+   ]
+  },
+  "security_waf_http_protocol_constraint": {
+   "exception": [
+    "exception_name",
+    "security_waf_exception"
+   ],
+   "illegal-host-name-check-action": [
+    "illegal_host_name_action",
+    "security_waf_action"
+   ],
+   "illegal-http-version-check-action": [
+    "illegal_http_version_action",
+    "security_waf_action"
+   ],
+   "illegal-multipart-request-check-action": [
+    "illegal_multipart_action",
+    "security_waf_action"
+   ],
+   "max-cookie-number-in-request-action": [
+    "max_cookie_number_action",
+    "security_waf_action"
+   ],
+   "max-header-number-in-request-action": [
+    "max_header_number_action",
+    "security_waf_action"
+   ],
+   "max-request-body-length-action": [
+    "max_body_length_action",
+    "security_waf_action"
+   ],
+   "max-request-header-length-action": [
+    "max_header_length_action",
+    "security_waf_action"
+   ],
+   "max-request-header-name-length-action": [
+    "max_req_hdr_name_len_action",
+    "security_waf_action"
+   ],
+   "max-request-header-value-length-action": [
+    "max_req_hdr_value_len_action",
+    "security_waf_action"
+   ],
+   "max-uri-length-action": [
+    "max_uri_length_action",
+    "security_waf_action"
+   ],
+   "max-url-parameter-name-length-action": [
+    "max_url_param_name_len_action",
+    "security_waf_action"
+   ],
+   "max-url-parameter-value-length-action": [
+    "max_url_param_value_len_action",
+    "security_waf_action"
+   ]
+  },
+  "security_waf_http_protocol_constraint_child_request_method_rule": {
+   "action": [
+    "method_action",
+    "security_waf_action"
+   ],
+   "exception": [
+    "exception_name",
+    "security_waf_exception"
+   ]
+  },
+  "security_waf_http_protocol_constraint_child_response_code_rule": {
+   "action": [
+    "response_code_rule_action",
+    "security_waf_action"
+   ],
+   "exception": [
+    "exception_name",
+    "security_waf_exception"
+   ]
+  },
+  "security_waf_input_validation_policy": {
+   "file-restriction-rule": [
+    "file_restriction_rule",
+    "security_waf_file_restriction_rule"
+   ],
+   "hidden-field-rule": [
+    "hidden_filed_rule",
+    "security_waf_hidden_field_rule"
+   ],
+   "parameter-validation-rule": [
+    "input_parameter_rule",
+    "security_waf_parameter_validation_rule"
+   ]
+  },
+  "security_waf_input_validation_policy_child_file_restriction_rule_list": {
+   "rule": [
+    "rid",
+    "security_waf_file_restriction_rule"
+   ]
+  },
+  "security_waf_input_validation_policy_child_hidden_field_rule_list": {
+   "rule": [
+    "rid",
+    "security_waf_hidden_field_rule"
+   ]
+  },
+  "security_waf_input_validation_policy_child_parameter_validation_rule_list": {
+   "rule": [
+    "rid",
+    "security_waf_parameter_validation_rule"
+   ]
+  },
+  "security_waf_json_validation_detection": {
+   "action": [
+    "action",
+    "security_waf_action"
+   ],
+   "exception": [
+    "exception_id",
+    "security_waf_exception"
+   ],
+   "json-schema-id": [
+    "json_schema_id",
+    "security_waf_json_schema_file"
+   ]
+  },
+  "security_waf_openapi_validation_detection": {
+   "action": [
+    "action",
+    "security_waf_action"
+   ],
+   "exception": [
+    "exception_id",
+    "security_waf_exception"
+   ],
+   "openapi-schema-id": [
+    "openapi_schema_id",
+    "security_waf_openapi_schema_file"
+   ]
+  },
+  "security_waf_parameter_validation_rule": {
+   "action": [
+    "action",
+    "security_waf_action"
+   ]
+  },
+  "security_waf_parameter_validation_rule_child_parameter_validation_rule_element": {
+   "data-type": [
+    "data_type",
+    "security_waf_sensitive_data_type"
+   ]
+  },
+  "security_waf_profile": {
+   "adaptive-learning": [
+    "adaptive_learning",
+    "security_waf_adaptive_learning"
+   ],
+   "advanced-bot-protection": [
+    "fortishield",
+    "security_waf_advanced_bot_protection"
+   ],
+   "advanced-protection": [
+    "advanced_protection_name",
+    "security_waf_advanced_protection"
+   ],
+   "api-discovery": [
+    "api_security",
+    "security_waf_api_discovery"
+   ],
+   "api-gateway": [
+    "api_gateway_policy_name",
+    "security_waf_api_gateway_policy"
+   ],
+   "biometrics-based-detection": [
+    "biometrics_based_detection",
+    "security_waf_biometrics_based_detection"
+   ],
+   "bot-detection": [
+    "bot_detection_name",
+    "security_waf_bot_detection"
+   ],
+   "brute-force-login": [
+    "brute_force_login_name",
+    "security_waf_brute_force_login"
+   ],
+   "cookie-security": [
+    "cookie_security",
+    "security_waf_cookie_security"
+   ],
+   "cors-protection": [
+    "cors_protection",
+    "security_waf_cors_protection"
+   ],
+   "credential-stuffing-defense": [
+    "credential_stuffing_defense",
+    "security_waf_credential_stuffing_defense"
+   ],
+   "csrf-protection": [
+    "csrf_protection",
+    "security_waf_csrf_protection"
+   ],
+   "data-leak-prevention": [
+    "data_leak_prevention_name",
+    "security_waf_data_leak_prevention"
+   ],
+   "exception": [
+    "exception_name",
+    "security_waf_exception"
+   ],
+   "fingerprint-based-detection": [
+    "fingerprint_based_detection",
+    "security_waf_fingerprint_based_detection"
+   ],
+   "heuristic-sql-xss-injection-detect": [
+    "heuristic_sql_xss_injection_detection",
+    "security_waf_heuristic_sql_xss_injection_detection"
+   ],
+   "http-header-security": [
+    "http_header_security_name",
+    "security_waf_http_header_security"
+   ],
+   "http-protocol-constraint": [
+    "http_protocol_constraint",
+    "security_waf_http_protocol_constraint"
+   ],
+   "input-validation-policy": [
+    "input_validation_policy_name",
+    "security_waf_input_validation_policy"
+   ],
+   "json-validation": [
+    "json_validation_name",
+    "security_waf_json_validation_detection"
+   ],
+   "openapi-validation": [
+    "openapi_validation_name",
+    "security_waf_openapi_validation_detection"
+   ],
+   "threshold-based-detection": [
+    "threshold_based_detection",
+    "security_waf_threshold_based_detection"
+   ],
+   "url-protection": [
+    "url_protection",
+    "security_waf_url_protection"
+   ],
+   "web-attack-signature": [
+    "web_attack_signature",
+    "security_waf_web_attack_signature"
+   ],
+   "xml-validation": [
+    "xml_validation_name",
+    "security_waf_xml_validation_detection"
+   ]
+  },
+  "security_waf_threshold_based_detection": {
+   "attack-action": [
+    "attack-action",
+    "security_waf_action"
+   ],
+   "content-action": [
+    "content-action",
+    "security_waf_action"
+   ],
+   "crawler-action": [
+    "crawler-action",
+    "security_waf_action"
+   ]
+  },
+  "security_waf_url_protection": {
+   "exception": [
+    "exception_name",
+    "security_waf_exception"
+   ]
+  },
+  "security_waf_url_protection_child_file_extension_rule": {
+   "action": [
+    "file_extension_rule_action",
+    "security_waf_action"
+   ],
+   "exception": [
+    "exception_name",
+    "security_waf_exception"
+   ]
+  },
+  "security_waf_url_protection_child_url_access_rule": {
+   "action": [
+    "url_access_rule_action",
+    "security_waf_action"
+   ],
+   "exception": [
+    "exception_name",
+    "security_waf_exception"
+   ]
+  },
+  "security_waf_web_attack_signature": {
+   "exception": [
+    "exception_name",
+    "security_waf_exception"
+   ],
+   "high-severity-action": [
+    "high_severity_action",
+    "security_waf_action"
+   ],
+   "low-severity-action": [
+    "low_severity_action",
+    "security_waf_action"
+   ],
+   "medium-severity-action": [
+    "medium_severity_action",
+    "security_waf_action"
+   ]
+  },
+  "security_waf_web_attack_signature_child_signature": {
+   "action": [
+    "action",
+    "security_waf_action"
+   ],
+   "exception": [
+    "exception_name",
+    "security_waf_exception"
+   ]
+  },
+  "security_waf_xml_validation_detection": {
+   "action": [
+    "action",
+    "security_waf_action"
+   ],
+   "exception": [
+    "exception_id",
+    "security_waf_exception"
+   ],
+   "soap_wsdl_id": [
+    "soap_wsdl_id",
+    "security_waf_soap_wsdl_file"
+   ],
+   "xml-schema-id": [
+    "xml_schema_id",
+    "security_waf_xml_schema_file"
+   ]
+  },
+  "security_ztna_profile_child_rule_list": {
+   "source-ip": [
+    "source_ip",
+    "system_address"
+   ],
+   "ztna-tags": [
+    "ztna_tags",
+    "endpoint_control_tags"
+   ]
+  },
+  "system_certificate_ca_group_child_group_member": {
+   "ca": [
+    "ca",
+    "system_certificate_ca"
+   ]
+  },
+  "system_certificate_certificate_verify": {
+   "ca_group": [
+    "ca_group",
+    "system_certificate_ca_group"
+   ],
+   "crl": [
+    "crl",
+    "system_certificate_crl"
+   ],
+   "remote_cert": [
+    "remote_cert",
+    "system_certificate_remote"
+   ]
+  },
+  "system_certificate_certificate_verify_child_group_member": {
+   "ca-certificate": [
+    "ca",
+    "system_certificate_ca"
+   ],
+   "crl": [
+    "crl",
+    "system_certificate_crl"
+   ],
+   "ocsp": [
+    "ocsp",
+    "system_certificate_ocsp"
+   ]
+  },
+  "system_certificate_crl": {
+   "ldap-server": [
+    "ldap_server",
+    "user_ldap"
+   ]
+  },
+  "system_certificate_intermediate_ca_group_child_group_member": {
+   "ca": [
+    "intmed_ca",
+    "system_certificate_intermediate_ca"
+   ]
+  },
+  "system_certificate_local": {
+   "acme-ca-group": [
+    "ca_group",
+    "system_certificate_ca_group"
+   ]
+  },
+  "system_certificate_local_cert_group_child_group_member": {
+   "OCSP-stapling": [
+    "OCSP_stapling",
+    "system_certificate_ocsp_stapling"
+   ],
+   "OCSP-stapling-extra": [
+    "extra_OCSP_stapling",
+    "system_certificate_ocsp_stapling"
+   ],
+   "intermediate-ca-group": [
+    "intermediate_cag",
+    "system_certificate_intermediate_ca_group"
+   ],
+   "intermediate-ca-group-extra": [
+    "extra_intermediate_cag",
+    "system_certificate_intermediate_ca_group"
+   ],
+   "local-cert": [
+    "local_cert",
+    "system_certificate_local"
+   ],
+   "local-cert-extra": [
+    "extra_local_cert",
+    "system_certificate_local"
+   ]
+  },
+  "system_certificate_ocsp": {
+   "ca-chain": [
+    "ca_chain",
+    "system_certificate_ca_group"
+   ],
+   "remote-certificates": [
+    "remote_certificates",
+    "system_certificate_remote"
+   ]
+  },
+  "system_certificate_ocsp_stapling": {
+   "OCSP": [
+    "OCSP",
+    "system_certificate_ocsp"
+   ],
+   "issuer-certificate": [
+    "issuer_certificate",
+    "system_certificate_intermediate_ca"
+   ]
+  },
+  "system_health_check": {
+   "ca": [
+    "ca",
+    "system_certificate_ca"
+   ],
+   "intermediate-ca-group": [
+    "intermediate_cag",
+    "system_certificate_intermediate_ca_group"
+   ],
+   "local-cert": [
+    "local-cert",
+    "system_certificate_local"
+   ],
+   "script": [
+    "script",
+    "system_health_check_script"
+   ]
+  },
+  "system_sdn_connector": {
+   "ca-profile": [
+    "ca-profile",
+    "system_certificate_ca"
+   ],
+   "oci-cert": [
+    "oci-cert",
+    "system_certificate_local"
+   ]
+  },
+  "user_adfs_proxy": {
+   "load-balance-pool": [
+    "pool",
+    "load_balance_pool"
+   ]
+  },
+  "user_adfs_publish": {
+   "adfs-proxy": [
+    "proxy",
+    "user_adfs_proxy"
+   ],
+   "relying-party": [
+    "relying-party",
+    "user_adfs_relying_party"
+   ]
+  },
+  "user_app_bookmark": {
+   "access-tag": [
+    "access_tag",
+    "user_app_tag"
+   ]
+  },
+  "user_app_group_child_member": {
+   "bookmark": [
+    "bookmark",
+    "user_app_bookmark"
+   ]
+  },
+  "user_app_portal": {
+   "theme": [
+    "theme_id",
+    "user_app_theme"
+   ]
+  },
+  "user_app_portal_child_section": {
+   "app-group": [
+    "app_group_id",
+    "user_app_group"
+   ]
+  },
+  "user_authentication_relay": {
+   "ldap-server": [
+    "ldap_server",
+    "user_ldap"
+   ],
+   "radius-server": [
+    "radius_server",
+    "user_radius"
+   ]
+  },
+  "user_ldap": {
+   "ca-profile": [
+    "ca_profile",
+    "system_certificate_ca"
+   ]
+  },
+  "user_oauth": {
+   "token-server-ca": [
+    "token_server_ca",
+    "system_certificate_ca"
+   ]
+  },
+  "user_portal_mapping_child_condition_value": {
+   "portal": [
+    "app_portal_id",
+    "user_app_portal"
+   ]
+  },
+  "user_saml_sp": {
+   "idp-metadata": [
+    "idp_metadata",
+    "user_saml_idp"
+   ],
+   "local-cert": [
+    "local_cert",
+    "system_certificate_local"
+   ]
+  },
+  "user_user_group": {
+   "auth_form_profile": [
+    "cust_form_profiled",
+    "user_cust_auth_form"
+   ],
+   "authentication-relay": [
+    "auth_relay",
+    "user_authentication_relay"
+   ]
+  },
+  "user_user_group_child_member": {
+   "auth-relay-server": [
+    "auth_relay_server",
+    "user_authentication_relay"
+   ],
+   "ldap-server": [
+    "ldap_server",
+    "user_ldap"
+   ],
+   "local-user": [
+    "local_user",
+    "user_local"
+   ],
+   "ntlm-server": [
+    "ntlm_server",
+    "user_ntlm"
+   ],
+   "radius-server": [
+    "radius_server",
+    "user_radius"
+   ],
+   "tacacs-plus-server": [
+    "tacacs_plus_server",
+    "user_tacacs_plus"
+   ]
+  }
+ }
+}

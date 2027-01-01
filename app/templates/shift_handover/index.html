@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Shift handover') }} — SATOM{% endblock %}
+{% block breadcrumb %}
+<div class="fw-breadcrumb mb-1">
+  <a href="/">{{ _('Home') }}</a><span class="separator">/</span><span>{{ _('Operations') }}</span><span class="separator">/</span><span>{{ _('Shift handover') }}</span>
+</div>
+{% endblock %}
+{% block content %}
+<div class="fw-page-header">
+  <div>
+    <h1 class="fw-page-title"><i class="bi bi-arrow-left-right me-2 text-accent"></i>{{ _('Shift handover') }}</h1>
+    <p class="text-muted mb-0" style="font-size:13px;">{{ _('What the next person must know, written by SATOM. Add your notes and hand over; the person who comes confirms having read it. It covers all your devices, in every ADOM, and never calls a device.') }}</p>
+  </div>
+  <button type="button" class="btn btn-fw-outline btn-sm" data-fw-copy="{{ as_text }}">{{ _('Copy as text') }}</button>
+</div>
+
+{% if last and not last.taken_at %}
+<div class="fw-alert fw-alert-warning mb-3">
+  {{ _('%(who)s handed over at %(when)s and nobody has confirmed it yet.', who=last.given_by, when=last.given_at|localtime('%Y-%m-%d %H:%M')) }}
+  <a class="fw-semibold ms-1" href="{{ url_for('shift_handover.detail', hid=last.id) }}">{{ _('Read it') }}</a>
+</div>
+{% endif %}
+
+<form method="get" class="fw-card mb-3"><div class="fw-card-body d-flex flex-wrap gap-2 align-items-end">
+  <div><label class="fw-form-label" for="sh-h">{{ _('Time') }}</label>
+    <select id="sh-h" name="hours" class="form-select form-select-sm">
+      <option value="">{{ _('Since the last handover') }}</option>
+      {% for h in hours_choices %}<option value="{{ h }}" {{ 'selected' if h == hours }}>{{ _('Last %(n)s hours', n=h) }}</option>{% endfor %}
+    </select></div>
+  <button type="submit" class="btn btn-fw-outline btn-sm">{{ _('Show') }}</button>
+  <span class="small text-muted">{{ since|localtime('%Y-%m-%d %H:%M') }} – {{ until|localtime('%Y-%m-%d %H:%M') }}{% if not last and not hours %} · {{ _('No handover yet: the last 12 hours.') }}{% endif %}</span>
+</div></form>
+
+{% include 'shift_handover/_lines.html' %}
+
+{% if can %}
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Hand over') }}</span></div>
+  <div class="fw-card-body">
+    <form method="post" action="{{ url_for('shift_handover.give') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="hours" value="{{ hours or '' }}"><input type="hidden" name="seen" value="{{ last.id if last else 0 }}">
+      <label class="fw-form-label" for="sh-notes">{{ _('Your notes for the next person') }}</label>
+      <textarea id="sh-notes" name="notes" rows="5" maxlength="{{ notes_max }}" class="form-control form-control-sm" aria-describedby="sh-notes-help" placeholder="{{ _('What you were working on, what to watch, whom to call') }}">{{ notes }}</textarea>
+      <p id="sh-notes-help" class="small text-muted mt-1">{{ _('Everybody who may see the same devices as you can read these notes, now and later. Never write a password here.') }}</p>
+      <button type="submit" class="btn btn-fw-primary btn-sm">{{ _('Hand over') }}</button>
+      <span class="small text-muted ms-2">{{ _('SATOM reads the lists again at that moment and keeps them as they are then.') }}</span>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<div class="fw-card">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Earlier handovers') }}</span></div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('From') }}</th><th>{{ _('To') }}</th><th>{{ _('Handed over by') }}</th><th>{{ _('Confirmed by') }}</th><th></th></tr></thead>
+    <tbody>{% for h in history %}
+      <tr><td>{{ h.since|localtime('%Y-%m-%d %H:%M') }}</td><td>{{ h.until|localtime('%Y-%m-%d %H:%M') }}</td><td>{{ h.given_by }}</td>
+        <td>{% if h.taken_at %}{{ h.taken_by }}, {{ h.taken_at|localtime('%Y-%m-%d %H:%M') }}{% else %}<span class="fw-badge fw-badge-warning fw-badge-nowrap">{{ _('not confirmed') }}</span>{% endif %}</td>
+        <td class="text-end"><a href="{{ url_for('shift_handover.detail', hid=h.id) }}">{{ _('Open') }}</a></td></tr>
+    {% else %}<tr><td colspan="5" class="text-muted">{{ _('No handover yet.') }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

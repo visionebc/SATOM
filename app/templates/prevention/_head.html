@@ -1,0 +1,14 @@
+{# Title, description and the tabs shared by the prevention pages. #}
+{% macro head(icon, title, text) %}
+<div class="fw-page-header"><div>
+  <h1 class="fw-page-title"><i class="bi bi-{{ icon }} me-2 text-accent"></i>{{ title }}</h1>
+  <p class="text-muted mb-0" style="font-size:13px;">{{ text }}</p>
+</div></div>
+<ul class="nav nav-tabs mb-3">
+  {% for ep, label in [('prevention.expiries', _('Expiring soon')), ('prevention.backup_safety', _('Usable backups')), ('prevention.exceptions', _('Exceptions to review')), ('prevention.freeze', _('Days without changes')), ('prevention.checks', _('Before and after a change')), ('prevention.watch', _('Clock and logs'))] if may_open(ep) %}
+  <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == ep }}" href="{{ url_for(ep) }}">{{ label }}</a></li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro crumb(title) %}<div class="fw-breadcrumb mb-1"><a href="/">{{ _('Home') }}</a><span class="separator">/</span><span>{{ title }}</span></div>{% endmacro %}

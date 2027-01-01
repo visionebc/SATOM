@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Retire %(name)s', name=appliance.name) }} — SATOM{% endblock %}
+{% block breadcrumb %}
+<div class="fw-breadcrumb mb-1">
+  <a href="/">{{ _('Home') }}</a><span class="separator">/</span>
+  <a href="{{ url_for('appliances.index') }}">{{ _('Appliances') }}</a><span class="separator">/</span>
+  <a href="{{ url_for('appliances.detail', id=appliance.id) }}">{{ appliance.name }}</a><span class="separator">/</span>
+  <span>{{ _('Retire') }}</span>
+</div>
+{% endblock %}
+{% block content %}
+<div class="fw-page-header"><div>
+  <h1 class="fw-page-title"><i class="bi bi-box-arrow-right me-2 text-accent"></i>{{ _('Retire %(name)s', name=appliance.name) }}</h1>
+  <p class="text-muted mb-0 small">{{ _('A list of everything that hangs from this device, so that nothing is forgotten. Nothing is deleted by starting, and you can stop and go on another day.') }}</p>
+</div></div>
+{% if facts.stays %}<div class="fw-alert fw-alert-info mb-3">{{ _('The same box is also in SATOM as %(name)s. Only %(this)s is retired; the box and its other ADOMs stay. To retire the whole box, retire each of its entries.', name=facts.stays, this=appliance.name) }}</div>{% endif %}
+{% if facts.cluster %}<div class="fw-alert fw-alert-info mb-3">{{ _('This is one member of the cluster %(name)s. Only this member is retired; the cluster and its services stay.', name=facts.cluster) }}</div>{% endif %}
+{% if facts.members %}<div class="fw-alert fw-alert-warning mb-3">{{ _('This is a cluster. Its members leave SATOM together with it: %(names)s.', names=facts.members|join(', ')) }}</div>{% endif %}
+<div class="fw-card">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('What happens') }}</span></div>
+  <div class="fw-card-body">
+    <ol class="mb-3">
+      <li>{{ _('SATOM puts the device in maintenance: no alerts, no scheduled work. The device itself is not changed.') }}</li>
+      <li>{{ _('You work through the list: %(steps)s.', steps=titles.values()|join(', ')) }}</li>
+      <li>{{ _('When nothing is open, you type the name of the device to end it. The device leaves SATOM; the report and the last backup stay.') }}</li>
+    </ol>
+    <form method="post" action="{{ url_for('device_retire.start', id=appliance.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="fw-form-label" for="dr-why">{{ _('Why is it retired?') }}</label>
+      <input id="dr-why" name="reason" class="form-control form-control-sm mb-3" maxlength="500" minlength="5" required placeholder="{{ _('Replaced by fw-new-01, change CHG-1234') }}">
+      <button type="submit" class="btn btn-fw-primary btn-sm">{{ _('Start') }}</button>
+      <a class="btn btn-fw-outline btn-sm" href="{{ url_for('appliances.detail', id=appliance.id) }}">{{ _('Back') }}</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

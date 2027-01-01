@@ -1,0 +1,41 @@
+{# A person's own API tokens (services.own_tokens): My Profile and the portal's
+   account page. ``own_token_once`` = (token, plaintext) of the one just made. #}
+{% if not current_user.is_app_account %}
+<div class="fw-card mb-3" id="api-tokens">
+  <div class="fw-card-header"><span class="fw-card-title"><i class="bi bi-key me-2 text-accent"></i>{{ _('My API tokens') }}</span></div>
+  <div class="fw-card-body" style="font-size:13px;">
+    <p class="text-muted">{{ _('For a program that runs your apps. A token lasts 7 days and opens only the apps you may use. To renew it, create it again with the same name: the old one stops 5 minutes later.') }}</p>
+    {% if own_token_once %}
+    <div class="alert alert-success" role="status">
+      <label class="form-label mb-1" for="own-token-value"><strong>{{ _('Copy your token now. It is not shown again.') }}</strong></label>
+      <input class="form-control font-monospace" id="own-token-value" readonly value="{{ own_token_once[1] }}">
+    </div>
+    {% endif %}
+    {% if own_tokens %}
+    <div class="table-responsive mb-3"><table class="table table-sm align-middle mb-0">
+      <thead><tr><th>{{ _('Name') }}</th><th>{{ _('Ends') }}</th><th>{{ _('Last used') }}</th><th></th></tr></thead>
+      <tbody>{% for t in own_tokens %}
+        <tr><td>{{ t.name }} <code class="text-muted">{{ t.public_id[:6] }}</code></td>
+          <td>{{ t.expires_at.strftime('%Y-%m-%d %H:%M') }} UTC</td>
+          <td>{% if t.last_used_at %}{{ t.last_used_at.strftime('%Y-%m-%d %H:%M') }} UTC{% if t.last_used_ip %} · {{ t.last_used_ip }}{% endif %}{% else %}{{ _('never') }}{% endif %}</td>
+          <td class="text-end"><form method="post" action="{{ url_for('apps_portal.own_token_revoke', tid=t.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-danger" type="submit">{{ _('Revoke') }}</button></form></td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+    <form method="post" action="{{ url_for('apps_portal.own_token_create') }}" class="row g-2 align-items-end">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-sm-4 col-lg-3"><label class="form-label small" for="own-token-name">{{ _('Name of the program') }}</label>
+        <input class="form-control form-control-sm" id="own-token-name" name="name" maxlength="64" required></div>
+      <div class="col-sm-4 col-lg-3"><label class="form-label small" for="own-token-pw">{{ _('Your password') }}</label>
+        <input class="form-control form-control-sm" id="own-token-pw" type="password" name="password" autocomplete="current-password" required></div>
+      {% if current_user.totp_enabled %}
+      <div class="col-sm-4 col-lg-3"><label class="form-label small" for="own-token-code">{{ _('Authentication code') }}</label>
+        <input class="form-control form-control-sm" id="own-token-code" name="code" inputmode="numeric" autocomplete="one-time-code" required></div>
+      {% endif %}
+      <div class="col-auto"><button class="btn btn-fw-primary btn-sm" type="submit">{{ _('Create token') }}</button></div>
+    </form>
+  </div>
+</div>
+{% endif %}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}{{ appliance.name }} — {{ _('System to template') }}{% endblock %}
+{% block content %}
+<div class="fw-breadcrumb mb-1">
+  <a href="{{ url_for('appliances.detail', id=appliance.id) }}">{{ appliance.name }}</a>
+  <span class="separator">/</span>
+  <span>{{ _('System to template') }}</span>
+</div>
+
+<div class="fw-page-header">
+  <div>
+    <h1 class="fw-page-title"><i class="bi bi-save me-2 text-accent"></i>{{ _('System to template') }} — {{ appliance.name }}</h1>
+    <p class="text-muted mb-0" style="font-size:13px;">{{ _('Saves the ticked settings as one system profile. Nothing is written to the device; the values are read from it when you save.') }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-fw-secondary" href="{{ url_for('appliances.detail', id=appliance.id) }}"><i class="bi bi-arrow-left me-1"></i>{{ _('Back') }}</a>
+  </div>
+</div>
+
+{% if not groups %}
+<div class="alert alert-warning" style="font-size:13px;">
+  {% if error %}{{ error }}{% else %}{{ _('SATOM has not read the system settings of this device yet. Run a discovery from the device page, then come back.') }}{% endif %}
+</div>
+{% else %}
+<form method="post" id="captureForm">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="fw-card mb-3">
+    <div class="fw-card-header"><span><i class="bi bi-diagram-3 me-2"></i>{{ _('Template and classification') }}</span></div>
+    <div class="fw-card-body">
+      <div class="row g-3">
+        <div class="col-md-6 col-lg-3">
+          <label class="form-label" for="capName">{{ _('Name') }}</label>
+          <input class="form-control" id="capName" name="name" maxlength="128" required value="{{ appliance.name }} system">
+        </div>
+        {% for field, label, values in [('zone', _('Zone'), classification.zones), ('line', _('Line'), classification.lines), ('department', _('Department'), classification.departments)] %}
+        <div class="col-md-6 col-lg-3">
+          <label class="form-label" for="cap-{{ field }}">{{ label }}</label>
+          <select class="form-select" id="cap-{{ field }}" name="{{ field }}">
+            <option value="">{{ _('Any') }}</option>
+            {% for v in values %}
+            <option value="{{ v }}" {% if v == appliance[field] %}selected{% endif %}>{{ v }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="text-muted mt-3 mb-0" style="font-size:12px;">{{ _('Once approved, the template joins the baseline of this classification (created if there is none) and replaces its own older version there. With the three on Any it is saved without a baseline. A name already in use saves a new version of that template.') }}</p>
+    </div>
+  </div>
+
+  {% for g in groups %}
+  <fieldset class="fw-card mb-3" data-capture-group>
+    <div class="fw-card-header d-flex align-items-center justify-content-start gap-2">
+      <input class="form-check-input mt-0" type="checkbox" checked id="all-{{ g.key }}" data-capture-all>
+      <label class="mb-0" for="all-{{ g.key }}">{{ g.label }}</label>
+      <span class="fw-badge fw-badge-secondary ms-auto" data-capture-count>{{ g['items']|length }}/{{ g['items']|length }}</span>
+    </div>
+    <div class="fw-card-body">
+      <div class="row g-2">
+        {% for it in g['items'] %}
+        <div class="col-md-6 col-xl-4">
+          <div class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" name="pick" value="{{ it.id }}" id="p-{{ g.key }}-{{ loop.index }}" checked>
+            <label class="form-check-label" for="p-{{ g.key }}-{{ loop.index }}">{{ it.label }}
+              {% if it.without %}<span class="d-block text-muted" style="font-size:12px;">{{ _('without') }} {{ it.without[:8]|join(', ') }}{% if it.without|length > 8 %} <span title="{{ it.without[8:]|join(', ') }}">+{{ it.without|length - 8 }}</span>{% endif %}</span>{% endif %}
+            </label>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </fieldset>
+  {% endfor %}
+
+  <p class="text-muted" style="font-size:12px;">{% if read_at %}{{ _('List read from the device on') }} {{ read_at|localtime }}. {{ _('Something missing? Run a rediscovery from the device page first.') }}{% else %}{{ _('List read from the device just now.') }}{% endif %}</p>
+  <button class="btn btn-fw-primary mb-3" type="submit"><i class="bi bi-save me-1"></i>{{ _('Save as template') }}</button>
+</form>
+{% endif %}
+
+{% if left_out %}
+<details class="fw-card mb-3">
+  <summary class="fw-card-header justify-content-start">{{ _('Left out') }} <span class="fw-badge fw-badge-secondary ms-1">{{ left_out|length }}</span></summary>
+  <div class="fw-card-body">
+    <table class="fw-table mb-0">
+      <thead><tr><th>{{ _('Element') }}</th><th>{{ _('Why') }}</th></tr></thead>
+      <tbody>
+        {% for o in left_out %}<tr><td>{{ o.label }}</td><td>{{ _(o.why) }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</details>
+{% endif %}
+{% if groups %}
+<script nonce="{{ csp_nonce }}">
+document.querySelectorAll('[data-capture-group]').forEach(function (group) {
+  var all = group.querySelector('[data-capture-all]');
+  var picks = Array.from(group.querySelectorAll('input[name="pick"]'));
+  function sync() {
+    var on = picks.filter(function (p) { return p.checked; }).length;
+    all.checked = on === picks.length;
+    all.indeterminate = on > 0 && on < picks.length;
+    group.querySelector('[data-capture-count]').textContent = on + '/' + picks.length;
+  }
+  all.addEventListener('change', function () {
+    picks.forEach(function (p) { p.checked = all.checked; });
+    sync();
+  });
+  group.addEventListener('change', sync);
+  sync();
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "prevention/_head.html" import head, csrf, crumb with context %}
+{% block title %}{{ _('Days without changes') }} — SATOM{% endblock %}
+{% block breadcrumb %}{{ crumb(_('Days without changes')) }}{% endblock %}
+{% macro when(f) %}<span class="text-nowrap">{{ f.starts_at|localtime('%Y-%m-%d %H:%M') }}</span> – <span class="text-nowrap">{{ f.ends_at|localtime('%Y-%m-%d %H:%M') }}</span>{% endmacro %}
+{% macro cancel(f, label) %}{% if can_set %}<form method="post" class="d-inline" action="{{ url_for('prevention.freeze_cancel', fid=f.id) }}">{{ csrf() }}<button type="submit" class="btn btn-fw-outline btn-sm">{{ label }}</button></form>{% endif %}{% endmacro %}
+{% block content %}
+{{ head('pause-circle', _('Days without changes'), _('In such a period SATOM writes nothing to the chosen devices, whoever presses the button. Scheduled changes wait until it is over. Reading, backups, monitoring and SATOM\'s own work go on, and a service that is in "Monitor only" still returns to blocking by itself. SATOM cannot stop changes that somebody makes on the device itself.')) }}
+
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Running now') }}</span></div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('From – to') }}</th><th>{{ _('Reason') }}</th><th>{{ _('Devices') }}</th><th>{{ _('Set by') }}</th><th></th></tr></thead>
+    <tbody>
+    {% for f in active %}
+      <tr><td>{{ when(f) }}</td><td><strong>{{ f.reason }}</strong></td><td>{{ scope(f) }}</td><td>{{ f.created_by }}</td><td class="text-end">{{ cancel(f, _('End now')) }}</td></tr>
+      {% if exempt[f.id] %}<tr><td colspan="5"><div class="fw-alert fw-alert-warning mb-0">{{ _('You may change devices until %(time)s.', time=exempt[f.id].ends_at|localtime('%Y-%m-%d %H:%M')) }} {{ exempt[f.id].reason }}</div></td></tr>
+      {% elif can_override %}<tr><td colspan="5">
+        <details><summary>{{ _('Emergency: I must change something now') }}</summary>
+          <form method="post" class="row g-2 align-items-end mt-1" action="{{ url_for('prevention.freeze_override', fid=f.id) }}">{{ csrf() }}
+            <div class="col-md-6"><label class="fw-form-label" for="ov-why-{{ f.id }}">{{ _('Why it cannot wait') }}</label><input id="ov-why-{{ f.id }}" name="reason" class="form-control form-control-sm" minlength="10" maxlength="300" required></div>
+            <div class="col-md-2"><label class="fw-form-label" for="ov-min-{{ f.id }}">{{ _('For') }}</label><select id="ov-min-{{ f.id }}" name="minutes" class="form-select form-select-sm">{% for m in minutes %}<option value="{{ m }}">{{ _('%(n)s minutes', n=m) }}</option>{% endfor %}</select></div>
+            <div class="col-auto"><button type="submit" class="btn btn-fw-danger btn-sm">{{ _('Allow my changes') }}</button></div>
+            <div class="col-12 small text-muted">{{ _('Only you may then change devices, and only for this time. All administrators are told, with your reason.') }}</div>
+          </form></details></td></tr>{% endif %}
+    {% else %}<tr><td colspan="5" class="text-muted">{{ _('Nothing is running: changes are allowed.') }}</td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Planned') }}</span></div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('From – to') }}</th><th>{{ _('Reason') }}</th><th>{{ _('Devices') }}</th><th>{{ _('Set by') }}</th><th></th></tr></thead>
+    <tbody>
+    {% for f in upcoming %}<tr><td>{{ when(f) }}</td><td>{{ f.reason }}</td><td>{{ scope(f) }}</td><td>{{ f.created_by }}</td><td class="text-end">{{ cancel(f, _('Cancel')) }}</td></tr>
+    {% else %}<tr><td colspan="5" class="text-muted">{{ _('Nothing planned.') }}</td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+
+{% if can_set %}
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Add a period') }}</span></div>
+  <div class="fw-card-body">
+    <form method="post" action="{{ url_for('prevention.freeze_create') }}" class="row g-2">{{ csrf() }}
+      <div class="col-md-3"><label class="fw-form-label" for="fz-a">{{ _('From') }}</label><input id="fz-a" type="datetime-local" name="starts_at" class="form-control form-control-sm" required></div>
+      <div class="col-md-3"><label class="fw-form-label" for="fz-b">{{ _('To') }}</label><input id="fz-b" type="datetime-local" name="ends_at" class="form-control form-control-sm" required></div>
+      <div class="col-md-6"><label class="fw-form-label" for="fz-why">{{ _('Reason') }}</label><input id="fz-why" name="reason" class="form-control form-control-sm" maxlength="300" placeholder="{{ _('Example: end of year, no changes in the shop') }}" required></div>
+      <div class="col-12">
+        <div class="form-check"><input class="form-check-input" type="radio" name="scope" id="fz-all" value="all" checked><label class="form-check-label" for="fz-all">{{ _('All devices') }}</label></div>
+        <div class="form-check"><input class="form-check-input" type="radio" name="scope" id="fz-some" value="some"><label class="form-check-label" for="fz-some">{{ _('Only what I choose here: every device that matches one of the lists') }}</label></div>
+      </div>
+      <div class="col-md-4"><label class="fw-form-label" for="fz-k">{{ _('Products') }}</label><select id="fz-k" name="kinds" multiple size="5" class="form-select form-select-sm">{% for k, n in kinds %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></div>
+      <div class="col-md-4"><label class="fw-form-label" for="fz-z">{{ _('Zones') }}</label><select id="fz-z" name="zones" multiple size="5" class="form-select form-select-sm">{% for z in zones %}<option value="{{ z }}">{{ z }}</option>{% endfor %}</select></div>
+      <div class="col-md-4"><label class="fw-form-label" for="fz-d">{{ _('Devices') }}</label><select id="fz-d" name="devices" multiple size="5" class="form-select form-select-sm">{% for d in devices %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+      <div class="col-12"><button type="submit" class="btn btn-fw-primary btn-sm">{{ _('Save') }}</button></div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if used %}
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Emergency changes') }}</span></div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('When') }}</th><th>{{ _('Who') }}</th><th>{{ _('Until') }}</th><th>{{ _('Reason') }}</th></tr></thead>
+    <tbody>{% for o in used %}<tr><td>{{ o.created_at|localtime('%Y-%m-%d %H:%M') }}</td><td>{{ o.username }}</td><td>{{ o.ends_at|localtime('%Y-%m-%d %H:%M') }}</td><td>{{ o.reason }}</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endif %}
+
+<div class="fw-card">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Ended') }}</span></div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('From – to') }}</th><th>{{ _('Reason') }}</th><th>{{ _('Devices') }}</th><th>{{ _('Set by') }}</th><th></th></tr></thead>
+    <tbody>{% for f in past %}<tr><td>{{ when(f) }}</td><td>{{ f.reason }}</td><td>{{ scope(f) }}</td><td>{{ f.created_by }}</td><td>{% if f.cancelled_at %}{{ _('ended by %(who)s, %(when)s', who=f.cancelled_by, when=f.cancelled_at|localtime('%Y-%m-%d %H:%M')) }}{% endif %}</td></tr>
+    {% else %}<tr><td colspan="5" class="text-muted">{{ _('Never used so far.') }}</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

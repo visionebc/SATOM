@@ -1,0 +1,18 @@
+{# The "i" of the screen (services/page_help.py). One per page, included by the
+   common layouts; fw_page_help.js puts it beside the title and, on a page with
+   tabs, shows the text of the open one. #}
+{% set _ph = page_help() %}
+{% if _ph %}
+<button type="button" class="fw-page-help" id="fwPageHelp" aria-expanded="false" aria-controls="fwPageHelpBox"
+        title="{{ _('About this screen') }}" aria-label="{{ _('About this screen') }}"><i class="bi bi-info-circle" aria-hidden="true"></i></button>
+<div class="fw-page-help-box" id="fwPageHelpBox" role="region" aria-label="{{ _('About this screen') }}" hidden>
+  <div class="fw-page-help-head"><strong>{{ _('About this screen') }}</strong>
+    <button type="button" class="btn-close btn-sm" data-page-help-close aria-label="{{ _('Close') }}"></button></div>
+  {% for h in _ph %}
+  <div data-page-help-pane="{{ h.pane }}"{% if not loop.first %} hidden{% endif %}>
+    {% for sentence in h.text %}<p>{{ sentence }}</p>{% endfor %}
+    {% if h.url or h.page %}<a href="{{ h.url or url_for('manual.page', path='docs-center/' ~ h.slug ~ '.html') }}" target="_blank" rel="noopener" data-turbo="false"><i class="bi bi-book me-1" aria-hidden="true"></i>{{ _('Open the manual, step by step') }}</a>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

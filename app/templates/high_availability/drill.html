@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% import "high_availability/_drill.html" as d with context %}
+{% block title %}{{ _('Failover drill') }}{% endblock %}
+{% block breadcrumb %}{{ d.crumbs(_('Failover drill')) }}{% endblock %}
+{% block content %}
+{{ d.head(_('Failover drill'), _('Tests whether the standby could take over right now. Nothing is switched and no service stops.')) }}
+<div class="fw-settings-layout">
+  {% with nav_mode='links', nav_active='ha.index', is_admin=True %}{% include "settings/_nav.html" %}{% endwith %}
+  <div class="fw-settings-main">
+
+<div class="fw-card mb-3">
+  <div class="fw-card-body d-flex flex-wrap gap-3 align-items-center">
+    <div>
+      <div class="small text-muted">{{ _('Last proven') }}</div>
+      <strong>{% if proven %}{{ proven.started_at | localtime('%Y-%m-%d %H:%M') }}{% else %}{{ _('Never') }}{% endif %}</strong>
+    </div>
+    <form method="post" action="{{ url_for('ha.drill_run') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-fw-primary btn-sm" {% if refusal %}disabled{% endif %}>{{ _('Run the drill now') }}</button>
+    </form>
+    <a class="btn btn-fw-outline btn-sm" href="{{ url_for('ha.switch') }}">{{ _('Guide for a real switch') }}</a>
+    {% if refusal %}<span class="text-muted small">{{ _(refusal) }}</span>{% endif %}
+  </div>
+</div>
+
+{% if row %}
+<div class="fw-card mb-3">
+  <div class="fw-card-header d-flex flex-wrap gap-2 align-items-center">
+    <span class="fw-card-title">{% if row.kind == 'switch' %}{{ _('Real switch: %(old)s to %(new)s', old=row.node, new=row.peer) }}{% else %}{{ _('Result: %(node)s asked %(peer)s', node=row.node, peer=row.peer) }}{% endif %}</span>
+    {{ d.state_badge(row.state) }}
+    <span class="small text-muted">{{ row.started_at | localtime('%Y-%m-%d %H:%M') }} · {{ row.started_by }}</span>
+  </div>
+  <div class="fw-card-body">
+    {% if row.state == 'running' %}
+    <p class="mb-0" id="ha-drill-running">{{ _('The drill is running. This page refreshes by itself.') }}</p>
+    {% elif row.kind == 'switch' %}
+    <div class="text-break" style="white-space:pre-wrap;">{{ row.note or _('No note.') }}</div>
+    {% else %}
+    {% set open = checks | selectattr('state', 'equalto', 'unknown') | list | length %}
+    {% if row.state == 'unproven' %}<p>{{ _('Nothing failed, but something a switch needs could not be checked. This drill is no proof.') }}</p>{% endif %}
+    {% if open %}<p class="small text-muted">{{ _('Not checked: %(n)s. A real switch may show a problem there.', n=open) }}</p>{% endif %}
+    <div class="fw-table-wrapper"><table class="fw-table">
+      <thead><tr><th>{{ _('Check') }}</th><th>{{ _('Result') }}</th><th>{{ _('What was found') }}</th><th>{{ _('What to do') }}</th></tr></thead>
+      <tbody>
+      {% for c in checks %}
+        <tr>
+          <td>{{ c.title }}</td>
+          <td>{{ d.state_badge(c.state) }}</td>
+          <td class="fw-col-break">{{ c.text }}
+            {% if c.devices %}<div class="small text-muted">{{ c.devices | join(', ') }}</div>{% endif %}
+            {% if c.hidden %}<div class="small text-muted">{{ _('Devices you may not see: %(n)s', n=c.hidden) }}</div>{% endif %}</td>
+          <td class="fw-col-break">{{ c.todo }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if writable %}
+<form method="post" action="{{ url_for('ha.drill_schedule') }}" class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Schedule') }}</span></div>
+  <div class="fw-card-body">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-check mb-2">
+      <input class="form-check-input" type="checkbox" id="drill-on" name="on" value="1" {% if schedule and schedule.enabled %}checked{% endif %}>
+      <label class="form-check-label" for="drill-on">{{ _('Run the drill by itself') }}</label>
+      <div class="small text-muted">{% if schedule and schedule.enabled and schedule.next_run %}{{ _('Next run: %(t)s.', t=schedule.next_run | localtime('%Y-%m-%d %H:%M')) }}{% else %}{{ _('Once a month when switched on.') }}{% endif %}
+        <a href="{{ url_for('scheduled_actions.index') }}">{{ _('Change the day and hour under System Automations') }}</a></div>
+    </div>
+    <label class="form-label" for="drill-days">{{ _('Warn when the last proven drill is older than this many days') }}</label>
+    <input type="number" class="form-control form-control-sm mb-2" style="max-width:120px;" id="drill-days" name="days" min="2" max="400" required value="{{ limit }}">
+    <button type="submit" class="btn btn-fw-primary btn-sm">{{ _('Save') }}</button>
+  </div>
+</form>
+{% endif %}
+
+<div class="fw-card">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('History') }}</span></div>
+  <div class="fw-card-body">
+    {% if rows %}
+    <div class="fw-table-wrapper"><table class="fw-table">
+      <thead><tr><th>{{ _('When') }}</th><th>{{ _('What') }}</th><th>{{ _('Nodes') }}</th><th>{{ _('Result') }}</th><th>{{ _('Duration') }}</th><th>{{ _('By') }}</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td><a href="{{ url_for('ha.drill', id=r.id) }}">{{ r.started_at | localtime('%Y-%m-%d %H:%M') }}</a></td>
+          <td>{{ _('Real switch') if r.kind == 'switch' else _('Drill') }}</td>
+          <td>{{ r.node }} → {{ r.peer }}</td>
+          <td>{{ d.state_badge(r.state) }}</td>
+          <td>{% if r.ended_at %}{% set s = (r.ended_at - r.started_at).total_seconds() | int %}{% if s >= 60 %}{{ _('%(n)s min', n=s // 60) }}{% else %}{{ _('%(n)s s', n=s) }}{% endif %}{% endif %}</td>
+          <td>{{ r.started_by }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}
+    <p class="text-muted mb-0">{{ _('No drill was run yet.') }}</p>
+    {% endif %}
+  </div>
+</div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if row and row.state == 'running' %}
+<script nonce="{{ csp_nonce }}">
+setTimeout(function () { if (document.getElementById('ha-drill-running')) window.location.reload(); }, 4000);
+</script>
+{% endif %}
+{% endblock %}

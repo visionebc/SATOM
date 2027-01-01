@@ -1,0 +1,43 @@
+<div class="fw-card mb-3" id="card-satom-account">
+  <div class="fw-card-header d-flex justify-content-between align-items-center">
+    <strong><i class="bi bi-robot me-1" aria-hidden="true"></i>{{ _('How SATOM signs in to each device') }}</strong>
+    {% if may_open('settings.index') and current_user.can('user_manage') %}<a class="btn btn-fw-outline btn-sm" href="{{ url_for('settings.index') }}#tab-access">{{ _('Settings') }}</a>{% endif %}
+  </div>
+  <div class="fw-card-body">
+    <p class="small mb-2">
+      {{ _('Move SATOM from a shared login such as admin to an account of its own, satom-svc. SATOM creates it, signs in with it, reads something, and only then uses it. If any step fails, nothing changes. Back to the former login undoes it.') }}
+      {% if days %}{{ _('The password then changes every %(days)s days.', days=days) }}{% else %}{{ _('The password does not change by itself: the number of days is 0.') }}{% endif %}
+      {% if hosts %}{{ _('New accounts sign in only from %(hosts)s.', hosts=hosts | join(', ')) }}{% else %}{{ _('New accounts may sign in from any address.') }}{% endif %}
+    </p>
+    <p class="small text-muted">
+      {{ _('Rights: SATOM manages administrators, backups and firmware, so its account has the full profile of the product (FortiWeb prof_admin, FortiADC system administrator, FortiAnalyzer Super_User, FortiGate super_admin). On a FortiGate the account replaces the SSH login; the REST token stays, because only the FortiGate can make a new one.') }}
+    </p>
+    {% if units %}
+    <div class="fw-table-wrapper"><table class="fw-table">
+      <thead><tr><th>{{ _('Device') }}</th><th>{{ _('SATOM signs in as') }}</th><th>{{ _('State') }}</th><th>{{ _('Password changed') }}</th><th class="actions-col"></th></tr></thead>
+      <tbody>
+      {% for u in units %}{% set a = live.get((u.id, 'satom')) %}{% set n = notes.get(u.id) %}
+        <tr>
+          <td><strong>{{ u.name }}</strong><div class="small text-muted">{{ u.kind }}</div></td>
+          <td class="font-monospace">{{ signs_in_with(u) or '—' }}</td>
+          <td>{% if a %}{{ state(a) }}{% elif not can_create(u.kind) %}<span class="fw-badge fw-badge-secondary">{{ _('not possible') }}</span>
+              <div class="small text-muted da-why">{{ _('A FortiAuthenticator does not let its API or its CLI create administrators.') }}</div>
+              {% else %}<span class="fw-badge fw-badge-warning">{{ _('shared login') }}</span>{% endif %}
+              {% if maintenance(u) %}<span class="fw-badge fw-badge-secondary">{{ _('maintenance') }}</span>{% endif %}
+              {% if n and n.facts.missing_right %}<div class="small text-muted da-why">{{ _('SATOM works over SSH here. Missing for REST: %(right)s.', right=n.facts.missing_right) }}</div>{% endif %}</td>
+          <td class="small">{{ when(a.changed_at) if a else '—' }}</td>
+          <td class="actions-col">
+            {% if a and a.state != 'creating' %}
+              {% if a.state == 'active' %}{{ post(url_for('device_accounts.change', account_id=a.id), _('Change now'), 'bi-arrow-repeat') }}{% endif %}
+              {% if a.last_error %}{{ post(url_for('device_accounts.find', account_id=a.id), _('Find the working password'), 'bi-search') }}{% endif %}
+              {{ post(url_for('device_accounts.undo', account_id=a.id), _('Back to the former login'), 'bi-arrow-counterclockwise', confirm=_('SATOM tests the former login of %(device)s, uses it again and deletes satom-svc.', device=u.name)) }}
+            {% elif not a and can_create(u.kind) and not maintenance(u) %}
+              {{ post(url_for('device_accounts.switch', appliance_id=u.id), _('Use its own account'), 'bi-box-arrow-in-right', 'btn-fw-primary', _('SATOM creates satom-svc on %(device)s, tests it and signs in with it from now on.', device=u.name)) }}
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody></table></div>
+    {% else %}<p class="text-muted mb-0">{{ _('There is no device here yet.') }}</p>{% endif %}
+  </div>
+</div>

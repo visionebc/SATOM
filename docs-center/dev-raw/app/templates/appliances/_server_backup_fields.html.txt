@@ -1,0 +1,33 @@
+{# The "Scheduled backup" checkbox of a device: Add dialog, Edit page, bulk
+   dialog and the device's Scheduled backup page all post these fields
+   (services/device_backup_sched.apply_form). ``bk`` = the row that keeps the
+   settings, or none; ``pfx`` keeps the ids unique on a page. #}
+{% set _h = (bk.server_backup_hours if bk else none) or 24 %}
+{% set _days = _h % 24 == 0 %}
+<input type="hidden" name="server_backup_present" value="1">
+<div class="col-12">
+  <div class="form-check">
+    <input class="form-check-input" type="checkbox" name="server_backup_enabled" id="{{ pfx }}-bk-on" {{ 'checked' if (bk.server_backup_enabled if bk else (pfx == 'add' and backup_default_on())) }}>
+    <label class="form-check-label" for="{{ pfx }}-bk-on"><i class="bi bi-calendar-check me-1"></i>{{ _('Scheduled backup of this device to the backup server') }}</label>
+  </div>
+</div>
+<div class="col-6 col-md-3">
+  <label class="form-label small mb-0" for="{{ pfx }}-bk-every">{{ _('Every') }}</label>
+  <input type="number" class="form-control form-control-sm" name="server_backup_every" id="{{ pfx }}-bk-every" min="1" max="90" value="{{ (_h // 24) if _days else _h }}">
+</div>
+<div class="col-6 col-md-3">
+  <label class="form-label small mb-0" for="{{ pfx }}-bk-unit">{{ _('Unit') }}</label>
+  <select class="form-select form-select-sm" name="server_backup_unit" id="{{ pfx }}-bk-unit">
+    <option value="days" {{ 'selected' if _days }}>{{ _('days') }}</option>
+    <option value="hours" {{ 'selected' if not _days }}>{{ _('hours') }}</option>
+  </select>
+</div>
+<div class="col-6 col-md-3">
+  <label class="form-label small mb-0" for="{{ pfx }}-bk-time">{{ _('At (days only)') }}</label>
+  <input type="time" class="form-control form-control-sm" name="server_backup_time" id="{{ pfx }}-bk-time" value="{{ (bk.server_backup_time if bk else none) or '' }}">
+  <div class="form-text">{{ _('Empty: SATOM spreads the devices between 01:00 and 05:00.') }}</div>
+</div>
+<div class="col-6 col-md-3">
+  <label class="form-label small mb-0" for="{{ pfx }}-bk-keep">{{ _('Copies to keep') }}</label>
+  <input type="number" class="form-control form-control-sm" name="server_backup_keep" id="{{ pfx }}-bk-keep" min="1" max="365" value="{{ (bk.server_backup_keep if bk else none) or 14 }}">
+</div>

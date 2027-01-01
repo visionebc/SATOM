@@ -1,0 +1,14 @@
+{# Tab strip of the FortiADC API hub, the pair of partials/api_nav_tabs.html.
+   Set {% set api_tab = 'explorer'|'structure' %} before including. #}
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item">
+    <a class="nav-link {{ 'active' if api_tab == 'explorer' }}" href="{{ url_for('adc_api.index') }}">
+      <i class="bi bi-code-square me-1"></i>{{ _('API-Registry Explorer') }}
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {{ 'active' if api_tab == 'structure' }}" href="{{ url_for('adc_api.structure_tree') }}">
+      <i class="bi bi-diagram-3 me-1"></i>{{ _('Structure') }}
+    </a>
+  </li>
+</ul>

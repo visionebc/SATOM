@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "prevention/_head.html" import head, csrf, crumb with context %}
+{% block title %}{{ _('Clock and logs') }} — SATOM{% endblock %}
+{% block breadcrumb %}{{ crumb(_('Clock and logs')) }}{% endblock %}
+{% block content %}
+{{ head('clock', _('Clock and logs'), _('A wrong clock makes logs useless and breaks certificates and one-time codes. A device that stops sending logs hides attacks. SATOM looks every hour and tells the administrators once when one of them begins.')) }}
+{% if own is not none %}<div class="fw-alert fw-alert-danger mb-3">{{ _('Most devices differ from SATOM by the same %(span)s. The clock of SATOM itself is probably wrong: check the time service of its host.', span=span(own)) }}</div>{% endif %}
+<div class="fw-card mb-3">
+  <div class="fw-card-header d-flex align-items-center gap-2"><span class="fw-card-title me-auto">{{ _('Devices') }}</span>
+    {% if can_run %}<form method="post" action="{{ url_for('prevention.watch_check') }}">{{ csrf() }}<button type="submit" class="btn btn-fw-primary btn-sm">{{ _('Check now') }}</button></form>{% endif %}</div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('Device') }}</th><th>{{ _('Clock') }}</th><th>{{ _('Checked') }}</th><th>{{ _('Logs') }}</th><th>{{ _('Last log') }}</th><th>{{ _('Usual silence, at most') }}</th></tr></thead>
+    <tbody>
+    {% for r in rows %}{% set w = seen.get(r.id) %}
+      <tr><td><strong>{{ r.name }}</strong></td>
+        <td>{% if not w or (w.clock_offset is none and not w.clock_error) %}<span class="text-muted">{{ _('not read yet') }}</span>
+          {% elif w.clock_offset is none %}<span class="fw-badge fw-badge-secondary">{{ _('could not be read') }}</span><div class="small">{{ w.clock_error }}</div>
+          {% else %}{% if off(w) %}<span class="fw-badge fw-badge-danger">{{ _('wrong') }}</span>{% else %}<span class="fw-badge fw-badge-success">{{ _('right') }}</span>{% endif %}
+          <span title="{{ w.clock_source }}">{% if w.clock_offset|abs < 1 %}{{ _('less than a second off') }}{% elif w.clock_offset > 0 %}{{ _('%(span)s ahead', span=span(w.clock_offset)) }}{% else %}{{ _('%(span)s behind', span=span(w.clock_offset)) }}{% endif %}</span>
+          {% if w.clock_error %}<div class="small">{{ _('Last try: %(why)s', why=w.clock_error) }}</div>{% endif %}{% endif %}</td>
+        <td class="text-nowrap">{{ w.clock_at|localtime('%Y-%m-%d %H:%M') if w and w.clock_at else '—' }}</td>
+        <td>{% set s = w.log_state if w else 'never' %}{% if s == 'ok' %}<span class="fw-badge fw-badge-success">{{ _('arriving') }}</span>{% elif s == 'silent' %}<span class="fw-badge fw-badge-danger">{{ _('stopped') }}</span>{% elif s == 'learning' %}<span class="fw-badge fw-badge-info">{{ _('learning its habit') }}</span>{% else %}<span class="fw-badge fw-badge-secondary">{{ _('never') }}</span>{% endif %}</td>
+        <td class="text-nowrap">{% if w and w.log_at %}{{ w.log_at|localtime('%Y-%m-%d %H:%M') }}<div class="small text-muted">{{ w.log_source }}</div>{% else %}—{% endif %}</td>
+        <td>{{ span(w.log_habit) if w and w.log_habit else '—' }}</td></tr>
+    {% else %}<tr><td colspan="6" class="text-muted">{{ _('No devices.') }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  <div class="fw-card-body small text-muted">{{ _('"Never" means that SATOM has never received a log of this device; that is shown here but raises no notice. A device counts as stopped when it is silent for three times its longest usual silence, and at least six hours.') }}</div>
+</div>
+{% if admin %}
+<div class="fw-card"><div class="fw-card-body"><form method="post" action="{{ url_for('prevention.watch_settings') }}" class="d-flex flex-wrap gap-2 align-items-end">{{ csrf() }}
+  <div><label class="fw-form-label" for="cw-s">{{ _('A clock is wrong from (seconds)') }}</label><input id="cw-s" type="number" min="5" max="86400" name="seconds" value="{{ limit }}" class="form-control form-control-sm" required></div>
+  <button type="submit" class="btn btn-fw-primary btn-sm">{{ _('Save') }}</button></form></div></div>
+{% endif %}
+{% endblock %}

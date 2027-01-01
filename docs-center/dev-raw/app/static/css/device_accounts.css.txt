@@ -1,0 +1,8 @@
+/* Administrator › Security › Device accounts (templates/device_accounts/). */
+.da-lead { font-size: 13px; max-width: 90ch; }
+.da-why { min-width: 160px; max-width: 60ch; overflow-wrap: anywhere; }
+.da-devices { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 2px 14px;
+  max-height: 220px; overflow: auto; padding: 8px 10px; border: 1px solid var(--fw-border); border-radius: 4px; }
+.da-devices .form-check { margin: 0; }
+.da-password { font-size: 1.5rem; user-select: all; overflow-wrap: anywhere; color: var(--fw-text);
+  background: var(--fw-surface-alt); border: 1px solid var(--fw-border); border-radius: 4px; padding: 10px 14px; }

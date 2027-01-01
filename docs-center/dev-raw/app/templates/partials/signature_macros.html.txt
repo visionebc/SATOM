@@ -1,0 +1,3 @@
+{# How a signature is shown: what the unit does with it, and its severity. #}
+{% macro state(s) %}{% if s == 'block' %}<span class="fw-badge fw-badge-success">{{ _('IPS: blocks') }}</span>{% elif s == 'detect' %}<span class="fw-badge fw-badge-warning">{{ _('IDS: only detects') }}</span>{% elif s in ('unused', 'off') %}<span class="fw-badge fw-badge-secondary">{{ _('not in use') }}</span>{% else %}<span class="fw-badge fw-badge-danger">{{ _('no signature') }}</span>{% endif %}{% endmacro %}
+{% macro sev(s) %}<span class="fw-badge {{ {'critical': 'fw-badge-danger', 'high': 'fw-badge-warning', 'medium': 'fw-badge-info'}.get(s, 'fw-badge-secondary') }}">{{ s or '?' }}</span>{% endmacro %}

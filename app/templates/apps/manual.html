@@ -1,0 +1,13 @@
+{% extends portal_layout or "base.html" %}
+{# The app's own article for an account that has only its apps (views.apps.manual). #}
+{% block title %}{{ title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/wiki.css') }}">{% endblock %}
+{% block content %}
+<div class="fw-page-header">
+  <div>
+    <div class="text-muted" style="font-size:12px;"><a href="{{ url_for('apps.page', slug=a.slug) }}">{{ a.name }}</a></div>
+    <h1 class="fw-page-title"><i class="bi {{ a.icon }} me-2 text-accent"></i>{{ title }}</h1>
+  </div>
+</div>
+<div class="fw-card"><div class="fw-card-body"><article class="wiki-body" style="max-width:900px;">{{ html }}</article></div></div>
+{% endblock %}

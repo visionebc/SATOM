@@ -1,0 +1,50 @@
+{# The gateway on a FortiWeb (services/gateway_apply.py): make the service or
+   complete one that exists. Check reads; Apply writes what Check listed. #}
+<div class="fw-card mb-3 p-3" id="gateway-apply">
+  <h6 class="mb-2"><i class="bi bi-magic me-1"></i>{{ _("On the FortiWeb") }}</h6>
+  <p class="text-muted" style="font-size:13px;">{{ _("SATOM makes the whole service, or completes a server policy that exists. Check compares the saved values with the FortiWeb and changes nothing. Apply writes only what the check lists, reads every change back, and puts everything back if one fails.") }}</p>
+  {% if create_spo %}<p class="text-muted" style="font-size:13px;">{{ _("You want an address from DDI and a new certificate? Make the service with the app first, then choose it here.") }} <a href="{{ create_spo }}">{{ _("New server policy") }}</a></p>{% endif %}
+  {% if not fortiwebs %}
+  <p class="mb-0" style="font-size:13px;">{{ _("There is no FortiWeb you may change.") }}</p>
+  {% else %}
+  <form id="ga-form" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label" for="ga-device">{{ _("FortiWeb") }}</label>
+        <select class="form-select form-select-sm" id="ga-device">
+          <option value="">{{ _("Choose") }}</option>
+          {% for a in fortiwebs %}<option value="{{ a.id }}">{{ a.name }}{% if a.vdom and a.vdom != "root" %} ({{ a.vdom }}){% endif %}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="ga-policy">{{ _("Server policy") }}</label>
+        <select class="form-select form-select-sm" id="ga-policy" name="policy" disabled></select>
+      </div>
+      <div class="col-12 d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-fw-outline btn-sm" id="ga-check" disabled><i class="bi bi-search me-1"></i>{{ _("Check") }}</button>
+        <button type="button" class="btn btn-outline-danger btn-sm" id="ga-undo" hidden>{{ _("Undo the last apply") }}</button>
+      </div>
+    </div>
+    <div class="mt-3" id="ga-out" role="status" style="font-size:13px;"></div>
+    <div id="ga-go" hidden>
+      <div class="form-check mt-2" id="ga-shared-box" hidden>
+        <input class="form-check-input" type="checkbox" id="ga-shared" name="shared" value="on">
+        <label class="form-check-label" for="ga-shared">{{ _("Change them too: those services get the same change.") }}</label>
+      </div>
+      <button type="button" class="btn btn-fw-primary btn-sm mt-3" id="ga-apply"><i class="bi bi-check2 me-1"></i>{{ _("Apply") }}</button>
+    </div>
+  </form>
+  <script type="application/json" id="ga-config">{{ {"base": url_for("settings.api_gateway_policies", aid=0),
+    "own": cfg.prefix ~ "-policy", "make": _("New: %(name)s", name=cfg.prefix ~ "-policy"),
+    "reading": _("Reading the FortiWeb…"), "copy": _("The list comes from SATOM's copy, not from the FortiWeb:"), "working": _("Writing on the FortiWeb…"),
+    "complete": _("Complete: nothing is missing."), "create": _("Create"), "change": _("Change"),
+    "add": _("Add"), "remove": _("Remove"), "todo": _("To do"), "object": _("Object"), "values": _("Values"),
+    "was": _("before:"), "blocked": _("Not possible yet:"), "shared": _("Used by other services:"),
+    "notes": _("Good to know:"), "kept": _("Your values, not changed:"), "done": _("Done. Changes written and read back:"),
+    "undone": _("Put back:"), "sure": _("Write these changes on the FortiWeb?"),
+    "sure_undo": _("Put the FortiWeb back as it was before the last apply?"),
+    "lost": _("No answer from SATOM. Look at the Jobs page.")} | tojson }}</script>
+  <script src="{{ asset("js/gateway_apply.js") }}" nonce="{{ csp_nonce }}"></script>
+  {% endif %}
+</div>

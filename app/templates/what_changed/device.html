@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Last changes') }} — {{ appliance.name }}{% endblock %}
+{% block breadcrumb %}
+<div class="fw-breadcrumb mb-1">
+  <a href="/">{{ _('Home') }}</a><span class="separator">/</span>
+  <a href="{{ url_for('what_changed.index', device=appliance.id) }}">{{ _('What changed?') }}</a><span class="separator">/</span><span>{{ appliance.name }}</span>
+</div>
+{% endblock %}
+{% block content %}
+<div class="fw-page-header">
+  <div>
+    <h1 class="fw-page-title"><i class="bi bi-arrow-counterclockwise me-2 text-accent"></i>{{ _('Last changes of %(device)s', device=appliance.name) }}</h1>
+    <p class="text-muted mb-0" style="font-size:13px;">{{ _('The last 100 changes, newest first. Undo first shows what it would write and asks. Changes made on the device itself are found when SATOM reads its configuration, so their time is when SATOM saw them.') }}</p>
+  </div>
+  <form method="get" id="wc-dev-form"><label class="visually-hidden" for="wc-dev">{{ _('Device') }}</label>
+    <select id="wc-dev" class="form-select form-select-sm">{% for i, n in devices %}<option value="{{ url_for('what_changed.device', id=i) }}" {{ 'selected' if i == appliance.id }}>{{ n }}</option>{% endfor %}</select></form>
+</div>
+<div class="fw-card"><div class="fw-table-wrapper"><table class="fw-table">
+  <thead><tr><th>{{ _('When') }}</th><th>{{ _('Who') }}</th><th>{{ _('What') }}</th><th>{{ _('Fields') }}</th><th></th></tr></thead>
+  <tbody>
+  {% for c in changes %}
+    <tr id="{{ c.ref }}">
+      <td class="text-nowrap">{{ c.ts|localtime('%Y-%m-%d %H:%M') }}</td>
+      <td>{% if not c.outside %}{{ c.who }}{% elif c.origin == 'unsure' %}<span class="fw-badge fw-badge-warning" title="{{ _('SATOM wrote to this device in the same period, but no record names this object.') }}">{{ _('perhaps SATOM') }}</span>{% else %}<span class="fw-badge fw-badge-info">{{ _('outside SATOM') }}</span>{% endif %}</td>
+      <td>{{ {'create': _('Created'), 'update': _('Changed'), 'delete': _('Deleted')}.get(c.action, c.action) }} <strong>{{ c.name }}</strong><div class="small text-muted" title="{{ c.kind }}">{{ c.label }}</div>
+        {% if c.undo_of %}<span class="fw-badge fw-badge-secondary">{{ _('undo of an earlier change') }}</span>{% endif %}
+        {% if c.error %}<span class="fw-badge fw-badge-secondary" title="{{ c.error }}">{{ _('refused by the device') }}</span>{% endif %}</td>
+      <td style="min-width:220px;max-width:420px;">
+        {% set f = c.fields %}
+        {% for x in f[:3] %}<div class="small text-break"><code>{{ x.field }}</code> {% if c.action == 'update' %}{{ (x.old if x.old not in (none, '') else _('empty'))|string|truncate(60) }} → {{ (x.new if x.new not in (none, '') else _('empty'))|string|truncate(60) }}{% else %}{{ (x.new if x.new is not none else x.old)|string|truncate(60) }}{% endif %}</div>{% endfor %}
+        {% if f|length > 3 %}<details class="small"><summary>{{ _('%(n)s more', n=f|length - 3) }}</summary>{% for x in f[3:60] %}<div class="text-break"><code>{{ x.field }}</code> {% if c.action == 'update' %}{{ x.old|string|truncate(60) }} → {{ x.new|string|truncate(60) }}{% else %}{{ (x.new if x.new is not none else x.old)|string|truncate(60) }}{% endif %}</div>{% endfor %}</details>{% endif %}
+      </td>
+      <td class="text-end">
+        {% if c.undone_by %}<span class="small text-muted">{{ _('Undone by %(who)s, %(when)s', who=c.undone_by.username, when=c.undone_by.ts|localtime('%Y-%m-%d %H:%M')) }}</span>
+        {% elif c.refusal %}<span class="small text-muted">{{ c.refusal }}</span>
+        {% elif can_undo %}<a class="btn btn-fw-outline btn-sm" href="{{ url_for('what_changed.undo_plan', id=appliance.id, ref=c.ref) }}">{{ _('Undo…') }}</a>{% endif %}
+      </td>
+    </tr>
+  {% else %}<tr><td colspan="5" class="text-muted">{{ _('No change recorded yet.') }}</td></tr>{% endfor %}
+  </tbody></table></div></div>
+<script nonce="{{ csp_nonce }}">
+(function () { var s = document.getElementById('wc-dev'); if (s) { s.addEventListener('change', function () { window.location = s.value; }); } })();
+</script>
+{% endblock %}

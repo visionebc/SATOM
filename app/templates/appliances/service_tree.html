@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% set is_adc = appliance.kind == 'fortiadc' %}
+{% block title %}{{ _('Full tree') }} - {{ name }}{% endblock %}
+{% block content %}
+<div class="fw-page-header d-flex justify-content-between align-items-center">
+  <div>
+    <h1 class="fw-page-title"><i class="bi bi-diagram-2 me-2 text-accent"></i>{{ _('Full tree') }}: {{ name }}</h1>
+    <p class="text-muted mb-0" style="font-size:13px;">{{ _('Virtual Server') if is_adc else _('Server Policy') }} · <strong>{{ appliance.name }}</strong>{% if appliance.fw_version %} · {{ 'FortiADC' if is_adc else 'FortiWeb' }} {{ appliance.fw_version }}{% endif %}</p>
+  </div>
+</div>
+<div class="fw-card" data-service-tree="{{ url_for('appliances.service_tree', id=appliance.id, name=name, data=1) }}"
+     data-file="{{ appliance.name }}_{{ name }}" data-objects="{{ _('objects') }}" data-copied="{{ _('Copied') }}"
+     data-stored="{{ _('SATOM\'s copy, read') }}" data-live="{{ _('Read from the device') }}"
+     data-changed="{{ _('SATOM noticed a change on this device after this copy. Press Read the device to see it as it is now.') }}"
+     data-late="{{ _('The device needed too long to answer. Try again.') }}">
+  <ul class="nav nav-tabs" role="tablist">
+    <li class="nav-item"><button type="button" role="tab" class="nav-link active" aria-selected="true" data-st-form="tree"><i class="bi bi-list-nested me-1"></i>{{ _('Tree') }}</button></li>
+    <li class="nav-item"><button type="button" role="tab" class="nav-link" aria-selected="false" data-st-form="code"><i class="bi bi-code-slash me-1"></i>{{ _('Code (CLI)') }}</button></li>
+  </ul>
+  <div class="fw-card-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <label class="form-check mb-0"><input class="form-check-input" type="checkbox" data-st-full> {{ _('Show every parameter') }}</label>
+      <span class="small text-muted ms-auto" data-st-meta aria-live="polite"></span>
+      <button type="button" class="btn btn-secondary btn-sm" data-st-copy disabled><i class="bi bi-clipboard me-1"></i>{{ _('Copy') }}</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-st-save disabled><i class="bi bi-download me-1"></i>{{ _('Download') }}</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-st-again><i class="bi bi-arrow-clockwise me-1"></i>{{ _('Read the device') }}</button>
+    </div>
+    <p class="small text-muted mb-2" data-st-codenote hidden>{{ _('From the configuration of the device, in the order that creates it. Passwords and keys are hidden.') }}</p>
+    <div data-st-notes role="status"></div>
+    <div class="text-muted py-4" data-st-wait><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ _('Loading. The first time SATOM reads the device, and a service with many profiles can take up to a minute.') }}</div>
+    <pre class="fw-tree" data-st-out tabindex="0" hidden></pre>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ asset('js/service_tree.js') }}" nonce="{{ csp_nonce }}" defer></script>{% endblock %}

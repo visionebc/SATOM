@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}{{ _('Scheduled backup') }} - {{ appliance.name }}{% endblock %}
+{% block content %}
+<div class="fw-page-header d-flex justify-content-between align-items-center">
+  <h4><i class="bi bi-calendar-check me-2"></i>{{ _('Scheduled backup') }} — {{ appliance.name }}</h4>
+  <a href="{{ url_for('appliances.detail', id=appliance.id) }}" class="btn btn-fw-secondary btn-sm">&larr; {{ _('Back') }}</a>
+</div>
+
+{% if not server.configured %}
+<div class="fw-alert fw-alert-warning">{{ _('The backup server is not configured, so nothing can be scheduled yet.') }}
+  <a class="alert-link" href="{{ url_for('settings.index') }}#tab-backupsrv">{{ _('Settings › Backup Server') }}</a></div>
+{% endif %}
+{% if appliance.kind in ('fortigate', 'fortianalyzer') and not server.has_device_password %}
+<div class="fw-alert fw-alert-info">
+  {{ _('This product only hands over a restorable backup encrypted with a password, and none is set. Until the device backup password is set in Settings › Backup Server, SATOM stores the readable text of the configuration instead.') }}
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header fw-card-header">{{ _('Schedule') }}</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('appliances.server_backup_save', id=appliance.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <fieldset class="row g-2" {{ 'disabled' if not current_user.can('config_write') }}>
+            {% with bk=row, pfx='page' %}{% include 'appliances/_server_backup_fields.html' %}{% endwith %}
+            <div class="col-12 form-text">{{ _('The time is in') }} {{ tz_name }}. {{ _('One backup covers the whole device, with every ADOM / VDOM. The first one starts within ten minutes of ticking the box.') }}</div>
+            {% if current_user.can('config_write') %}
+            <div class="col-12"><button class="btn btn-fw-primary btn-sm"><i class="bi bi-save me-1"></i>{{ _('Save') }}</button></div>
+            {% endif %}
+          </fieldset>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header fw-card-header">{{ _('Last result') }}</div>
+      <div class="card-body">
+        <dl class="row mb-2 small">
+          <dt class="col-sm-4">{{ _('State') }}</dt><dd class="col-sm-8">
+            {% if row.server_backup_error %}<span class="fw-badge fw-badge-danger">{{ _('failed') }}</span>
+            {% elif row.server_backup_ok_at %}<span class="fw-badge fw-badge-success">{{ _('backed up') }}</span>
+            {% else %}<span class="fw-badge fw-badge-secondary">{{ _('never run') }}</span>{% endif %} {{ summary }}</dd>
+          {% if row.server_backup_error %}<dt class="col-sm-4">{{ _('Error') }}</dt><dd class="col-sm-8 text-danger">{{ row.server_backup_error }}</dd>{% endif %}
+          {% if row.server_backup_ok_at %}<dt class="col-sm-4">{{ _('Last good copy') }}</dt><dd class="col-sm-8">{{ row.server_backup_ok_at|localtime('%Y-%m-%d %H:%M %Z') }}<br><code>{{ row.server_backup_file }}</code> · {{ '{:,}'.format(row.server_backup_size or 0) }} bytes</dd>{% endif %}
+          {% if row.server_backup_note %}<dt class="col-sm-4">{{ _('What it is') }}</dt><dd class="col-sm-8">{{ row.server_backup_note }}</dd>{% endif %}
+          {% if next_due %}<dt class="col-sm-4">{{ _('Next') }}</dt><dd class="col-sm-8">{{ next_due|localtime('%Y-%m-%d %H:%M %Z') }}</dd>{% endif %}
+        </dl>
+        {% if current_user.can('backup') %}
+        <form method="post" action="{{ url_for('appliances.server_backup_now', id=appliance.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-fw-secondary btn-sm" {{ 'disabled' if not server.configured }}><i class="bi bi-cloud-arrow-up me-1"></i>{{ _('Back up to the server now') }}</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm mt-3">
+  <div class="card-header fw-card-header"><span>{{ _('Files on the backup server') }} <span class="text-muted small ms-1">{{ folder }}</span></span></div>
+  <div class="card-body">
+    {% if files %}
+    <div class="table-responsive"><table class="table table-sm fw-table mb-0">
+      <thead><tr><th>{{ _('File') }}</th><th>{{ _('Size') }}</th><th>{{ _('When') }} (UTC)</th></tr></thead>
+      <tbody>{% for f in files %}<tr><td><code>{{ f.name }}</code></td><td>{{ '{:,}'.format(f.size) }}</td><td>{{ f.mtime }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <div class="form-text">{{ _('Only the copies SATOM makes (satom_…) are deleted when there are more than the number to keep; files the device pushed there by itself are left alone.') }}</div>
+    {% else %}
+    <p class="text-muted small mb-0">{{ _('No files of this device on the backup server yet.') }}</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

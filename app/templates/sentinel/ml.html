@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Sentinel — machine learning{% endblock %}
+
+{#
+   Operations › Sentinel › Machine learning (services/sentinel/ml.py): what each
+   FortiWeb model knows, what it detected, and the decision on each detection.
+   A render reads the stored reading; the two forms start jobs.
+#}
+{% block content %}
+{% set writes = current_user.can('config_write') %}
+<div class="fw-page-header d-flex justify-content-between align-items-start">
+  <div>
+    <h4 class="mb-1"><i class="bi bi-cpu me-2"></i>{{ _('Machine learning') }}</h4>
+    <p class="text-muted mb-0 small">{{ _('FortiWeb learns what each parameter normally looks like and reports what does not fit. Decide here whether it was an attack.') }}</p>
+  </div>
+  {% if writes %}
+  <form method="post" action="{{ url_for('sentinel.ml_refresh') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-fw-outline btn-sm"><i class="bi bi-arrow-repeat me-1"></i>{{ _('Read models now') }}</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="fw-card mb-3" id="detections">
+  <div class="fw-card-header"><strong><i class="bi bi-exclamation-diamond me-1"></i>{{ _('Detections') }}</strong>
+    <span class="text-muted small ms-2">{{ _('last 30 days, newest first') }}</span></div>
+  <div class="fw-card-body">
+    <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead><tr>
+        <th>{{ _('Time (UTC)') }}</th><th>FortiWeb</th><th>{{ _('Threat') }}</th><th>{{ _('Source') }}</th>
+        <th>{{ _('Request') }}</th><th>{{ _('Action') }}</th><th>{{ _('Decision') }}</th>
+      </tr></thead>
+      <tbody>
+      {% for d in detections %}
+        {% set e = d.event %}
+        <tr>
+          <td class="small font-monospace text-nowrap">{{ e.ts.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+          <td class="small">{{ e.device }}<div class="text-muted">{{ e.policy }}</div></td>
+          <td class="small">{{ d.threat }}
+            {% if d.only_ml %}<div><span class="fw-badge fw-badge-warning" title="{{ _('No signature or other check logged this request.') }}">{{ _('only machine learning') }}</span></div>{% endif %}</td>
+          <td class="small font-monospace">{{ e.src_ip }}<div class="text-muted">{{ e.country }}</div></td>
+          <td class="small text-break">{% if d.arg.name %}{{ d.arg.url }} · <strong>{{ d.arg.name }}</strong>{% endif %}
+            <div class="font-monospace text-muted">{{ (d.value or e.uri)|truncate(160) }}</div>
+            {% if e.incident_id %}<a href="{{ url_for('sentinel.incident_view', iid=e.incident_id) }}">{{ _('Incident') }}</a>{% endif %}</td>
+          <td class="small">{{ e.action }}</td>
+          <td class="small">
+            {% if e.verdict %}
+              <span class="fw-badge {{ 'fw-badge-danger' if e.verdict == 'attack' else 'fw-badge-secondary' }}">{{ _('Attack') if e.verdict == 'attack' else _('False positive') }}</span>
+              <div class="text-muted">{{ e.verdict_by }}</div>
+            {% elif writes %}
+              <form method="post" action="{{ url_for('sentinel.ml_verdict', eid=e.id) }}" class="mb-1">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="verdict" value="attack">
+                <button class="btn btn-fw-outline btn-sm">{{ _('Attack') }}</button>
+              </form>
+              <details>
+                <summary class="btn btn-fw-outline btn-sm">{{ _('False positive') }}</summary>
+                <form method="post" action="{{ url_for('sentinel.ml_verdict', eid=e.id) }}" class="mt-2">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="verdict" value="false_positive">
+                  {% if d.can_teach %}
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="teach" value="1" id="t{{ e.id }}">
+                    <label class="form-check-label" for="t{{ e.id }}">{{ _('Teach FortiWeb this value') }}</label>
+                  </div>
+                  <label class="form-label mb-0 mt-1" for="v{{ e.id }}">{{ _('Value of %(name)s', name=d.arg.name) }}</label>
+                  <input class="form-control form-control-sm font-monospace" id="v{{ e.id }}" name="value" maxlength="{{ value_max }}" value="{{ d.value }}">
+                  <div class="form-text">{{ _('Adds an exception on the FortiWeb and rebuilds the model of this parameter. Values of the same form pass too, so never teach a real attack.') }}</div>
+                  {% endif %}
+                  <button class="btn btn-fw-primary btn-sm mt-1">{{ _('Confirm') }}</button>
+                </form>
+              </details>
+            {% else %}<span class="text-muted">{{ _('Not reviewed') }}</span>{% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="small text-muted">{{ _('No machine learning detection in the last 30 days.') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+{% for s in states if s.state and s.state.policies %}
+<div class="fw-card mb-3">
+  <div class="fw-card-header d-flex justify-content-between align-items-center">
+    <strong><i class="bi bi-hdd-network me-1"></i>{{ s.appliance.name }}</strong>
+    <span class="small text-muted">{{ _('Read') }} {{ s.state.at or '—' }} UTC</span>
+  </div>
+  <div class="fw-card-body">
+    {% if not s.state.ok %}<div class="alert alert-danger py-2 small">{{ _('The last reading failed; this is the one before.') }} {{ s.state.error }}</div>{% endif %}
+    {% if s.sum.blind %}
+    <div class="alert alert-warning py-2 small">{{ _('%(n)s parameter(s) say Running but their model gives no answer: only signatures protect them. If this lasts more than an hour, open the parameter on the FortiWeb and press Rebuild. It learns again from zero and loses its exceptions.', n=s.sum.blind) }}</div>
+    {% endif %}
+    {% for p in s.state.policies %}
+    <div class="small mb-2"><strong>{{ p.policy or '—' }}</strong>
+      {% if p.error %}<span class="fw-badge fw-badge-secondary">{{ p.error }}</span>{% else %}
+      · {{ _('Action') }}: {{ p.action }} · {{ _('Strictness') }}: {{ p.strictness }} ·
+      {{ _('Threat models') }}: {{ p.threat_models | join(', ') or _('none') }}
+      {% if not p.threat_models %}<span class="fw-badge fw-badge-danger">{{ _('without threat models nothing is reported') }}</span>{% endif %}{% endif %}</div>
+    {% for d in p.domains %}
+    <div class="table-responsive">
+    <table class="table table-sm align-middle">
+      <caption class="caption-top small py-1">{{ d.name }}</caption>
+      <thead><tr><th>URL</th><th>{{ _('Parameter') }}</th><th>{{ _('State') }}</th><th class="text-end">{{ _('Samples') }}</th><th>{{ _('Protected by its model') }}</th></tr></thead>
+      <tbody>
+      {% for a in d.args %}
+        <tr><td class="small font-monospace">{{ a.url }}</td><td class="small font-monospace">{{ a.name }}</td>
+          <td class="small">{{ stat_names.get(a.state, a.state) }}</td><td class="small text-end">{{ a.samples }}</td>
+          <td class="small">{% if a.state != running %}<span class="fw-badge fw-badge-secondary">{{ _('still learning') if a.state != 5 else _('no') }}</span>
+            {% elif a.answers is none %}<span class="fw-badge fw-badge-secondary">{{ _('not checked') }}</span>
+            {% elif a.answers %}<span class="fw-badge fw-badge-success">{{ _('yes') }}</span>
+            {% else %}<span class="fw-badge fw-badge-warning">{{ _('no, its model does not answer') }}</span>{% endif %}</td></tr>
+      {% else %}<tr><td colspan="5" class="small text-muted">{{ _('No parameter learned yet.') }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% endfor %}
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+
+{% set quiet = states | rejectattr('state.policies') | list %}
+{% if quiet %}
+<div class="fw-card mb-3"><div class="fw-card-body small">
+  {% for s in quiet %}<div><strong>{{ s.appliance.name }}</strong>
+    {% if not s.state %}{{ _('not read yet') }}{% elif not s.state.ok %}<span class="fw-badge fw-badge-danger">{{ _('Failed') }}</span> {{ s.state.error }}{% else %}{{ _('has no machine learning policy') }}{% endif %}</div>{% endfor %}
+</div></div>
+{% endif %}
+{% endblock %}

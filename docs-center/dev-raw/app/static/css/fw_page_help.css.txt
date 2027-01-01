@@ -1,0 +1,18 @@
+/* The "i" of the screen, beside its title (partials/_page_help.html).
+   Its own file: the Observability app, which has no fortiweb.css, uses it too. */
+.fw-page-help {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; margin-left: 8px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent;
+  color: var(--fw-accent); font-size: 18px; line-height: 1; vertical-align: middle;
+}
+.fw-page-help:hover, .fw-page-help[aria-expanded="true"] { background: var(--fw-accent-light); }
+.fw-page-help:focus-visible { outline: 2px solid var(--fw-accent); outline-offset: 1px; }
+.fw-page-help-box {
+  position: absolute; z-index: 1080; width: min(400px, calc(100vw - 24px)); padding: 14px 16px;
+  background: var(--fw-surface); color: var(--fw-text-primary);
+  border: 1px solid var(--fw-border); border-radius: var(--fw-radius-lg);
+  box-shadow: 0 6px 22px rgba(16, 32, 52, .22); font-size: 13.5px; line-height: 1.5;
+}
+.fw-page-help-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.fw-page-help-box p { margin: 0 0 8px; }

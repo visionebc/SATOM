@@ -1,0 +1,157 @@
+{# Settings -> Capacity & load. Rendered client-side from /settings/load/state:
+   the shape (knobs, checks, profiles) is DATA from services/load_budget.py, the
+   same pattern as _thresholds.html. #}
+<div class="fw-card mb-3" id="card-load">
+  <div class="fw-card-header"><span><i class="bi bi-speedometer2 me-2"></i>{{ _('Capacity & load') }}</span></div>
+  <div class="fw-card-body">
+    <p class="text-muted mb-3">
+      {{ _('How much work SATOM accepts at once, balanced against this node (vCPU, RAM, Postgres) and the appliances behind it. Each limit shows the value saved here, the value running now, and the value this node recommends.') }}
+    </p>
+    <div id="ld-host" class="mb-3 text-muted">{{ _('Loading…') }}</div>
+    <div id="ld-checks" class="mb-3"></div>
+
+    <form id="ld-form" autocomplete="off">
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead><tr>
+            <th>{{ _('Limit') }}</th><th style="width:9rem">{{ _('Saved') }}</th>
+            <th>{{ _('Running now') }}</th><th>{{ _('Recommended') }}</th>
+            <th>{{ _('Range') }}</th><th>{{ _('Applies') }}</th>
+          </tr></thead>
+          <tbody id="ld-knobs"></tbody>
+        </table>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+        <button class="btn fw-btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>{{ _('Save') }}</button>
+        <button class="btn fw-btn-secondary" type="button" id="ld-fill"><i class="bi bi-magic me-1"></i>{{ _('Fill in recommended') }}</button>
+        <button class="btn fw-btn-secondary" type="button" id="ld-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>{{ _('Revert to .env and defaults') }}</button>
+        <span id="ld-msg" class="ms-2 small"></span>
+      </div>
+      <div class="form-text mt-2">
+        {{ _('Leave a box empty to use the .env value or the shipped default. Limits marked restart take effect after') }}
+        <code>satom execute restart-all</code>{{ _('; the others at once.') }}
+      </div>
+    </form>
+
+    <h6 class="mt-4">{{ _('Not in GUI, but in CLI') }}</h6>
+    <p class="small text-muted mb-1">{{ _('Read by gunicorn before any setting exists. Change them in /opt/satom/.env and run satom execute restart-all.') }}</p>
+    <div class="table-responsive"><table class="table table-sm mb-0"><tbody id="ld-env"></tbody></table></div>
+
+    <h6 class="mt-4">{{ _('Load now') }}</h6>
+    <div id="ld-live" class="small"></div>
+    <p class="small text-muted mt-1">{{ _('Every metrics pass (3 min) writes satom_load_jobs, satom_load_pg_connections, satom_load_api_sessions and satom_load_limit to the metrics store, so dashboards can draw the load against its limits.') }}</p>
+
+    <h6 class="mt-4">{{ _('Examples: recommended values by node size') }}</h6>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr>
+          <th>{{ _('Node') }}</th><th>{{ _('Web workers') }}</th><th>{{ _('Calls per appliance, per process') }}</th>
+          <th>{{ _('Jobs at once') }}</th><th>{{ _('Job backlog') }}</th><th>{{ _('Scrape threads') }}</th>
+          <th>{{ _('Limited by') }}</th>
+        </tr></thead>
+        <tbody id="ld-profiles"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script nonce="{{ csp_nonce }}">
+(function () {
+  var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+  var form = document.getElementById('ld-form');
+  var msgEl = document.getElementById('ld-msg');
+  var data = null;
+  var LEVEL = { error: 'fw-badge-danger', warning: 'fw-badge-warning', ok: 'fw-badge-success' };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function checkList(list) {
+    return (list || []).map(function (c) {
+      return '<div class="mb-1"><span class="fw-badge ' + (LEVEL[c.level] || 'fw-badge-secondary') +
+             ' me-2">' + esc(c.level) + '</span>' + esc(c.text) + '</div>';
+    }).join('');
+  }
+  function render(d) {
+    data = d;
+    var h = d.host, r = d.recommended;
+    document.getElementById('ld-host').innerHTML =
+      '<strong>' + esc(h.cpus) + '</strong> vCPU · <strong>' + esc(h.mem_mb) + '</strong> MB RAM · ' +
+      '<strong>' + esc(h.rss_mb) + '</strong> MB per SATOM process · Postgres max_connections <strong>' +
+      esc(h.pg_max) + '</strong> · <strong>' + esc(h.devices) + '</strong> appliances · ' +
+      '<strong>' + esc(h.web_workers + 1) + '</strong> processes (' + esc(h.web_workers) + ' web + scheduler). ' +
+      'The recommendation is limited by <strong>' + esc(r.binding) + '</strong>' +
+      (r.binding === 'postgres' ? ' (max_connections ' + esc(r.pg_needed) + ' would allow one worker per vCPU)' : '') + '.';
+    document.getElementById('ld-checks').innerHTML =
+      '<div class="small text-uppercase text-muted mb-1">Current values</div>' + checkList(d.checks) +
+      '<div class="small text-uppercase text-muted mt-2 mb-1">With the recommended values</div>' +
+      checkList(d.checks_recommended);
+    document.getElementById('ld-knobs').innerHTML = d.knobs.map(function (k) {
+      var pending = k.running !== k.value;
+      return '<tr><td><div>' + esc(k.label) + '</div><div class="small text-muted">' + esc(k.why) +
+        (k.env ? ' <code>' + esc(k.env) + '</code>' : '') + '</div></td>' +
+        '<td><input class="form-control form-control-sm" type="number" name="' + esc(k.key) +
+        '" min="' + k.lo + '" max="' + k.hi + '" value="' + (k.saved == null ? '' : esc(k.saved)) +
+        '" placeholder="' + esc(k.value) + '" aria-label="' + esc(k.label) + '"></td>' +
+        '<td>' + esc(k.running) + ' ' + esc(k.unit) +
+        (pending ? ' <span class="fw-badge fw-badge-warning">restart pending</span>' : '') + '</td>' +
+        '<td>' + esc(k.recommended) + '</td><td class="text-nowrap">' + k.lo + '–' + k.hi + '</td>' +
+        '<td>' + esc(k.applies) + '</td></tr>';
+    }).join('');
+    document.getElementById('ld-env').innerHTML = d.env_only.map(function (e) {
+      return '<tr><td>' + esc(e.label) + ' <code>' + esc(e.name) + '</code></td><td>now ' + esc(e.value) +
+             '</td><td>recommended ' + esc(e.recommended) + '</td></tr>';
+    }).join('');
+    var lv = d.live, gs = Object.keys(lv.gate_sessions || {});
+    document.getElementById('ld-live').innerHTML =
+      'Jobs running <strong>' + esc(lv.jobs_running) + '</strong>, queued <strong>' + esc(lv.jobs_queued) +
+      '</strong> · Postgres connections <strong>' + esc(lv.pg_connections == null ? 'n/a' : lv.pg_connections) +
+      '</strong> of ' + esc(h.pg_max) + ' · RAM used <strong>' + esc(h.mem_used_mb) + '</strong> MB · CPU <strong>' +
+      esc(h.cpu_pct == null ? 'n/a' : h.cpu_pct + ' %') + '</strong> · API sessions open: ' +
+      (gs.length ? gs.map(function (a) { return 'appliance ' + esc(a) + ' = ' + esc(lv.gate_sessions[a]); }).join(', ') : 'none');
+    document.getElementById('ld-profiles').innerHTML = d.profiles.map(function (p) {
+      return '<tr><td>' + esc(p.name) + ' · ' + p.cpus + ' vCPU · ' + (p.mem_mb / 1024) + ' GB · ' + p.devices +
+        ' appliances</td><td>' + p.web_workers + '</td><td>' + p['device.host_concurrency'] + '</td><td>' +
+        p['jobs.max_running'] + '</td><td>' + p['jobs.backlog_max'] + '</td><td>' + p['metrics.scrape_workers'] +
+        '</td><td>' + esc(p.binding) + (p.binding === 'postgres' ? ' (max_connections ' + p.pg_needed + ')' : '') +
+        '</td></tr>';
+    }).join('');
+  }
+  function say(text, bad) {
+    msgEl.className = 'ms-2 small ' + (bad ? 'text-danger' : 'text-success');
+    msgEl.textContent = text;
+  }
+  function load() {
+    fetch('{{ url_for("settings.load_state") }}', { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); }).then(render)
+      .catch(function (e) { document.getElementById('ld-host').innerHTML =
+        '<div class="text-danger">Could not load capacity: ' + esc(e) + '</div>'; });
+  }
+  function post(url, fd) {
+    return fetch(url, { method: 'POST', body: fd, credentials: 'same-origin',
+                        headers: { 'X-CSRFToken': csrf } })
+      .then(function (r) { return r.json(); });
+  }
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    post('{{ url_for("settings.save_load") }}', new FormData(form)).then(function (res) {
+      if (res.errors && res.errors.length) { say(res.errors.join(' '), true); return; }
+      say('Saved.' + (res.restart ? ' Run satom execute restart-all for the limits marked restart.' : ''), false);
+      load();
+    }).catch(function (e) { say('Save failed: ' + e, true); });
+  });
+  document.getElementById('ld-fill').addEventListener('click', function () {
+    if (!data) return;
+    data.knobs.forEach(function (k) { form.elements[k.key].value = k.recommended; });
+    say('Recommended values filled in; review them and Save.', false);
+  });
+  document.getElementById('ld-reset').addEventListener('click', function () {
+    if (!window.confirm('Clear every limit saved here and go back to .env and the shipped defaults?')) return;
+    post('{{ url_for("settings.reset_load") }}', new FormData()).then(function (res) {
+      say('Cleared ' + res.cleared + ' saved limit(s). Run satom execute restart-all.', false); load();
+    });
+  });
+  load();
+})();
+</script>

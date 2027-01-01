@@ -1,0 +1,27 @@
+<div class="fw-card mb-3" id="card-unknown-admins">
+  <div class="fw-card-header d-flex justify-content-between align-items-center">
+    <strong><i class="bi bi-person-exclamation me-1" aria-hidden="true"></i>{{ _('Changes SATOM did not make') }}</strong>
+    {{ post(url_for('device_accounts.admins_read'), _('Read all devices now'), 'bi-arrow-clockwise') }}
+  </div>
+  <div class="fw-card-body">
+    <p class="small">{{ _('Every hour SATOM reads who can administer each device. A new, changed or removed administrator is shown here until somebody says it is right. The first reading of a device is taken as right.') }}</p>
+    {% if admins %}<div class="fw-table-wrapper"><table class="fw-table">
+      <thead><tr><th>{{ _('Device') }}</th><th>{{ _('Administrator') }}</th><th>{{ _('What happened') }}</th><th>{{ _('Now') }}</th><th>{{ _('Before') }}</th><th>{{ _('Seen (UTC)') }}</th><th class="actions-col"></th></tr></thead>
+      <tbody>{% for r in admins %}<tr>
+        <td><strong>{{ r.appliance.name }}</strong></td><td class="font-monospace">{{ r.name }}</td>
+        <td>{% if r.state == 'new' %}<span class="fw-badge fw-badge-danger">{{ _('new') }}</span>{% elif r.state == 'changed' %}<span class="fw-badge fw-badge-warning">{{ _('changed') }}</span>{% elif r.state == 'removed' %}<span class="fw-badge fw-badge-warning">{{ _('removed') }}</span>{% else %}<span class="fw-badge fw-badge-danger">{{ _('not ours') }}</span><div class="small text-muted">{{ _('said %(who)s. Remove it on the device.', who=r.decided_by) }}</div>{% endif %}</td>
+        <td class="small">{{ describe(r.data) if r.state != 'removed' else '—' }}</td><td class="small">{{ describe(r.accepted) if r.accepted else '—' }}</td><td class="small">{{ when(r.state_at) }}</td>
+        <td class="actions-col">
+          <form method="post" action="{{ url_for('device_accounts.admins_decide', admin_id=r.id) }}" class="d-inline">{{ csrf() }}<button class="btn btn-fw-outline btn-sm" name="answer" value="accept">{{ _('This is right') }}</button>
+          {% if r.state in ('new', 'changed') %}<button class="btn btn-fw-danger btn-sm" name="answer" value="refuse">{{ _('Not ours') }}</button>{% endif %}</form></td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<p class="text-muted mb-0">{{ _('No open change.') }}</p>{% endif %}
+  </div>
+</div>
+<div class="fw-card mb-3" id="card-admin-readings">
+  <div class="fw-card-header"><strong>{{ _('Last reading of each device') }}</strong></div>
+  <div class="fw-card-body"><div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('Device') }}</th><th>{{ _('Read (UTC)') }}</th><th>{{ _('Result') }}</th></tr></thead>
+    <tbody>{% for u in units %}{% set n = notes.get(u.id) %}<tr><td>{{ u.name }}</td><td class="small">{{ when(n.read_at) if n else '—' }}</td>
+      <td>{% if n and n.error %}<span class="fw-badge fw-badge-danger">{{ _('could not read') }}</span><div class="small text-danger da-why">{{ n.error }}</div>{% elif n and n.read_at %}<span class="fw-badge fw-badge-success">{{ _('read') }}</span>{% else %}<span class="fw-badge fw-badge-secondary">{{ _('not read yet') }}</span>{% endif %}
+      {% if u.kind == 'fortiauthenticator' %}<div class="small text-muted da-why">{{ _('A FortiAuthenticator shows its local administrators, not their trusted hosts, and not administrators of a remote directory.') }}</div>{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>
+</div>

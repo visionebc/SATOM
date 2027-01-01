@@ -1,0 +1,16 @@
+{# Settings › Access Control: the two values behind Administrator › Security › Device accounts. #}
+<div class="fw-card mt-3" id="card-device-accounts">
+  <div class="fw-card-header"><span class="fw-card-title"><i class="bi bi-person-lock me-2 text-accent"></i>{{ _('Device accounts') }}</span></div>
+  <div class="fw-card-body">
+    <form method="POST" action="{{ url_for('device_accounts.settings_save') }}" class="row g-2 align-items-end">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-4"><label class="form-label" for="da-days">{{ _("Change the password of SATOM's own account every (days)") }}</label>
+        <input class="form-control form-control-sm" type="number" min="0" max="365" id="da-days" name="days" value="{{ device_accounts.days }}" required>
+        <div class="form-text">{{ _('0 = never by itself. Only devices moved to their own account are changed.') }}</div></div>
+      <div class="col-md-6"><label class="form-label" for="da-hosts">{{ _('Networks the accounts made by SATOM may sign in from') }}</label>
+        <input class="form-control form-control-sm" id="da-hosts" name="hosts" value="{{ device_accounts.hosts }}" placeholder="192.0.2.0/24">
+        <div class="form-text">{{ _('Up to 3 IPv4 networks. Empty = any address. It must include SATOM itself. Used for accounts created from now on.') }}</div></div>
+      <div class="col-md-2"><button type="submit" class="btn btn-fw-primary btn-sm"><i class="bi bi-save me-1"></i>{{ _('Save') }}</button></div>
+    </form>
+  </div>
+</div>

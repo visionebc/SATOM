@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Device accounts') }}{% endblock %}
+{#
+   Administrator > Security > Device accounts. One tab per topic; everything
+   shown comes from SATOM's own tables, and each button that reaches a device
+   starts a job. A password is only ever in device_accounts/password.html.
+#}
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro post(url, label, icon, cls='btn-fw-outline', confirm='') %}
+<form method="post" action="{{ url }}" class="d-inline"{% if confirm %} data-ask="{{ confirm }}"{% endif %}>{{ csrf() }}<button class="btn {{ cls }} btn-sm"><i class="bi {{ icon }} me-1" aria-hidden="true"></i>{{ label }}</button></form>
+{% endmacro %}
+{% macro when(at) %}{{ at.strftime('%Y-%m-%d %H:%M') if at else '—' }}{% endmacro %}
+{% macro state(a) %}
+{%- if a.state == 'active' and not a.last_error %}<span class="fw-badge fw-badge-success">{{ _('works') }}</span>
+{%- elif a.state == 'creating' %}<span class="fw-badge fw-badge-warning">{{ _('being created') }}</span>
+{%- elif a.state == 'unknown' %}<span class="fw-badge fw-badge-danger">{{ _('password unknown') }}</span>
+{%- elif a.state == 'removed' %}<span class="fw-badge fw-badge-secondary">{{ _('removed') }}</span>
+{%- else %}<span class="fw-badge fw-badge-danger">{{ _('needs attention') }}</span>{% endif %}
+{%- if a.last_error %}<div class="small text-danger da-why">{{ a.last_error }}</div>{% endif %}
+{% endmacro %}
+{% macro device_boxes(rows) %}
+<div class="da-devices" role="group" aria-label="{{ _('Devices') }}">
+  {% for u in rows %}<label class="form-check"><input class="form-check-input" type="checkbox" name="device" value="{{ u.id }}"> <span class="form-check-label">{{ u.name }}</span></label>{% endfor %}
+</div>
+{% endmacro %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/device_accounts.css') }}">
+<div class="fw-page-header">
+  <h4 class="mb-1"><i class="bi bi-person-lock me-2" aria-hidden="true"></i>{{ _('Device accounts') }}</h4>
+  <p class="text-muted mb-0 da-lead">{{ _('The administrator accounts of your devices: the one SATOM uses, the one for an emergency, users for a few hours, and who else can sign in. SATOM gives every account it makes a random password and changes it by itself.') }}</p>
+</div>
+
+{% if manage %}
+<ul class="nav nav-tabs mb-3" id="da-tabs">
+  {% for key, label, icon in (
+      ('satom', _("SATOM's own account"), 'bi-robot'), ('emergency', _('Emergency'), 'bi-life-preserver'),
+      ('temporary', _('Temporary users'), 'bi-hourglass-split'), ('leaver', _('Somebody left'), 'bi-person-dash'),
+      ('unknown', _('Unknown administrators'), 'bi-person-exclamation'), ('review', _('Open to the world'), 'bi-globe')) %}
+  <li class="nav-item"><a class="nav-link {{ 'active' if tab == key }}" {% if tab == key %}aria-current="page"{% endif %}
+      href="{{ url_for('device_accounts.index', tab=key, _adom=product.key) }}"><i class="bi {{ icon }} me-1" aria-hidden="true"></i>{{ label }}
+      {%- if key == 'unknown' and findings %} <span class="fw-badge fw-badge-danger">{{ findings }}</span>{% endif %}</a></li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+{% include "device_accounts/_" ~ tab ~ ".html" %}
+
+<script nonce="{{ csp_nonce }}">
+document.querySelectorAll('form[data-ask]').forEach(function (f) {
+  f.addEventListener('submit', function (e) { if (!window.confirm(f.dataset.ask)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,34 @@
+{# The state of a drill or of one check: colour and word together. #}
+{% macro state_badge(state, kind='drill') -%}
+{% set word = {'ok': _('Good'), 'warn': _('Warning'), 'failed': _('Failed'), 'unknown': _('Not checked'),
+               'unproven': _('Not proven'), 'running': _('Running')} %}
+{% set look = {'ok': 'success', 'warn': 'warning', 'failed': 'danger'} %}
+<span class="fw-badge fw-badge-{{ look.get(state, 'secondary') }}">{{ word.get(state, state) }}</span>
+{%- endmacro %}
+
+{# One command to copy. #}
+{% macro cmd(line) -%}
+<div class="d-flex align-items-center gap-2 my-1">
+  <pre class="fw-code mb-0 flex-grow-1" style="font-size:12px;">{{ line }}</pre>
+  <button type="button" class="btn btn-fw-outline btn-sm" data-fw-copy="{{ line }}" aria-label="{{ _('Copy') }}" title="{{ _('Copy') }}"><i class="bi bi-clipboard"></i></button>
+</div>
+{%- endmacro %}
+
+{% macro head(title, text) -%}
+<div class="fw-page-header">
+  <div>
+    <h1 class="fw-page-title">{{ title }}</h1>
+    <p class="text-muted mb-0" style="font-size:13px;">{{ text }}</p>
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro crumbs(title) -%}
+<div class="fw-breadcrumb mb-1">
+  <a href="/">{{ _('Home') }}</a>
+  <span class="separator">/</span>
+  <a href="{{ url_for('ha.index') }}">{{ _('High Availability') }}</a>
+  <span class="separator">/</span>
+  <span>{{ title }}</span>
+</div>
+{%- endmacro %}

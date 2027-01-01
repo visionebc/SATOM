@@ -1,0 +1,45 @@
+/* studio_shell.css — the menu of Plugin Studio and Diagram Studio, which open
+ * in a tab of their own (templates/studio/_shell_sidebar.html). It is SATOM's
+ * sidebar (.fw-sidebar, .fw-nav-item) plus the object tree; every colour is a
+ * --fw-* token. */
+#studio-explorer-list .fw-nav-star, .studio-back .fw-nav-star { display: none; }
+.studio-side .fw-nav-item > span:not([class]) { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; }
+.studio-side .studio-nav { min-height: 0; height: auto; flex: none; padding-bottom: 8px; }
+.studio-back { opacity: .85; }
+.ex-count { margin-left: auto; font-size: 11px; font-weight: 400; color: var(--fw-sidebar-section); }
+.fw-nav-item:not(.ex-entry) > .ex-count { margin-right: 32px; }   /* in line with the ones before a caret */
+
+/* the tree of Plugin Studio */
+.ex-caret { width: 22px; text-align: center; cursor: pointer; opacity: .7; }
+.ex-caret:hover { opacity: 1; }
+.ex-caret .bi, .ex-gcaret { display: inline-block; font-size: 10px; transition: transform .15s; }
+.ex-entry:not(.ex-open) .ex-caret .bi, .ex-group:not([open]) > summary .ex-gcaret { transform: rotate(-90deg); }
+.ex-children { display: none; padding: 2px 0 6px; font-size: 12.5px; background: rgba(0, 0, 0, .12); }
+.ex-entry.ex-open + .ex-children { display: block; }
+.ex-leaf, .ex-group > summary { display: flex; align-items: center; gap: 8px; padding: 4px 16px 4px 32px; white-space: nowrap; color: var(--fw-sidebar-text); text-decoration: none; }
+.ex-group > summary { padding-left: 20px; list-style: none; cursor: pointer; font-weight: 600; }
+.ex-group > summary::-webkit-details-marker { display: none; }
+.ex-group .ex-leaf { padding-left: 48px; }
+.ex-leaf:hover, .ex-group > summary:hover { background: rgba(255, 255, 255, .06); color: var(--fw-sidebar-text-hover); }
+.ex-leaf.active { background: rgba(255, 255, 255, .16); color: var(--fw-sidebar-text-hover); font-weight: 600; box-shadow: inset 3px 0 0 var(--fw-sidebar-active); }
+.ex-leaf > span:not([class]), .ex-group > summary > span:not([class]) { overflow: hidden; text-overflow: ellipsis; }
+.ex-empty { padding: 4px 16px 4px 32px; color: var(--fw-sidebar-section); }
+
+/* Diagrams: the published ones, one step in from their head */
+.studio-published > .fw-so-parent-body { padding-left: 14px; }
+
+/* Diagram Studio: the folder tree, light in the page, takes the menu's colours */
+.studio-folders { padding: 0 8px 16px;
+  --fw-text-primary: var(--fw-sidebar-text); --fw-text-secondary: var(--fw-sidebar-section);
+  --fw-surface-alt: rgba(255, 255, 255, .08); --fw-accent-light: rgba(255, 255, 255, .16);
+  --fw-accent: var(--fw-sidebar-active); --fw-border: rgba(255, 255, 255, .25); --fw-border-light: rgba(255, 255, 255, .15); }
+.studio-folders .ds-tree { margin: 8px 0; }
+.studio-folders .ds-tree-row.active { color: var(--fw-sidebar-text-hover); }
+.studio-folders p { padding: 0 6px; white-space: normal; }
+
+/* the editor: the symbols fill the rest of the menu, on their light card */
+.studio-side:has(.ds-left) { display: flex; flex-direction: column; }
+.studio-side .ds-left { flex: 1 0 320px; padding: 0 8px 8px; }
+.studio-side .ds-panel { margin: 0; color: var(--fw-text-primary); }
+.fw-main:has(> .ds-editor) { padding: 12px; }
+body:has(.ds-editor) .fw-footer { display: none; }   /* the canvas ends where the window does */

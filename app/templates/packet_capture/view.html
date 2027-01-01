@@ -1,0 +1,156 @@
+{# ============================================================================
+   Monitoring › Packet capture › one capture, read inside SATOM.
+
+   static/js/packet_capture.js reads #pc-config and fetches the packet list,
+   one packet's detail and a stream's conversation from the view's JSON
+   routes; every read is tshark inside the sandbox. The private-key picker is
+   rendered for user_manage holders only, and the routes re-check it.
+   ========================================================================= #}
+{% extends "base.html" %}
+{% block title %}Packet capture — {{ cap.appliance }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/packet_capture.css') }}">{% endblock %}
+
+{% block content %}
+<div class="fw-page-header d-flex align-items-start justify-content-between gap-3 mb-3 flex-wrap">
+  <div>
+    <h1 class="fw-page-title mb-0"><i class="bi bi-activity me-2 text-accent"></i>{{ cap.appliance }} · {{ cap.created|replace('T', ' ') }} UTC</h1>
+    <p class="small text-muted mb-0">{% if cap.method == 'device' %}{{ _('Captured on the device (Packet Capture)') }}{% else %}{{ _('Captured with the CLI sniffer (SSH)') }}{% endif %} · <span class="pc-mono">{{ cap.command }}</span> · {{ _('%(n)d packets', n=cap.packets) }}{% if cap.stopped %} · {{ _('stopped at %(s)d s', s=cap.seconds) }}{% endif %}</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-sm btn-outline-secondary text-nowrap" href="{{ url_for('packet_capture.index') }}"><i class="bi bi-arrow-left me-1"></i>{{ _('Captures') }}</a>
+    <a class="btn btn-sm btn-outline-secondary text-nowrap" href="{{ url_for('packet_capture.download', cap_id=cap.id) }}"><i class="bi bi-download me-1"></i>.pcap</a>
+    {% if cap.probe and cap.probe.status %}
+    <a class="btn btn-sm btn-outline-secondary text-nowrap" href="{{ url_for('packet_capture.download', cap_id=cap.id, keys=1) }}" title="{{ _('With the probe session keys embedded: Wireshark opens it decrypted') }}"><i class="bi bi-download me-1"></i>.pcapng + {{ _('keys') }}</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if not tshark %}
+<div class="fw-alert fw-alert-warning mb-3"><i class="bi bi-exclamation-triangle me-1"></i>
+  {{ _('tshark is not installed on this node.') }} <a href="{{ url_for('settings.index') }}#syspkg-card">{{ _('Install it from Settings › General › System packages') }}</a>.</div>
+{% endif %}
+{% if cap.device_entry and not cap.device_entry.removed %}
+<div class="fw-alert fw-alert-warning mb-3"><i class="bi bi-exclamation-triangle me-1"></i>{{ _('The temporary capture entry %(id)s could not be removed from the device; delete it in FortiWeb under Network › Packet Capture.', id=cap.device_entry.id) }} <span class="pc-mono">{{ cap.device_entry.error }}</span></div>
+{% endif %}
+{% if cap.packets == 0 and cap.device_said %}
+<div class="fw-alert fw-alert-warning mb-3"><i class="bi bi-info-circle me-1"></i>{{ _('The device captured nothing. It said:') }} <span class="pc-mono">{{ cap.device_said }}</span></div>
+{% endif %}
+
+<div class="fw-card p-3 mb-3">
+  <div class="d-flex flex-wrap gap-3 align-items-center small">
+    <span class="fw-bold">{{ _('Decryption') }}</span>
+    {% if cap.probe and cap.probe.status %}
+      <span class="fw-badge fw-badge-success">{{ _('Probe session keys loaded') }}</span>
+      <span class="text-muted">{{ _('GET %(u)s answered %(s)s in %(ms)s ms', u=cap.probe.url, s=cap.probe.status, ms=cap.probe.ms) }}</span>
+    {% elif cap.probe and cap.probe.error %}
+      <span class="fw-badge fw-badge-danger">{{ _('Probe failed') }}</span><span class="text-muted pc-mono">{{ cap.probe.error }}</span>
+    {% else %}
+      <span class="fw-badge fw-badge-secondary">{{ _('No probe in this capture') }}</span>
+    {% endif %}
+    {% if certs %}
+      <label for="pc-key" class="ms-md-3">{{ _('Private key') }}</label>
+      <select class="form-select form-select-sm pc-key" id="pc-key">
+        <option value="">{{ _('— none —') }}</option>
+        {% for c in certs %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+      </select>
+    {% endif %}
+  </div>
+  <div class="small text-muted mt-2" id="pc-tls"></div>
+</div>
+
+<div class="fw-card p-3 mb-3">
+  <form class="d-flex gap-2 flex-wrap" id="pc-filter-form">
+    <label class="visually-hidden" for="pc-dfilter">{{ _('Display filter') }}</label>
+    <input class="form-control form-control-sm pc-mono pc-dfilter" id="pc-dfilter" maxlength="500"
+           placeholder="{{ _('Display filter, e.g. http.response.code >= 400') }}" autocomplete="off">
+    <button class="btn btn-sm btn-primary text-nowrap" type="submit"><i class="bi bi-funnel me-1"></i>{{ _('Apply') }}</button>
+    <button class="btn btn-sm btn-outline-secondary text-nowrap" type="button" id="pc-clear">{{ _('Clear') }}</button>
+    <a class="btn btn-sm btn-outline-secondary text-nowrap" href="{{ url_for('manual.page', path='docs-center/packet-capture.html') }}#filters" target="_blank" rel="noopener"><i class="bi bi-question-circle me-1"></i>{{ _('Filter guide') }}</a>
+  </form>
+  <div class="form-text">{{ _('A display filter chooses which captured packets the list shows; it does not change the capture. Wireshark syntax, not the capture filter syntax: ip.addr == 192.0.2.7, not host 192.0.2.7. A wrong filter turns the box red and says why.') }}</div>
+  <div class="pc-chips mt-2" aria-label="{{ _('Common filters') }}">
+    {% for label, f, tip in [
+        ('HTTP', 'http', _('Every HTTP request and response, the decrypted ones included')),
+        (_('HTTP errors'), 'http.response.code >= 400', _('Answers 400 and above: WAF blocks (403), missing pages (404), server errors (5xx)')),
+        ('TLS', 'tls', _('Every TLS record')),
+        (_('TLS handshakes'), 'tls.handshake', _('Who negotiated what: name (SNI), version, cipher')),
+        (_('TLS alerts'), 'tls.alert_message', _('Handshake failures, unknown CA, bad certificate')),
+        (_('Resets'), 'tcp.flags.reset == 1', _('Connections torn down by one side')),
+        (_('Retransmissions'), 'tcp.analysis.retransmission', _('Lost packets: a slow or unreachable back end')),
+        (_('SYN only'), 'tcp.flags.syn == 1 && tcp.flags.ack == 0', _('Connection attempts — an attempt with no answer means nobody listens')),
+        ('DNS', 'dns', _('Name resolution')),
+        ('ICMP', 'icmp', _('Ping and unreachable messages'))] %}
+    <button type="button" class="btn btn-sm btn-outline-secondary pc-chip" data-filter="{{ f }}" title="{{ f }} — {{ tip }}">{{ label }}</button>
+    {% endfor %}
+  </div>
+  <details class="pc-guide mt-2">
+    <summary class="small">{{ _('More examples and how to write a filter') }}</summary>
+    <table class="table table-sm pc-table mt-2 mb-1">
+      <thead><tr><th>{{ _('Filter') }}</th><th>{{ _('Shows') }}</th></tr></thead>
+      <tbody>
+      {% for f, what in [
+          ('ip.addr == 192.0.2.7', _('Both directions of one host')),
+          ('ip.src == 192.0.2.7', _('Only what one host sends')),
+          ('tcp.port == 8080', _('One TCP port, either side')),
+          ('http.request.method == "POST"', _('Form submissions and API writes')),
+          ('http.request.uri contains "login"', _('Requests whose path contains a word')),
+          ('http.host == "www.example.com"', _('Requests for one site')),
+          ('http.response.code == 403', _('The WAF blocks')),
+          ('tls.handshake.extensions_server_name == "www.example.com"', _('TLS sessions opened for one name (SNI)')),
+          ('tcp.stream eq 3', _('One conversation (the Follow button does this)')),
+          ('frame.time_relative > 5', _('Everything after the first 5 seconds')),
+          ('tcp.analysis.flags && !tcp.analysis.window_update', _('TCP problems: loss, duplicates, zero windows')),
+          ('ip.addr == 192.0.2.7 && (http || tls)', _('Combine with && (and), || (or), ! (not) and parentheses'))] %}
+        <tr><td><button type="button" class="pc-addr pc-mono pc-chip-ex" data-filter="{{ f }}">{{ f }}</button></td><td class="small">{{ what }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="small text-muted mb-0">{{ _('Text values go in double quotes. Comparisons: ==, !=, >, <, >=, <=, contains, matches (a regular expression). Click an example to apply it.') }}</p>
+  </details>
+  <div class="small mt-2" id="pc-status" role="status"></div>
+</div>
+
+<div class="pc-split">
+  <div class="fw-card p-0 pc-list">
+    <table class="table table-sm table-hover mb-0 pc-table pc-packets">
+      <thead><tr><th>{{ _('No.') }}</th><th>{{ _('Time') }}</th><th>{{ _('Source') }}</th><th>{{ _('Destination') }}</th><th>{{ _('Protocol') }}</th><th>{{ _('Length') }}</th><th>{{ _('Info') }}</th><th></th></tr></thead>
+      <tbody id="pc-rows"></tbody>
+    </table>
+  </div>
+  <div class="fw-card p-3 pc-side">
+    <div class="d-flex align-items-center gap-2 mb-2 flex-wrap" id="pc-follow-bar" hidden>
+      <span class="fw-bold small" id="pc-follow-title"></span>
+      <div class="btn-group btn-group-sm" role="group" aria-label="{{ _('Follow as') }}">
+        <button type="button" class="btn btn-outline-secondary" data-proto="tcp">TCP</button>
+        <button type="button" class="btn btn-outline-secondary" data-proto="tls">TLS</button>
+        <button type="button" class="btn btn-outline-secondary" data-proto="http">HTTP</button>
+      </div>
+      <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" id="pc-only-stream">{{ _('Filter on this stream') }}</button>
+    </div>
+    <div class="small text-muted" id="pc-side-hint">{{ _('Click a packet for its detail, or Follow to read the whole conversation of its stream. Click an address to filter on it.') }}</div>
+    <div id="pc-follow" class="pc-follow"></div>
+    <pre class="fw-code-block pc-detail" id="pc-detail" hidden></pre>
+  </div>
+</div>
+
+<script type="application/json" id="pc-config" nonce="{{ csp_nonce }}">{{ {
+  "base": url_for('packet_capture.view', cap_id=cap.id),
+  "t": {
+    "loading": _('Reading the capture…'),
+    "shown": _('{n} packets shown'),
+    "follow": _('Follow'),
+    "stream": _('Stream {n}'),
+    "client": _('client'),
+    "server": _('server'),
+    "empty": _('Nothing in this stream for that protocol — try TCP, or decrypt first (probe or private key).'),
+    "tlsNone": _('No TLS handshake in this capture.'),
+    "tlsHead": _('TLS sessions (by stream):'),
+    "rsa": _('RSA key exchange — a private key can decrypt it'),
+    "pfs": _('ECDHE / TLS 1.3 — only probe keys decrypt it')
+  }
+}|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset('js/packet_capture.js') }}"></script>
+{% endblock %}

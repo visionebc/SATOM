@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% set is_adc = appliance.kind == 'fortiadc' %}
+{% block title %}{{ 'VS Inspector' if is_adc else 'Policy Inspector' }} - {{ appliance.name }}{% endblock %}
+{% block content %}
+<div class="fw-page-header d-flex justify-content-between align-items-center">
+  <h4><i class="bi bi-diagram-2 me-2"></i>{{ 'VS Inspector' if is_adc else 'Policy Inspector' }} — {{ appliance.name }}</h4>
+  <a href="{{ url_for('appliances.detail', id=appliance.id) }}" class="btn btn-fw-secondary btn-sm">&larr; Back</a>
+</div>
+{% include 'appliances/_inspector_body.html' %}
+{% endblock %}

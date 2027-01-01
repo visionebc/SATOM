@@ -1,0 +1,61 @@
+{
+  "schema": "satom.upgrade-feed/1",
+  "product": "satom",
+  "version": "4.19.0",
+  "released": "2026-12-20",
+  "release_url": "https://github.com/visionebc/SATOM/releases/tag/v4.19.0",
+  "package": {
+    "name": "satom-update-4.19.0.tar.gz",
+    "url": "https://github.com/visionebc/SATOM/releases/download/v4.19.0/satom-update-4.19.0.tar.gz",
+    "sha256": "853f77b57faac5af350bc1f3ab959c799dc0f04c875183e1070d6e7bffaba45c",
+    "size": 47216403
+  },
+  "signing_key": {
+    "name": "satom-release-2026.pub",
+    "fingerprint": "SHA256:cYv9NxiJjMn/K6srKxXg2kdvROP2g6fzgfMXU6sxPyA",
+    "url": "https://github.com/visionebc/SATOM/releases/download/v4.19.0/satom-release-2026.pub"
+  },
+  "api_pack": {
+    "name": "satom-apipack-4.19.0.tar.gz",
+    "url": "https://github.com/visionebc/SATOM/releases/download/v4.19.0/satom-apipack-4.19.0.tar.gz",
+    "sha256": "18ffc1331f33faf90add5bcd2e61a49f73639da342e903949ce3b799d348d407"
+  },
+  "knowledge_feed": "https://github.com/visionebc/SATOM/releases/download/knowledge/latest.json",
+  "deltas": [
+    {
+      "from": "4.14.1",
+      "name": "satom-update-4.19.0-from-4.14.1.tar.gz",
+      "url": "https://github.com/visionebc/SATOM/releases/download/v4.19.0/satom-update-4.19.0-from-4.14.1.tar.gz",
+      "sha256": "db676309caa36cba24be6af6302a0978930a983e526dceb5b51a4979ba403e7d",
+      "size": 41516688
+    },
+    {
+      "from": "4.15.0",
+      "name": "satom-update-4.19.0-from-4.15.0.tar.gz",
+      "url": "https://github.com/visionebc/SATOM/releases/download/v4.19.0/satom-update-4.19.0-from-4.15.0.tar.gz",
+      "sha256": "ef657cccfd6ee95edb80b95e6ab2a575b100e45843521700f1695435a5b34e7b",
+      "size": 40983515
+    },
+    {
+      "from": "4.16.0",
+      "name": "satom-update-4.19.0-from-4.16.0.tar.gz",
+      "url": "https://github.com/visionebc/SATOM/releases/download/v4.19.0/satom-update-4.19.0-from-4.16.0.tar.gz",
+      "sha256": "43c61a59ea786d1526a75a9beaa16d67cc77a3fe1dc80296ca90453ae45439e3",
+      "size": 29944314
+    },
+    {
+      "from": "4.17.0",
+      "name": "satom-update-4.19.0-from-4.17.0.tar.gz",
+      "url": "https://github.com/visionebc/SATOM/releases/download/v4.19.0/satom-update-4.19.0-from-4.17.0.tar.gz",
+      "sha256": "fc5b2db21ebd01bf93e8013be83017147552d9dd7fbac4e6e48c451b836f29dd",
+      "size": 29252206
+    },
+    {
+      "from": "4.18.0",
+      "name": "satom-update-4.19.0-from-4.18.0.tar.gz",
+      "url": "https://github.com/visionebc/SATOM/releases/download/v4.19.0/satom-update-4.19.0-from-4.18.0.tar.gz",
+      "sha256": "2e97b88ca1760519ad57bf0f0f4da8c1d839eef52cf68361c633a899dac634f6",
+      "size": 21279887
+    }
+  ]
+}

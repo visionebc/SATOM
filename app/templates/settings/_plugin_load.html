@@ -1,0 +1,12 @@
+{# Shared by the two pages of the plugins of the API Gateway. #}
+{% macro secs(s) -%}
+  {%- if s is none or s is undefined %}—{% elif s < 1 %}{{ (s * 1000) | round | int }} ms{% elif s < 120 %}{{ "%.1f" | format(s) }} s{% else %}{{ (s / 60) | round | int }} min{% endif -%}
+{%- endmacro %}
+{% macro size(n) -%}
+  {%- if n < 1024 %}{{ n }} B{% elif n < 1048576 %}{{ (n / 1024) | round | int }} KB{% else %}{{ "%.1f" | format(n / 1048576) }} MB{% endif -%}
+{%- endmacro %}
+{% macro period(endpoint, args, days, choices) %}
+<div class="btn-group btn-group-sm" role="group" aria-label="{{ _("Period") }}">
+  {% for d in choices %}<a class="btn {{ "btn-fw-primary" if d == days else "btn-fw-outline" }}" {% if d == days %}aria-current="true"{% endif %} href="{{ url_for(endpoint, days=d, **args) }}">{{ _("24 h") if d == 1 else _("%(n)s days", n=d) }}</a>{% endfor %}
+</div>
+{% endmacro %}

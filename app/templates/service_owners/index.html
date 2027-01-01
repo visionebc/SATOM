@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Service owners') }} — SATOM{% endblock %}
+{% block content %}
+{# Administrator > Objects > Service owners (views.service_owners). #}
+<div class="fw-page-header"><div>
+  <h1 class="fw-page-title"><i class="bi bi-person-check me-2 text-accent"></i>{{ _('Service owners') }}</h1>
+  <p class="text-muted mb-0">{{ _('Say who runs the application behind each service (a FortiWeb server policy or a FortiADC virtual server). In the apps of the folder My services a person sees the services they own and no others. Somebody without a service here sees nothing.') }}</p>
+</div></div>
+
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Give a service an owner') }}</span></div>
+  <div class="fw-card-body">
+    <form method="post" action="{{ url_for('service_owners.assign') }}" class="row g-2 align-items-end" id="so-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-4"><label class="fw-form-label" for="so-service">{{ _('Service') }}</label>
+        <select id="so-service" name="service" class="form-select form-select-sm">
+          <option value="">{{ _('Choose a service') }}</option>
+          {% for a, names in services if names %}<optgroup label="{{ a.name }}">{% for n in names %}<option value="{{ a.id }}|{{ n }}">{{ n }}</option>{% endfor %}</optgroup>{% endfor %}
+        </select></div>
+      <div class="col-md-3"><label class="fw-form-label" for="so-appid">{{ _('or every service of an AppID') }}</label>
+        <select id="so-appid" name="app_id" class="form-select form-select-sm">
+          <option value="">—</option>
+          {% for a in app_ids %}<option value="{{ a.id }}">{{ a.app_id }}{% if a.customer %} ({{ a.customer }}){% endif %}</option>{% endfor %}
+        </select></div>
+      <div class="col-md-2"><label class="fw-form-label" for="so-kind">{{ _('Owner') }}</label>
+        <select id="so-kind" name="owner_kind" class="form-select form-select-sm">
+          <option value="user">{{ _('A person') }}</option><option value="group">{{ _('A SATOM group') }}</option>
+          <option value="directory">{{ _('A directory group') }}</option>
+        </select></div>
+      <div class="col-md-3" data-so="user"><label class="fw-form-label" for="so-user">{{ _('Person') }}</label>
+        <select id="so-user" name="user" class="form-select form-select-sm"><option value="">—</option>
+          {% for u in users %}<option value="{{ u.id }}">{{ u.username }}</option>{% endfor %}</select></div>
+      <div class="col-md-3" data-so="group"><label class="fw-form-label" for="so-group">{{ _('SATOM group') }}</label>
+        <select id="so-group" name="group" class="form-select form-select-sm"><option value="">—</option>
+          {% for g in groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-3" data-so="directory"><label class="fw-form-label" for="so-conn">{{ _('Sign-in directory') }}</label>
+        <select id="so-conn" name="connection" class="form-select form-select-sm"><option value="">—</option>
+          {% for c in connections %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-5" data-so="directory"><label class="fw-form-label" for="so-dg">{{ _('Group (AD and LDAP: its full DN; RADIUS: its name)') }}</label>
+        <input id="so-dg" name="directory_group" class="form-control form-control-sm" maxlength="512"></div>
+      <div class="col-md-4"><label class="fw-form-label" for="so-email">{{ _('E-mail for the monthly report (optional)') }}</label>
+        <input id="so-email" name="email" type="email" class="form-control form-control-sm" maxlength="255"></div>
+      <div class="col-auto"><button type="submit" class="btn btn-fw-primary btn-sm">{{ _('Assign') }}</button></div>
+    </form>
+    <p class="small text-muted mt-2 mb-0">{{ _('People who sign in to an app appear in the list after their first sign-in. A directory group is checked at each sign-in to an app: somebody who leaves the group loses the service at the next one. An AppID whose column owner, contact or group holds exactly a SATOM user or group name needs no line here.') }}</p>
+  </div>
+</div>
+
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Owners') }}</span></div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('Service') }}</th><th>{{ _('Device') }}</th><th>{{ _('Owner') }}</th><th>{{ _('E-mail') }}</th><th>{{ _('Since') }}</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><td><strong>{{ r.what }}</strong>{% if r.gone %} <span class="fw-badge fw-badge-warning">{{ _('not on the device now: renamed or removed') if r.row.appliance_id else _('AppID not active') }}</span>{% endif %}</td>
+        <td>{{ r.where }}</td><td>{{ r.who }}</td><td>{{ r.row.email or '—' }}</td>
+        <td>{{ r.row.created_at|localtime('%Y-%m-%d') }}<div class="small text-muted">{{ r.row.created_by }}</div></td>
+        <td class="text-end"><form method="post" action="{{ url_for('service_owners.end', rid=r.row.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-fw-outline btn-sm">{{ _('End') }}</button></form></td></tr>
+    {% else %}<tr><td colspan="6" class="text-muted">{{ _('No service has an owner yet.') }}</td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Import from a file') }}</span></div>
+  <div class="fw-card-body">
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('service_owners.import_csv') }}" class="d-flex gap-2 align-items-center">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="file" name="file" accept=".csv,.txt" class="form-control form-control-sm" aria-label="{{ _('CSV file') }}" required>
+      <button type="submit" class="btn btn-fw-outline btn-sm">{{ _('Import') }}</button>
+    </form>
+    <p class="small text-muted mt-2 mb-0">{{ _('A CSV file whose first line names the columns: %(columns)s. Each line needs device and service, or appid; and user, group, or directory with directory_group. Lines with a mistake are listed and the others are saved.', columns=csv_columns) }}</p>
+  </div>
+</div>
+
+<div class="fw-card">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Services without an owner') }} ({{ free_total }})</span>
+    <form method="get" class="d-flex gap-2"><input name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="{{ _('Search') }}" aria-label="{{ _('Search') }}"></form></div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('Service') }}</th><th>{{ _('Device') }}</th><th></th></tr></thead>
+    <tbody>
+    {% for a, n in free %}<tr><td>{{ n }}</td><td>{{ a.name }}</td><td class="text-end"><button type="button" class="btn btn-fw-outline btn-sm" data-so-pick="{{ a.id }}|{{ n }}">{{ _('Assign') }}</button></td></tr>
+    {% else %}<tr><td colspan="3" class="text-muted">{{ _('Every service has an owner.') if not q else _('Nothing matches.') }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  {% if free_total > free|length %}<div class="fw-card-body small text-muted">{{ _('The first %(n)s are shown. Search to find the others.', n=free|length) }}</div>{% endif %}
+</div>
+<script src="{{ asset('js/service_owners.js') }}" nonce="{{ csp_nonce }}"></script>
+{% endblock %}

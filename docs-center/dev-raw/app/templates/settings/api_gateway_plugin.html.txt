@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "partials/_hint.html" import hint %}
+{% from "settings/_plugin_load.html" import secs, size, period %}
+{% block title %}Settings — API Gateway, {{ a.name }}{% endblock %}
+
+{% block content %}
+<div class="fw-page-header d-flex justify-content-between align-items-start">
+  <div>
+    <h4 class="mb-1"><i class="bi {{ a.icon or "bi-puzzle" }} me-2"></i>{{ a.name }}</h4>
+    <p class="text-muted mb-0" style="font-size:13px;">{{ _("Its address, its rule and its load.") }}</p>
+  </div>
+  <a class="btn btn-fw-outline btn-sm" href="{{ url_for("settings.api_gateway_plugins", days=days) }}">
+    <i class="bi bi-arrow-left me-1"></i>{{ _("Plugins") }}</a>
+</div>
+
+<div class="fw-settings-layout">
+  {% include "settings/_nav.html" %}
+  <div class="fw-settings-main">
+
+    <div class="fw-card mb-3 p-3">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <h6 class="mb-0"><i class="bi bi-signpost-split me-1"></i>{{ _("Address and rule") }}</h6>
+        {% if open and cfg.enabled and cfg.own_rules %}<span class="fw-badge fw-badge-success">{{ _("Open") }}</span>
+        {% elif cfg.enabled and not cfg.own_rules %}<span class="fw-badge fw-badge-warning">{{ _("One rule for all") }}</span>
+        {% else %}<span class="fw-badge fw-badge-secondary">{{ _("Closed from outside") }}</span>{% endif %}
+        {% if writes %}<span class="fw-badge {{ "fw-badge-warning" if a.access.api_write else "fw-badge-secondary" }}">{{ _("changes things") if a.access.api_write else _("rehearses") }}</span>{% endif %}
+        <a class="ms-auto" href="/manual/docs-center/local-plugin-{{ a.slug }}--api.html" target="_blank" rel="noopener">{{ _("Fields and examples") }}</a>
+      </div>
+      <table class="table table-sm mb-0" style="font-size:13px;">
+        {% for what, method, url in ((_("Run it"), "POST", spec.run), (_("Read the result"), "GET", spec.result), (_("Its fields"), "GET", spec.about)) %}
+        <tr><th scope="row" class="text-nowrap">{{ what }}</th><td class="text-break"><code>{{ method }} {{ base }}{{ url }}</code>
+          <button type="button" class="btn btn-link btn-sm p-0" data-fw-copy="{{ base }}{{ url }}" title="{{ _("Copy") }}" aria-label="{{ _("Copy") }}"><i class="bi bi-clipboard"></i></button></td></tr>
+        {% endfor %}
+        <tr><th scope="row">{{ _("Networks") }}</th><td>{{ ranges | join(", ") or _("any the FortiWeb lets through") }}</td></tr>
+        <tr><th scope="row">{{ _("Limits") }}</th><td>{{ _("%(a)s calls a second of one address, %(b)s runs a minute of one token", a=rps, b=runs) }}</td></tr>
+      </table>
+    </div>
+
+    <div class="fw-card mb-3 p-3">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <h6 class="mb-0"><i class="bi bi-bar-chart me-1"></i>{{ _("Load") }}</h6>
+        <span class="ms-auto">{{ period("settings.api_gateway_plugin", {"slug": a.slug}, days, choices) }}</span>
+      </div>
+      <div class="row g-3 mb-3">
+        {% for label, value, note in (
+          (_("Calls"), d.requests, _("%(n)s through the gateway", n=d.outside)),
+          (_("Refused"), d.refused + d.limited, _("%(n)s over the limit", n=d.limited)),
+          (_("Busiest minute"), d.peak, d.peak_at.strftime("%Y-%m-%d %H:%M UTC") if d.peak_at else ""),
+          (_("Runs"), d.runs, _("%(a)s failed, %(b)s running", a=d.bad, b=d.running)),
+          (_("Typical run"), secs(d.p50), _("95 of 100 under %(t)s", t=secs(d.p95)) if d.p95 is not none else ""),
+          (_("Data out"), size(d.bytes_out), _("%(n)s in", n=size(d.bytes_in)))) %}
+        <div class="col-6 col-md-4 col-xl-2">
+          <div class="text-muted" style="font-size:12px;">{{ label }}</div>
+          <div class="fw-semibold" style="font-size:20px;">{{ value }}</div>
+          <div class="text-muted" style="font-size:12px;">{{ note }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% if d.requests or d.runs %}
+      <div style="height:220px;"><canvas id="pg-chart" role="img" aria-label="{{ _("Calls and runs over time") }}" data-points="{{ d.points | tojson | forceescape }}" data-daily="{{ 0 if days == 1 else 1 }}"
+        data-ok="{{ _("Calls answered") }}" data-bad="{{ _("Calls refused or failed") }}" data-runs="{{ _("Runs") }}"></canvas></div>
+      {% else %}<p class="text-muted mb-0">{{ _("Nobody called it in this period.") }}</p>{% endif %}
+      {% if d.cut %}<p class="text-muted mb-0 mt-2" style="font-size:12px;">{{ _("The times are of the last 5000 runs.") }}</p>{% endif %}
+    </div>
+
+    {% if d.callers %}
+    <div class="fw-card mb-3 p-3">
+      <h6 class="mb-2"><i class="bi bi-people me-1"></i>{{ _("Who runs it") }}</h6>
+      <div class="table-responsive"><table class="table table-sm mb-0" style="font-size:13px;">
+        <thead><tr><th>{{ _("User") }}</th><th>{{ _("Address") }}</th><th class="text-end">{{ _("Runs") }}</th><th class="text-end">{{ _("Failed") }}</th><th class="text-end">{{ _("Typical") }}</th><th class="text-end">{{ _("Longest") }}</th><th>{{ _("Last (UTC)") }}</th></tr></thead>
+        <tbody>{% for c in d.callers %}<tr><td>{{ c.user }}</td><td class="font-monospace">{{ c.address }}</td><td class="text-end">{{ c.runs }}</td><td class="text-end">{{ c.bad }}</td><td class="text-end">{{ secs(c.p50) }}</td><td class="text-end">{{ secs(c.max) }}</td><td>{{ c.last.strftime("%Y-%m-%d %H:%M") }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </div>
+    <div class="fw-card mb-3 p-3">
+      <h6 class="mb-2"><i class="bi bi-hourglass-split me-1"></i>{{ _("The longest runs") }}</h6>
+      <ul class="mb-0" style="font-size:13px;">{% for r in d.longest %}<li><a href="/apps/runs/{{ r.id }}">#{{ r.id }}</a> · {{ secs((r.finished_at - r.started_at).total_seconds()) }} · {{ r.user }} · {{ r.started_at.strftime("%Y-%m-%d %H:%M UTC") }}{% if r.status == "failed" %} · {{ _("failed") }}{% endif %}</li>{% else %}<li class="text-muted">{{ _("None has finished yet.") }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+
+    <div class="fw-card mb-3 p-3">
+      <h6 class="mb-2"><i class="bi bi-shield-x me-1"></i>{{ _("Stopped by the FortiWeb") }}</h6>
+      <p class="text-muted" style="font-size:13px;">{{ _("These calls never reached SATOM, so they are not in the numbers above. One line can stand for several calls in a row, and a call to a closed plugin has no line. SATOM asks the FortiWeb only when you press the button.") }}</p>
+      {% if fortiwebs %}
+      <div class="d-flex flex-wrap gap-2" id="pg-blocked" data-base="{{ url_for("settings.api_gateway_plugin_blocked", slug=a.slug, aid=0, days=days) }}"
+           data-none="{{ _("The FortiWeb stopped nothing for this plugin in this period.") }}" data-cut="{{ _("Only the newest 1000 lines of its log were read.") }}" data-wait="{{ _("Reading the FortiWeb…") }}" data-lost="{{ _("No answer from SATOM.") }}"
+           data-heads="{{ [_("Time"), _("Address"), _("Reason"), _("Action"), _("Message")] | tojson | forceescape }}">
+        <select class="form-select form-select-sm" style="max-width:280px" aria-label="{{ _("FortiWeb") }}">{% for f in fortiwebs %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}</select>
+        <button type="button" class="btn btn-fw-outline btn-sm"><i class="bi bi-search me-1"></i>{{ _("Read its log") }}</button>
+      </div>
+      <div class="mt-3" id="pg-blocked-out" role="status" style="font-size:13px;"></div>
+      {% else %}<p class="mb-0" style="font-size:13px;">{{ _("There is no FortiWeb you may change.") }}</p>{% endif %}
+    </div>
+  </div>
+</div>
+<script src="{{ asset("js/plugin_load.js") }}" nonce="{{ csp_nonce }}"></script>
+{% endblock %}

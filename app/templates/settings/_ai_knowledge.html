@@ -1,0 +1,92 @@
+{# Scout's agents, skills and knowledge, read-only, with one export button. Loaded when
+   the pane opens (app/services/scout_export.py). Gated by the caller on
+   advisor.configure. #}
+<div id="sk-root">
+  <div class="fw-card mb-3" id="card-scout-team">
+    <div class="fw-card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+      <h2 class="fw-card-title">{{ _('Agents and their work') }}</h2>
+      <a class="btn btn-fw-primary btn-sm" href="{{ url_for('advisor.knowledge_export') }}" data-turbo="false" download><i class="bi bi-download me-1" aria-hidden="true"></i>{{ _('Export skills and knowledge') }}</a>
+    </div>
+    <div class="fw-card-body">
+      <p class="text-secondary" style="font-size:13px">{{ _('Scout leads. The specialists come with SATOM, use the same model as Scout, read SATOM with your permissions and report to Scout. None of them can change anything. Agents you register yourself are in the Agents panel.') }}</p>
+      <div class="fw-table-wrapper"><table class="fw-table">
+        <thead><tr><th>{{ _('Agent') }}</th><th>{{ _('State') }}</th><th>{{ _('What it does') }}</th><th style="width:42%">{{ _('Skills') }}</th></tr></thead>
+        <tbody id="sk-agents"><tr><td colspan="4" class="text-secondary">{{ _('Loading…') }}</td></tr></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <div class="fw-card mb-3" id="card-scout-skills">
+    <div class="fw-card-header"><h2 class="fw-card-title">{{ _('Skills') }}</h2></div>
+    <div class="fw-card-body">
+      <p class="text-secondary" style="font-size:13px">{{ _('A skill is a written procedure for one kind of question. The agents named follow it with the tools listed. Skills come with SATOM and are read-only here.') }}</p>
+      <div class="fw-table-wrapper"><table class="fw-table">
+        <thead><tr><th>{{ _('Skill') }}</th><th>{{ _('Used by') }}</th><th>{{ _('When') }}</th><th style="width:36%">{{ _('Procedure and tools') }}</th></tr></thead>
+        <tbody id="sk-skills"><tr><td colspan="4" class="text-secondary">{{ _('Loading…') }}</td></tr></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <div class="fw-card" id="card-scout-knowledge">
+    <div class="fw-card-header"><h2 class="fw-card-title">{{ _('Knowledge (RAG)') }}</h2></div>
+    <div class="fw-card-body">
+      <p class="text-secondary" style="font-size:13px">{{ _('What Scout looks up on this node to answer. It is a word search, not a vector database, so it needs no embedding model and works offline.') }}</p>
+      <div class="fw-table-wrapper"><table class="fw-table">
+        <thead><tr><th>{{ _('Source') }}</th><th>{{ _('Content') }}</th><th>{{ _('Size') }}</th><th>{{ _('Tools') }}</th></tr></thead>
+        <tbody id="sk-sources"><tr><td colspan="4" class="text-secondary">{{ _('Loading…') }}</td></tr></tbody>
+      </table></div>
+      <p class="text-secondary mb-0 mt-3" style="font-size:12.5px">{{ _('The export is a ZIP with the agents, every skill (SKILL.md), the tool list and each source as JSON Lines. Your appliances, logs, conversations and API keys are not in it.') }}</p>
+    </div>
+  </div>
+</div>
+
+<script nonce="{{ csp_nonce }}">
+(function(){
+  var btn = document.querySelector('[data-bs-target="#tab-ai-knowledge"]');
+  if (!btn) return;
+  var loaded = false;
+  function el(id){ return document.getElementById(id); }
+  function esc(s){ var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+  function codes(list){ return list.map(function(t){ return '<code>' + esc(t) + '</code>'; }).join(' '); }
+
+  function render(d){
+    var titles = {};
+    d.skills.forEach(function(s){ titles[s.key] = s.title; });
+    el('sk-agents').innerHTML = d.agents.map(function(a){
+      return '<tr><td class="align-top"><strong>' + esc(a.label) + '</strong>' +
+        (a.lead ? ' <span class="fw-badge fw-badge-info">Lead</span>' : '') + '<div class="text-muted small">' + esc(a.key) + '</div></td>' +
+        '<td class="small align-top"><span class="fw-badge fw-badge-' + (a.active ? 'success">Active' : 'secondary">Off') + '</span>' +
+        (a.off ? '<div class="mt-1">' + esc(a.off) + '</div>' : '') + '</td>' +
+        '<td class="small align-top">' + esc(a.does) + '</td>' +
+        '<td class="small align-top">' + a.skills.map(function(k){ return '<span class="fw-badge fw-badge-secondary mb-1">' + esc(titles[k] || k) + '</span>'; }).join(' ') + '</td></tr>';
+    }).join('');
+    el('sk-skills').innerHTML = d.skills.map(function(s){
+      return '<tr><td class="align-top"><strong>' + esc(s.title) + '</strong><div class="text-muted small">' + esc(s.key) + '</div></td>' +
+        '<td class="align-top">' + s.used_by.map(function(n){ return '<span class="fw-badge fw-badge-' + (n === 'Scout' ? 'info' : 'secondary') + '">' + esc(n) + '</span>'; }).join(' ') + '</td>' +
+        '<td class="small align-top">' + esc(s.when) + '</td>' +
+        '<td class="small align-top"><details><summary>' + 'Procedure · ' + (s.tools.length || 'no') + ' tools' + '</summary>' +
+        '<div class="my-2" style="white-space:pre-wrap">' + esc(s.guide) + '</div>' + codes(s.tools) + '</details></td></tr>';
+    }).join('');
+    el('sk-sources').innerHTML = d.sources.map(function(s){
+      return '<tr><td><strong>' + esc(s.title) + '</strong></td><td class="small">' + esc(s.what) + '</td>' +
+        '<td class="text-nowrap">' + (s.count ? esc(s.count.toLocaleString('en-US') + ' ' + s.unit)
+          : '<span class="fw-badge fw-badge-warning">Not on this node</span>') + '</td>' +
+        '<td class="small">' + codes(s.tools) + '</td></tr>';
+    }).join('');
+  }
+
+  btn.addEventListener('shown.bs.tab', function(){
+    if (loaded) return;
+    loaded = true;
+    fetch({{ url_for('advisor.knowledge')|tojson }}).then(function(r){
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(render).catch(function(e){
+      loaded = false;   // opening the pane again retries
+      ['sk-agents', 'sk-skills', 'sk-sources'].forEach(function(id){
+        el(id).innerHTML = '<tr><td colspan="4">Could not read this list (' + esc(e.message) + ').</td></tr>';
+      });
+    });
+  });
+})();
+</script>

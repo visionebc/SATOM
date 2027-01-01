@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 470" width="1120" height="470" font-family="Helvetica, Arial, sans-serif" role="img">
+<title>How FortiWeb machine learning, SATOM and VEYRS work together</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs>
+<rect width="1120" height="470" fill="#ffffff"/>
+<g fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2">
+<rect x="150" y="40" width="470" height="400" rx="10"/><rect x="660" y="40" width="220" height="400" rx="10"/><rect x="920" y="40" width="180" height="400" rx="10"/></g>
+<g font-size="15" font-weight="bold" fill="#0f172a"><text x="170" y="68">FortiWeb</text><text x="680" y="68">SATOM</text><text x="940" y="68">VEYRS</text></g>
+<g fill="#ffffff" stroke="#0a3f9f" stroke-width="1.5">
+<rect x="16" y="130" width="104" height="70" rx="8"/><rect x="180" y="120" width="180" height="90" rx="8"/><rect x="410" y="120" width="180" height="90" rx="8"/>
+<rect x="410" y="320" width="180" height="80" rx="8"/><rect x="680" y="120" width="180" height="90" rx="8"/><rect x="680" y="320" width="180" height="80" rx="8"/>
+<rect x="938" y="120" width="146" height="90" rx="8"/><rect x="938" y="320" width="146" height="80" rx="8"/></g>
+<rect x="180" y="320" width="180" height="80" rx="8" fill="#ecfdf5" stroke="#15803d" stroke-width="1.5"/>
+<g font-size="14" font-weight="bold" fill="#0f172a" text-anchor="middle">
+<text x="68" y="161">Request</text><text x="270" y="152">1. Is it usual?</text><text x="500" y="152">2. Is it an attack?</text>
+<text x="270" y="355">Not reported</text><text x="500" y="355">Attack log</text><text x="770" y="152">Sentinel</text><text x="770" y="352">Your decision</text>
+<text x="1011" y="152">Incident</text><text x="1011" y="352">Timeline</text></g>
+<g font-size="12.5" fill="#475569" text-anchor="middle">
+<text x="68" y="181">user=…</text><text x="270" y="174">Model of this parameter</text><text x="270" y="192">(HMM)</text><text x="500" y="174">Threat models</text><text x="500" y="192">(SVM)</text>
+<text x="270" y="377">by machine learning</text><text x="500" y="377">Alert or block</text><text x="770" y="174">Reads the log, opens</text><text x="770" y="192">an incident</text>
+<text x="770" y="374">Attack or false positive</text><text x="1011" y="174">Reported by</text><text x="1011" y="192">SATOM INC-…</text><text x="1011" y="374">The decision</text></g>
+<g stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)">
+<path d="M120,165 H178"/><path d="M360,165 H408"/><path d="M270,210 V318"/><path d="M410,210 L340,318"/><path d="M500,210 V318"/>
+<path d="M590,350 H630 V165 H678"/><path d="M770,210 V318"/><path d="M860,165 H936"/><path d="M860,360 H936"/></g>
+<path d="M680,385 H640 V425 H380 V230 H330 V212" stroke="#b45309" stroke-width="1.6" stroke-dasharray="6 4" fill="none" marker-end="url(#a)"/>
+<g font-size="12.5" fill="#0f172a"><text x="366" y="156">no</text><text x="250" y="270" text-anchor="end">yes</text><text x="352" y="258" text-anchor="end">no</text><text x="510" y="270">yes</text></g>
+<g font-size="12.5" fill="#b45309"><text x="392" y="419">Teach a false positive (exception)</text></g>
+</svg>

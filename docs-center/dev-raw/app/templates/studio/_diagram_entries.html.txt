@@ -1,0 +1,47 @@
+{# The entries of the Diagrams tab (studio/_shell_sidebar.html), each behind
+   its own page's key: the studio, the two LIVE diagrams, and the PUBLISHED
+   ones of the scope as their folder tree (diagrams_menu: folders by position
+   then name, none without a published diagram below it). Settings > Appearance
+   > Sidebar menu lists and hides them (app/nav_hide.py).
+
+   A folder is a <details>, open when it holds the diagram on screen; depth is
+   a class (fw-nav-dgd0..8), never an inline style: the console's CSP. Live is
+   an icon with a title and screen-reader text, never colour alone. #}
+{% for _ep, _icon, _label in [('diagram_studio.index', 'bi-collection', _('Library')),
+                              ('diagram_studio.import_page', 'bi-upload', _('Import')),
+                              ('diagram_studio.libraries', 'bi-boxes', _('Symbol libraries'))] if may_open(_ep) %}
+<a class="fw-nav-item {{ 'active' if request.endpoint == _ep or (_ep == 'diagram_studio.import_page' and request.endpoint == 'diagram_studio.review') }}" href="{{ url_for(_ep) }}"><i class="bi {{ _icon }} fw-nav-icon"></i><span>{{ _label }}</span></a>
+{% endfor %}
+{% if may_open('netarch.index') %}
+<a class="fw-nav-item fw-nav-livediag {{ 'active' if request.blueprint == 'netarch' }}" href="{{ url_for('netarch.index') }}" title="{{ _('Architecture — live: read from the devices') }}">
+  <i class="bi bi-bounding-box-circles fw-nav-icon"></i><span>{{ _('Architecture') }}</span><small class="fw-nav-live" title="{{ _('Live data') }}"><i class="bi bi-broadcast" aria-hidden="true"></i><span class="visually-hidden">{{ _('Live') }}</span></small></a>
+{% endif %}
+{% if may_open('architecture.index') %}
+{# studio=1: this page is also the home of the FortiWeb ADOM, where it keeps the console's menu. #}
+<a class="fw-nav-item fw-nav-livediag {{ 'active' if request.blueprint == 'architecture' }}" href="{{ url_for('architecture.index', studio=1) }}" title="{{ _('Service Diagram — live: drawn from the device cache') }}">
+  <i class="bi bi-hdd-network fw-nav-icon"></i><span>{{ _('Service Diagram') }}</span><small class="fw-nav-live" title="{{ _('Live data') }}"><i class="bi bi-broadcast" aria-hidden="true"></i><span class="visually-hidden">{{ _('Live') }}</span></small></a>
+{% endif %}
+{% macro _dg_node(n) -%}
+{%- if n.kind == 'folder' -%}
+<details class="fw-so-parent fw-nav-appgroup fw-nav-dgfolder fw-nav-dgd{{ n.depth if n.depth < 8 else 8 }}" data-diagram-folder="{{ n.id }}" {{ 'open' if n.open }}>
+  <summary class="fw-nav-item fw-so-parent-head" title="{{ n.name }}" data-fw-fulltext="{{ n.name }}">
+    <i class="bi bi-folder2 fw-nav-icon"></i><span>{{ n.name }}</span>
+    <i class="bi bi-chevron-down fw-so-nav-caret"></i>
+  </summary>
+  <div class="fw-so-parent-body"><div class="fw-so-nav">
+    {% for _c in n.children %}{{ _dg_node(_c) }}{% endfor %}
+  </div></div>
+</details>
+{%- else -%}
+<a class="fw-nav-item fw-nav-app fw-so-nav-flat fw-nav-dgitem fw-nav-dgi{{ n.depth if n.depth < 9 else 9 }} {{ 'active' if n.active else '' }}" href="{{ url_for('diagrams.view', diagram_id=n.id) }}" title="{{ n.name }}" data-fw-fulltext="{{ n.name }}" data-diagram-id="{{ n.id }}">
+  <i class="bi bi-diagram-3 fw-nav-icon"></i><span>{{ n.name }}</span></a>
+{%- endif -%}
+{%- endmacro %}
+{% set _dg_tree = diagrams_menu(product.key if product else 'global') %}
+{% if _dg_tree %}
+{# folded on the studio's own pages: their folders and symbols need the room #}
+<details class="fw-so-parent fw-nav-appgroup studio-published" {{ 'open' if request.blueprint != 'diagram_studio' }}>
+  <summary class="fw-nav-item fw-so-parent-head"><i class="bi bi-eye fw-nav-icon"></i><span>{{ _('Published') }}</span><i class="bi bi-chevron-down fw-so-nav-caret"></i></summary>
+  <div class="fw-so-parent-body">{% for _n in _dg_tree %}{{ _dg_node(_n) }}{% endfor %}</div>
+</details>
+{% endif %}

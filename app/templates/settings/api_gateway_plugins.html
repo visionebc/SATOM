@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "partials/_hint.html" import hint %}
+{% from "settings/_plugin_load.html" import secs, size, period %}
+{% block title %}Settings — API Gateway, plugins{% endblock %}
+
+{# Settings > System > API Gateway > Plugins (2027-01-01): which plugins other
+   networks reach, each with its own rule (services/api_gateway.py), and what
+   each one gets (services/plugin_api.py). #}
+
+{% block content %}
+<div class="fw-page-header d-flex justify-content-between align-items-start">
+  <div>
+    <h4 class="mb-1"><i class="bi bi-puzzle me-2"></i>{{ _("API Gateway — plugins") }}</h4>
+    <p class="text-muted mb-0" style="font-size:13px;">
+      {{ _("Every plugin has its own address. Choose which ones other networks reach, and see what each one gets.") }}
+    </p>
+  </div>
+  <a class="btn btn-fw-outline btn-sm" href="{{ url_for("settings.api_gateway") }}">
+    <i class="bi bi-arrow-left me-1"></i>{{ _("API Gateway") }}</a>
+</div>
+
+<div class="fw-settings-layout">
+  {% include "settings/_nav.html" %}
+  <div class="fw-settings-main">
+
+    {% if problems %}
+    <div class="alert alert-danger" role="alert">
+      <div class="fw-semibold mb-1">{{ _("Not saved:") }}</div>
+      <ul class="mb-0">{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    {% if not cfg.enabled %}
+    <div class="alert alert-info">{{ _("The gateway is off: nobody comes in through a FortiWeb yet. The numbers below count the calls from your own network too.") }}</div>
+    {% elif not cfg.own_rules %}
+    <div class="alert alert-warning">{{ _("All the plugins share one rule now, and what you choose here has no effect. Switch on “Each plugin has its own rule” in API Gateway.") }}</div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for("settings.api_gateway_plugins", days=days) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="fw-card mb-3 p-3">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <code>{{ base }}{{ prefix }}/&lt;{{ _("plugin") }}&gt;/</code>
+          {{ hint(_("The name comes from “Name outside” in API Gateway. Without it, it is the name you opened this page with.")) }}
+          <input type="search" class="form-control form-control-sm ms-auto" id="pg-find" style="max-width:220px" placeholder="{{ _("Find a plugin") }}" aria-label="{{ _("Find a plugin") }}">
+          {{ period("settings.api_gateway_plugins", {}, days, choices) }}
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-2" id="pg-table" style="font-size:13px;">
+            <thead>
+              <tr>
+                <th>{{ _("Open") }}</th><th>{{ _("Plugin") }}</th>
+                <th>{{ _("Networks") }} {{ hint(_("Empty: the client networks of the gateway. Each network is one more rule on the FortiWeb, which holds 256 in one server policy.")) }}</th>
+                <th>{{ _("Calls/s") }} {{ hint(_("Calls a second of one address. The FortiWeb stops the rest.")) }}</th>
+                <th>{{ _("Runs/min") }} {{ hint(_("Runs a minute of one token. SATOM answers 429 to the rest, also inside your network.")) }}</th>
+                <th class="text-end">{{ _("Calls") }}</th><th class="text-end">{{ _("Refused") }}</th>
+                <th class="text-end">{{ _("Runs") }}</th><th class="text-end">{{ _("Typical") }}</th><th class="text-end text-nowrap">{{ _("Slow") }} {{ hint(_("95 of 100 runs were faster than this.")) }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for a, writes in rows %}
+              {% set p = cfg.plugins.get(a.slug) %}{% set u = use.get(a.slug) %}
+              <tr>
+                <td><input class="form-check-input" type="checkbox" name="open" value="{{ a.slug }}" {% if p %}checked{% endif %} aria-label="{{ _("Open %(name)s", name=a.name) }}"></td>
+                <td>
+                  <a href="{{ url_for("settings.api_gateway_plugin", slug=a.slug, days=days) }}">{{ a.name }}</a>
+                  {% if writes and a.access.api_write %}<span class="fw-badge fw-badge-warning fw-badge-nowrap">{{ _("changes things") }}</span>
+                  {% elif writes %}<span class="fw-badge fw-badge-secondary fw-badge-nowrap">{{ _("rehearses") }}</span>{% endif %}
+                  {% if not a.enabled %}<span class="fw-badge fw-badge-danger">{{ _("disabled") }}</span>{% endif %}
+                  <div class="text-muted font-monospace" style="font-size:12px;">{{ a.slug }}</div>
+                </td>
+                <td><input class="form-control form-control-sm font-monospace" style="min-width:270px" name="ranges-{{ a.slug }}" value="{{ (p.ranges if p else []) | join(", ") }}" aria-label="{{ _("Networks of %(name)s", name=a.name) }}"></td>
+                <td><input class="form-control form-control-sm" style="width:74px" type="number" min="1" max="{{ limits.rps[1] }}" name="rps-{{ a.slug }}" value="{{ p.rps if p else limits.rps[0] }}" aria-label="{{ _("Calls a second of %(name)s", name=a.name) }}"></td>
+                <td><input class="form-control form-control-sm" style="width:74px" type="number" min="1" max="{{ limits.runs[1] }}" name="runs-{{ a.slug }}" value="{{ p.runs if p else limits.runs[0] }}" aria-label="{{ _("Runs a minute of %(name)s", name=a.name) }}"></td>
+                {% if u %}
+                <td class="text-end">{{ u.requests }}</td><td class="text-end">{{ u.refused + u.limited }}</td>
+                <td class="text-end">{{ u.runs }}</td><td class="text-end">{{ secs(u.p50) }}</td><td class="text-end">{{ secs(u.p95) }}</td>
+                {% else %}<td class="text-end text-muted">0</td><td class="text-end text-muted">0</td><td class="text-end text-muted">0</td><td class="text-end text-muted">—</td><td class="text-end text-muted">—</td>{% endif %}
+              </tr>
+              {% else %}<tr><td colspan="10" class="text-muted">{{ _("There is no published plugin.") }}</td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="text-muted mb-2" style="font-size:12px;">{{ _("“rehearses”: from the API the plugin records what it would change and changes nothing. To let it change things: Plugin Studio, the app, Settings.") }}</p>
+        <button type="submit" class="btn btn-fw-primary btn-sm"><i class="bi bi-check2 me-1"></i>{{ _("Save") }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script src="{{ asset("js/plugin_load.js") }}" nonce="{{ csp_nonce }}"></script>
+{% endblock %}

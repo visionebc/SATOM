@@ -1,0 +1,728 @@
+{% extends "base.html" %}
+{% block title %}High Availability{% endblock %}
+{% block breadcrumb %}
+<div class="fw-breadcrumb mb-1">
+  <a href="/">{{ _('Home') }}</a>
+  <span class="separator">/</span>
+  <a href="{{ url_for('settings.index') }}">{{ _('Settings') }}</a>
+  <span class="separator">/</span>
+  <span>{{ _('High Availability') }}</span>
+</div>
+{% endblock %}
+{% block content %}
+<div class="fw-page-header">
+  <div>
+    <h1 class="fw-page-title"><i class="bi bi-diagram-3 me-2 text-accent"></i>{{ _('High Availability') }}</h1>
+    <p class="text-muted mb-0" style="font-size:13px;">
+      {{ _('The manager\'s cluster — node architecture, deployment mode, the HA node registry, live Postgres streaming replication and the guarded manual failover. Update the code itself from') }} <strong>{{ _('Software Update') }}</strong>.</p>
+  </div>
+</div>
+
+{# A Settings page since 2026-10-21 (FA-0005): it draws the Admin Console
+   menu in links mode, like Integrations (settings/_nav.html). #}
+<div class="fw-settings-layout">
+  {% with nav_mode='links', nav_active='ha.index', is_admin=True %}{% include "settings/_nav.html" %}{% endwith %}
+  <div class="fw-settings-main">
+
+
+<style nonce="{{ csp_nonce }}">
+  .ha-arch-wrap { position: relative; }
+  .ha-arch { position: relative; display: flex; flex-wrap: wrap; gap: 46px 90px;
+             align-items: center; justify-content: center; padding: 26px 16px; min-height: 190px; }
+  .ha-arch svg.ha-links { position: absolute; inset: 0; width: 100%; height: 100%;
+             pointer-events: none; z-index: 0; overflow: visible; }
+  .ha-node { position: relative; z-index: 1; width: 236px; cursor: pointer;
+             background: var(--fw-surface);
+             border: 1px solid var(--fw-border); border-radius: 14px; padding: 14px 15px;
+             box-shadow: var(--fw-card-shadow); transition: transform .15s, border-color .15s, box-shadow .15s; }
+  .ha-node:hover { transform: translateY(-3px); border-color: var(--fw-accent);
+             box-shadow: var(--fw-card-shadow-hover); }
+  .ha-node.role-primary { border-color: rgba(16,185,129,.55); }
+  .ha-node.role-standby { border-color: rgba(56,189,248,.5); }
+  .ha-node.is-self::after { content: "this node"; position: absolute; top: -9px; right: 10px;
+             font-size: 9px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+             background: var(--fw-surface); color: var(--fw-text-secondary); border: 1px solid var(--fw-border);
+             padding: 1px 7px; border-radius: 999px; }
+  .ha-node-top { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; }
+  .ha-node-ico { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center;
+             justify-content: center; font-size: 17px; background: var(--fw-accent-light); color: var(--fw-accent); flex-shrink: 0; }
+  .ha-node.role-primary .ha-node-ico { background: rgba(40,167,69,.16); color: #15692A; }
+  .ha-node-name { font-family: ui-monospace, monospace; font-size: 13px; font-weight: 600;
+             color: var(--fw-text-primary); line-height: 1.15; word-break: break-all; }
+  .ha-node-host { font-size: 11px; color: var(--fw-text-secondary); }
+  .ha-role-pill { font-size: 10px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase;
+             padding: 2px 9px; border-radius: 999px; }
+  .ha-role-pill.primary { background: rgba(40,167,69,.16); color: #15692A; border: 1px solid rgba(40,167,69,.45); }
+  .ha-role-pill.standby { background: rgba(23,162,184,.16); color: #0A5F6C; border: 1px solid rgba(23,162,184,.45); }
+  .ha-role-pill.unknown { background: rgba(108,117,125,.16); color: #3D4550; border: 1px solid rgba(108,117,125,.4); }
+  .ha-node-meta { display: flex; flex-direction: column; gap: 3px; margin-top: 9px;
+             font-size: 11px; color: var(--fw-text-secondary); }
+  .ha-node-meta .k { color: var(--fw-text-secondary); }
+  .ha-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; vertical-align: middle; }
+  .ha-dot.up { background: #10b981; box-shadow: 0 0 7px #10b981; }
+  .ha-dot.down { background: #ef4444; box-shadow: 0 0 7px #ef4444; }
+  .ha-dot.unk { background: #64748b; }
+  .ha-edge-label { font-size: 10.5px; font-weight: 600; fill: var(--fw-text-primary); }
+  .ha-edge-sub { font-size: 9.5px; fill: var(--fw-text-secondary); }
+  .ha-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  @media (max-width: 640px) { .ha-arch svg.ha-links { display: none; } }
+</style>
+
+<!-- Architecture graph -->
+<div class="card mb-3">
+  <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <strong><i class="bi bi-hdd-network me-1"></i>{{ _('Cluster architecture') }}</strong>
+    <div class="ha-toolbar">
+      {% if ha.mode == 'performance' %}<span class="badge bg-success">{{ _('High performance') }}</span>
+      {% elif ha.mode == 'ha' %}<span class="badge bg-success">{{ _('HA — two-node') }}</span>
+      {% else %}<span class="badge bg-secondary">{{ _('STANDALONE') }}</span>{% endif %}
+      {% if deploy_mode == 'auto' %}<span class="badge bg-info text-dark">{{ _('reconciler: AUTO') }}</span>
+      {% else %}<span class="badge bg-light text-dark border">{{ _('reconciler: MANUAL') }}</span>{% endif %}
+      <button type="button" class="btn btn-sm btn-outline-primary" id="ha-add-node-btn">
+        <i class="bi bi-plus-lg me-1"></i>{{ _('Add node') }}</button>
+    </div>
+  </div>
+  <div class="card-body ha-arch-wrap">
+    <div class="ha-arch" id="ha-arch">
+      <svg class="ha-links" id="ha-links" aria-hidden="true"></svg>
+      <!-- node cards injected by JS -->
+    </div>
+    <div class="small text-muted mt-1"><i class="bi bi-hand-index me-1"></i>
+      {% if perf.on %}{{ _('Click a node to configure it (loads it into the editor below).') }}{% else %}{{ _('Click a node to configure it (loads it into the editor below). The arrow shows the live streaming-replication direction (primary → standby) and WAL lag; the reconciler drives the staged code rollout along the same path.') }}{% endif %}</div>
+  </div>
+</div>
+
+<!-- Failover drill -->
+<div class="card mb-3">
+  <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <strong>{{ _('Failover drill') }}</strong>
+    <span class="small">{{ _('Last proven') }}: {% if proven %}{{ proven.started_at | localtime('%Y-%m-%d %H:%M') }}{% else %}{{ _('Never') }}{% endif %}</span>
+  </div>
+  <div class="card-body">
+    <p class="small mb-2">{{ _('Tests whether the standby could take over right now. Nothing is switched and no service stops.') }}
+      {% if drill_refusal %}<span class="text-muted">{{ _(drill_refusal) }}</span>{% endif %}</p>
+    <a class="btn btn-fw-outline btn-sm" href="{{ url_for('ha.drill') }}">{{ _('Open the drill') }}</a>
+    <a class="btn btn-fw-outline btn-sm" href="{{ url_for('ha.switch') }}">{{ _('Guide for a real switch') }}</a>
+  </div>
+</div>
+
+<!-- Node-to-node architecture reference (fm-ha-arch-doc) -->
+<div class="card mb-3">
+  <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <strong><i class="bi bi-shield-lock me-1"></i>Node-to-node architecture &mdash; ports, channels &amp; where the sync happens</strong>
+    <span class="badge bg-dark border">{{ _('reference') }}</span>
+  </div>
+  <div class="card-body">
+    <p class="small text-muted mb-2">
+      Two roles the ports play &mdash; do not conflate them: <strong>{{ _(':443 is the public web face') }}</strong>
+      (your browser &rarr; the app), while the <strong>node&#8209;to&#8209;node</strong> traffic rides three
+      separate channels (<code>:8443</code>, <code>:5432</code>, SSH). The heavy sync &mdash; the standby's
+      actual database &mdash; is <strong>Postgres streaming replication on <code>:5432</code></strong>,
+      <em>{{ _('not') }}</em> :8443. Live per&#8209;channel encryption status is on the
+      <a href="{{ url_for('monitoring.satom') }}">Monitoring &rarr; SATOM health</a> {{ _('page.') }}
+    </p>
+
+    <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-3" style="font-size:12.5px;">
+      <thead><tr><th>{{ _('Channel') }}</th><th style="width:96px;">{{ _('Port') }}</th><th>{{ _('Carries') }}</th><th>{{ _('Direction') }}</th><th>{{ _('Encryption') }}</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>{{ _('Web access') }}</strong></td>
+          <td><code>:443</code></td>
+          <td>Browser &rarr; the app UI/API (nginx front)</td>
+          <td class="small">client &rarr; node</td>
+          <td class="small"><span class="text-success">TLS</span> &middot; trusted wildcard <code>*.example.com</code></td>
+        </tr>
+        <tr>
+          <td><strong>{{ _('App probes') }}</strong></td>
+          <td><code>:8443</code></td>
+          <td>Health/status only &mdash; <code>/healthz</code>, infra &amp; cluster probes. <u>{{ _('No data moves here.') }}</u></td>
+          <td class="small">node &#8644; node</td>
+          <td class="small"><span class="text-success">TLS&nbsp;1.3</span> (node cert, verified) + HMAC-signed identity key <code>X-SATOM-Node-Sig</code></td>
+        </tr>
+        <tr>
+          <td><strong>{{ _('DB replication') }}</strong> <span class="badge bg-success">{{ _('the data channel') }}</span></td>
+          <td><code>:5432</code></td>
+          <td>Postgres streaming replication &mdash; the standby's live database (all app_settings, requests, configs)</td>
+          <td class="small">primary &rarr; standby</td>
+          <td class="small"><span class="text-success">TLS&nbsp;1.3 &middot; enforced</span> &mdash; <code>hostssl</code> + mutual internal&#8209;CA (plaintext refused)</td>
+        </tr>
+        <tr>
+          <td><strong>{{ _('File sync') }}</strong></td>
+          <td><code>SSH&nbsp;:22</code></td>
+          <td><code>data/</code> tree &mdash; DB bundles, device config vault</td>
+          <td class="small">standby pulls (5&nbsp;min)</td>
+          <td class="small"><span class="text-success">{{ _('SSH transport') }}</span> &middot; key <code>/root/.ssh/id_ha_rsync</code></td>
+        </tr>
+        <tr>
+          <td><strong>{{ _('Config SoT') }}</strong></td>
+          <td class="small">&mdash; local</td>
+          <td><code>data/sot/</code> &mdash; content&#8209;addressed device config versions (<code>data/reports/&lt;device&gt;/</code> holds the live harvest)</td>
+          <td class="small">{{ _('rides the') }} <strong>{{ _('File sync') }}</strong> {{ _('row above') }}</td>
+          <td class="small">no channel of its own &middot; replicated inside <code>data/</code>, and carried in the backup bundles</td>
+        </tr>
+        <tr class="text-muted">
+          <td>{{ _('Edge rollback') }}</td>
+          <td><code>:8000</code></td>
+          <td>Legacy gunicorn path &mdash; kept as rollback until the :443 cutover is confirmed</td>
+          <td class="small">edge &rarr; node</td>
+          <td class="small">plain HTTP &middot; firewalled to edge + peer only</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="small text-muted mb-1"><strong>{{ _('Where the sync actually happens') }}</strong> &mdash; three independent mechanisms, only one is app code:</div>
+    <ul class="small text-muted mb-0" style="line-height:1.7;">
+      <li><strong>{{ _('Database') }}</strong> &mdash; Postgres streaming replication, configured in <code>postgresql.conf</code> + <code>pg_hba.conf</code>. Native DB mechanism, <em>{{ _('not') }}</em> app code; this is why the standby is read&#8209;only.</li>
+      <li><strong>{{ _('Files') }}</strong> &mdash; <code>deploy/satom-ha-datasync.sh</code> (unit <code>satom-ha-datasync.timer</code>): the standby <strong>{{ _('pulls') }}</strong> <code>data/</code> over rsync/SSH every 5&nbsp;min (role&#8209;guarded, inert on the primary).</li>
+      <li><strong>{{ _('App / code') }}</strong> &mdash; <code>app/services/reconciler.py</code> (<code>satom-reconciler.service</code>, both nodes): DB&#8209;free orchestration of the HA deploy mode (MANUAL/AUTO) and the staged code rollout. The <em>{{ _('only') }}</em> {{ _('sync that is app code.') }}</li>
+      <li><strong>{{ _('Device SoT') }}</strong> &mdash; <code>app/services/device_sync.py</code> harvests each appliance's config into <code>data/reports/</code> and versions it in the content&#8209;addressed store under <code>data/sot/</code>. This is <em>{{ _('not') }}</em> a fourth replication mechanism: the store lives inside <code>data/</code>, so the file sync above carries it, as do the backup bundles. <span class="text-muted">(The hourly git publisher was retired on 2026&#8209;08&#8209;05 &mdash; the device SoT no longer lives in git.)</span></li>
+      <li><strong>Inter&#8209;node auth</strong> &mdash; <code>app/services/node_security.py::peer_get()</code> signs the <code>:8443</code> probes with the shared identity key; the node cert is managed in <a href="{{ url_for('settings.index') }}#tab-nodetls">Settings &rarr; Node&nbsp;TLS</a>.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Deployment mode -->
+<div class="card mb-3" id="deployment-mode">
+  <div class="card-header"><strong><i class="bi bi-toggles me-1"></i>{{ _('Deployment mode') }}</strong></div>
+  <div class="card-body">
+    <div class="row g-3">
+      {% for key, title, servers, text in [
+        ('standalone', _('One server'), '1', _('Everything runs on this server. If it stops, SATOM stops.')),
+        ('ha', _('Two servers, active and standby'), '2', _('One server works. The other keeps a copy of everything. If the first one is lost, the other continues by itself with automatic takeover, or you promote it by hand.')),
+        ('performance', _('High performance'), '2 + 1', _('Two servers read the devices together and share one database on another machine. If the active server stops, the other one continues by itself.')),
+      ] %}
+      <div class="col-lg-4">
+        <div class="border rounded p-3 h-100 d-flex flex-column{% if ha.mode == key %} border-success border-2{% endif %}">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-1"><strong>{{ title }}</strong>
+            {% if ha.mode == key %}<span class="badge bg-success">{{ _('In use') }}</span>{% endif %}</div>
+          <div class="small text-muted mb-2">{{ _('Machines') }}: {{ servers }}</div>
+          <p class="small mb-3">{{ text }}</p>
+          {% if ha.mode != key %}
+          <div class="mt-auto">
+            {% if key == 'performance' %}
+            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#perf-form"
+                    aria-expanded="false" aria-controls="perf-form">{{ _('Set up') }}</button>
+            {% elif not perf.on %}
+            <form method="post" action="{{ url_for('self_update.set_mode') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="mode" value="{{ key }}">
+              <button type="submit" class="btn btn-sm btn-outline-primary"{% if ha.this_role != 'primary' %} disabled title="{{ _('Change the mode on the PRIMARY node — this node\'s database is read-only') }}"{% endif %}>{{ _('Use this mode') }}</button>
+            </form>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% if perf.on %}
+    <table class="table table-sm mt-3 mb-2">
+      <tbody>
+        <tr><th scope="row" class="w-25">{{ _('Database') }}</th><td class="font-monospace small">{{ perf.db.host }}:{{ perf.db.port }}/{{ perf.db.name }}</td></tr>
+        <tr><th scope="row">{{ _('Active server') }}</th><td class="small"><span class="font-monospace">{{ perf.leader or '—' }}</span>
+          {% if perf.leader == this_node %}
+          <form method="post" action="{{ url_for('ha.hand_over') }}" class="d-inline ms-2" data-confirm="{{ _('The other server becomes the active one. Continue?') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-outline-primary py-0">{{ _('Make the other one active') }}</button></form>
+          {% endif %}</td></tr>
+        <tr><th scope="row">{{ _('Last reading, devices per server') }}</th><td class="small">
+          {% for name, n in (perf.split.nodes or {}).items() %}<span class="font-monospace">{{ name }}</span>: {{ n }}{% if not loop.last %} · {% endif %}{% else %}{{ _('No reading yet') }}{% endfor %}
+          {% if perf.split.at %}<span class="text-muted">({{ perf.split.at | localtime('%Y-%m-%d %H:%M') }})</span>{% endif %}</td></tr>
+      </tbody>
+    </table>
+    <form method="post" action="{{ url_for('ha.database_move') }}" data-confirm="{{ _('SATOM stops while the database returns to this server. Continue?') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="way" value="back">
+      <button type="submit" class="btn btn-sm btn-outline-primary"{% if perf.refuse_back %} disabled{% endif %}>{{ _('Return to two servers') }}</button>
+      <span class="small text-muted ms-2">{{ _(perf.refuse_back) if perf.refuse_back else _('The database moves to the local PostgreSQL of this server.') }}</span>
+    </form>
+    {% else %}
+    <div class="collapse mt-3" id="perf-form">
+      {% if perf.refuse_out %}<div class="alert alert-warning small">{{ _(perf.refuse_out) }}</div>{% endif %}
+      <p class="small mb-2">{{ _('Prepare an empty PostgreSQL database on another machine, then write its data here. The script deploy/satom-db-server.sh prepares one and prints these values.') }}</p>
+      <form method="post" action="{{ url_for('ha.database_move') }}" id="perf-db" autocomplete="off"
+            data-confirm="{{ _('SATOM stops while the database is copied. Continue?') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="way" value="out">
+        <div class="row g-2">
+          <div class="col-md-6"><label class="form-label small mb-0" for="perf-host">{{ _('Address') }}</label>
+            <input class="form-control form-control-sm" id="perf-host" name="db_host" placeholder="192.0.2.20" required></div>
+          <div class="col-md-2"><label class="form-label small mb-0" for="perf-port">{{ _('Port') }}</label>
+            <input class="form-control form-control-sm" id="perf-port" name="db_port" value="5432" inputmode="numeric" required></div>
+          <div class="col-md-4"><label class="form-label small mb-0" for="perf-name">{{ _('Database') }}</label>
+            <input class="form-control form-control-sm" id="perf-name" name="db_name" value="satom" required></div>
+          <div class="col-md-6"><label class="form-label small mb-0" for="perf-user">{{ _('User') }}</label>
+            <input class="form-control form-control-sm" id="perf-user" name="db_user" value="satom" required></div>
+          <div class="col-md-6"><label class="form-label small mb-0" for="perf-pass">{{ _('Password') }}</label>
+            <input class="form-control form-control-sm" id="perf-pass" name="db_password" type="password" autocomplete="new-password" required></div>
+          <div class="col-12"><label class="form-label small mb-0" for="perf-ca">{{ _('Certificate of the database server (PEM)') }}</label>
+            <textarea class="form-control form-control-sm font-monospace" id="perf-ca" name="db_ca" rows="4" placeholder="-----BEGIN CERTIFICATE-----"></textarea></div>
+        </div>
+        <ul class="list-unstyled small mt-3 mb-0" id="perf-rows" aria-live="polite"></ul>
+        <div class="mt-3 d-flex gap-2">
+          <button type="button" class="btn btn-sm btn-outline-primary" id="perf-check">{{ _('Check') }}</button>
+          <button type="submit" class="btn btn-sm btn-primary" id="perf-move" disabled>{{ _('Move the database') }}</button>
+        </div>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if ha.mode == 'ha' %}
+<div class="card mb-3" id="takeover">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <strong><i class="bi bi-arrow-left-right me-1"></i>{{ _('Automatic takeover') }}</strong>
+    <span class="badge {{ 'bg-success' if auto.on else 'bg-secondary' }}">{{ _('Enabled') if auto.on else _('Disabled') }}</span></div>
+  <div class="card-body">
+    <p class="small mb-3">{{ _('Both servers share one address, and it is always on the active one. If the active server stops, the other one takes the address and continues by itself. The server that comes back becomes the standby.') }}</p>
+    {% if not auto.running %}
+    <div class="alert alert-warning small">{{ _('The takeover service does not run on this server: satom execute reinstall runner') }}</div>
+    {% elif auto.live.fault %}
+    <div class="alert alert-danger small">{{ auto.live.fault }}</div>
+    {% endif %}
+
+    {% if auto.live and not auto.live.guarded %}
+    <div class="alert alert-warning small">{{ _('SATOM could not close its own ports (it needs nftables). With your firewall, allow UDP 8444, and TCP 5432 in the users network, only from the other server.') }}</div>
+    {% endif %}
+    {% set net_names = {'main': _('Administration network'), 'ha': _('HA network'), 'users': _('Users network')} %}
+    {% if auto.live %}
+    <table class="table table-sm mb-3">
+      <tbody>
+        <tr><th scope="row" class="w-25">{{ _('Shared address') }}</th><td><span class="font-monospace small">{{ auto.live.vip }}</span>
+          <span class="small text-muted">{{ _('on') }} {{ auto.me if auto.live.vip_here else auto.live.other if auto.live.peer_role == 'active' else '—' }}</span></td></tr>
+        {% for name, role in [(auto.me, auto.live.role), (auto.live.other, auto.live.peer_role)] %}
+        <tr><th scope="row" class="font-monospace small">{{ name }}</th><td>
+          {% if role == 'active' %}<span class="badge bg-success">{{ _('Active') }}</span>
+          {% elif role == 'standby' %}<span class="badge bg-info text-dark">{{ _('Standby') }}</span>
+          {% elif role %}<span class="badge bg-warning text-dark">{{ role }}</span>
+          {% else %}<span class="badge bg-danger">{{ _('No signal') }}</span>{% endif %}
+          {% if role == 'standby' and auto.live.synced %}<span class="small text-muted">{{ _('has all the data') }}</span>{% endif %}</td></tr>
+        {% endfor %}
+        {% for l in auto.live.links %}
+        <tr><th scope="row">{{ net_names[l.net] }}</th><td>
+          <span class="badge {{ 'bg-success' if l.ok else 'bg-danger' }}">{{ _('Works') if l.ok else _('No signal') }}</span>
+          <span class="font-monospace small text-muted">{{ l.mine }} ↔ {{ l.other }}</span></td></tr>
+        {% endfor %}
+        {% if auto.live.links | length == 1 %}
+        <tr><th scope="row">{{ net_names.ha }}</th><td class="small text-muted">{{ _('None. Add one: with a single network, a broken cable looks like a broken server.') }}</td></tr>
+        {% endif %}
+        {% if auto.cfg.gateway %}
+        <tr><th scope="row">{{ _('Gateway of the users') }}</th><td>
+          {% for name, ok in [(auto.me, auto.live.users), (auto.live.other, auto.live.peer_users)] %}
+          <span class="badge {{ 'bg-success' if ok else 'bg-danger' }}">{{ _('Works') if ok else _('No signal') }}</span>
+          <span class="font-monospace small text-muted me-2">{{ name }}</span>{% endfor %}</td></tr>
+        {% endif %}
+        <tr><th scope="row">{{ _('Names in the certificate') }}</th><td class="small"><span class="font-monospace">{{ auto.names | join(', ') or '—' }}</span>
+          <div class="text-muted">{{ _('The name that people open must be here, on both servers. If not, the browser shows a warning.') }}</div></td></tr>
+      </tbody>
+    </table>
+    {% endif %}
+
+    {% if ha.this_role == 'primary' %}
+    <form method="post" action="{{ url_for('ha.takeover') }}" id="takeover-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="row g-2 align-items-start">
+        <div class="col-md-9"><label class="form-label small mb-0" for="tk-vip">{{ _('Shared address') }}</label>
+          <input class="form-control form-control-sm" id="tk-vip" name="vip" value="{{ auto.cfg.vip or '' }}" placeholder="192.0.2.10" required>
+          <div class="form-text">{{ _('The address that people open. A free one in the users network, or in the administration network if there is no other.') }}</div></div>
+        <div class="col-md-3"><label class="form-label small mb-0" for="tk-dead">{{ _('Wait, seconds') }}</label>
+          <input class="form-control form-control-sm" id="tk-dead" name="dead" type="number" min="5" max="60" value="{{ auto.cfg.dead or 10 }}">
+          <div class="form-text">{{ _('Without signal before the other one takes over.') }}</div></div>
+        {% for net, help in [('users', _('Optional: the card that people use. Each server has its own address there too, so you can always reach both.')), ('ha', _('Optional: a card only between the two servers, for their signals and the copy of the database.'))] %}
+        <div class="col-12 mt-3"><strong class="small">{{ net_names[net] }}</strong> <span class="form-text">{{ help }}</span></div>
+        {% for side, name in [('mine', auto.me), ('other', auto.other)] %}
+        <div class="col-md-4"><label class="form-label small mb-0" for="tk-{{ net }}-{{ side }}">{{ _('Address of %(name)s', name=name) }}</label>
+          <input class="form-control form-control-sm" id="tk-{{ net }}-{{ side }}" name="{{ net }}_{{ side }}" value="{{ auto.address[net ~ '_' ~ side] }}"></div>
+        {% endfor %}
+        {% if net == 'users' %}
+        <div class="col-md-4"><label class="form-label small mb-0" for="tk-gw">{{ _('Gateway of the users') }}</label>
+          <input class="form-control form-control-sm" id="tk-gw" name="gateway" value="{{ auto.cfg.gateway or '' }}"></div>
+        {% endif %}
+        {% endfor %}
+        <div class="col-12 form-text">{{ _('The administration addresses are the ones in the list of HA nodes, below.') }}</div>
+      </div>
+    </form>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      <button type="submit" form="takeover-form" name="do" value="on" class="btn btn-sm btn-primary">{{ _('Save') if auto.on else _('Turn on') }}</button>
+      {% if auto.on %}
+      <form method="post" action="{{ url_for('ha.takeover') }}" data-confirm="{{ _('The other server becomes the active one. SATOM does not answer for some seconds. Continue?') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="do" value="switch">
+        <button type="submit" class="btn btn-sm btn-outline-primary">{{ _('Switch now') }}</button></form>
+      <form method="post" action="{{ url_for('ha.takeover') }}" data-confirm="{{ _('The shared address stops to answer, and nobody takes over by itself. Continue?') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="do" value="off">
+        <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Turn off') }}</button></form>
+      {% endif %}
+    </div>
+    {% else %}
+    <p class="small text-muted mb-0">{{ _('Change it on the active server.') }}</p>
+    {% endif %}
+
+    {% if auto.events %}
+    <h6 class="mt-4">{{ _('Last changes, seen by this server') }}</h6>
+    <ul class="list-unstyled small mb-0">
+      {% for e in auto.events %}<li><span class="text-muted font-monospace">{{ e.at | localtime('%Y-%m-%d %H:%M:%S') }}</span> {{ e.text }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<!-- HA nodes -->
+<div class="card mb-3"><div class="card-header"><strong>{{ _('HA nodes') }}</strong>
+  <span class="text-muted small ms-2">roles &amp; health are probed live from each node's <code>/healthz</code></span></div>
+  <div class="card-body">
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead><tr><th>{{ _('Node') }}</th><th>{{ _('Role') }}</th><th>{{ _('Revision') }}</th><th>{{ _('Health') }}</th><th>{{ _('State') }}</th><th></th></tr></thead>
+      <tbody>
+      {% for n in nodes %}
+        {% set rep = n.report %}
+        <tr>
+          <td class="font-monospace">{{ n.name }}{% if n.host and n.host != '127.0.0.1' %} <span class="text-muted small">{{ n.host }}</span>{% endif %}{% if n.name == this_node %} <span class="badge bg-light text-dark border">{{ _('this node') }}</span>{% endif %}</td>
+          <td>
+            {% if rep and rep.role == 'primary' %}<span class="badge bg-success">{{ _('PRIMARY') }}</span>
+            {% elif rep and rep.role == 'standby' %}<span class="badge bg-info text-dark">{{ _('STANDBY') }}</span>
+            {% else %}<span class="badge bg-secondary">{{ _('unknown') }}</span>{% endif %}
+          </td>
+          <td class="font-monospace small">{{ rep.revision.short if rep and rep.revision else '—' }}</td>
+          <td>{% if rep and rep.reachable == false %}<span class="badge bg-danger">{{ _('unreachable') }}</span>
+              {% elif rep and rep.healthy %}<span class="text-success"><i class="bi bi-check-circle"></i> {{ _('up') }}</span>
+              {% else %}<span class="text-muted">—</span>{% endif %}</td>
+          <td class="small text-muted">{{ rep.reported_at if rep else 'no report yet' }}</td>
+          <td class="text-end">
+            {% if n.name != this_node %}
+            <form method="post" action="{{ url_for('self_update.delete_node') }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="name" value="{{ n.name }}">
+              <button class="btn btn-sm btn-outline-danger py-0" type="submit">{{ _('Remove') }}</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <hr class="my-3">
+    <div class="small text-muted mb-2" id="ha-node-form-hint"><i class="bi bi-hdd-network me-1"></i>
+      {{ _('Register / update the') }} <strong>{{ _('secondary node') }}</strong> here (writes
+      <code>data/ha_nodes.json</code>; it propagates to the peer on the next data sync).
+      Its live role &amp; health are probed on this page — no SSH to the peer needed.</div>
+    <form method="post" action="{{ url_for('self_update.save_node') }}" class="row g-2 align-items-end" id="ha-node-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-sm-4">
+        <label class="form-label small mb-0">{{ _('Node name (hostname)') }}</label>
+        <input name="name" id="ha-f-name" class="form-control form-control-sm" placeholder="{{ _('satom-2') }}" required>
+      </div>
+      <div class="col-sm-3">
+        <label class="form-label small mb-0">{{ _('Host / LAN IP') }}</label>
+        <input name="host" id="ha-f-host" class="form-control form-control-sm" placeholder="192.0.2.12" required>
+      </div>
+      <div class="col-sm-3">
+        <label class="form-label small mb-0">{{ _('Label (optional)') }}</label>
+        <input name="desc" id="ha-f-desc" class="form-control form-control-sm" placeholder="node2">
+      </div>
+      <div class="col-sm-2">
+        <button class="btn btn-sm btn-primary w-100" type="submit">{{ _('Save node') }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- High Availability: replication + failover -->
+<div class="card mb-3">
+  <div class="card-header"><strong><i class="bi bi-diagram-3 me-1"></i>Database replication &amp; failover</strong></div>
+  <div class="card-body">
+    {% if perf.on %}
+    <div class="small">{{ _('Both servers use one database, so there is nothing to replicate and nothing to promote. If the active server stops, the other one takes over by itself in less than a minute. If the database machine stops, SATOM stops on both.') }}
+      <div class="mt-2">{{ _('Load balancer health probe') }}: <code>{{ ha.lb_probe }}</code> <span class="text-muted">{{ _('→ 200 on primary, 503 on standby') }}</span></div></div>
+    {% elif ha.mode == 'standalone' %}
+    <div class="alert alert-secondary small mb-0"><i class="bi bi-pause-circle me-1"></i>
+      <strong>{{ _('Standalone mode') }}</strong> {{ _('— replication monitoring, the staged-update interlock and failover are disabled. Switch the deployment mode to') }} <strong>HA</strong> {{ _('above to re-enable them.') }}</div>
+    {% else %}
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <div class="text-muted small mb-1">{{ _('Streaming replication (live from this node\'s Postgres)') }}</div>
+        {% set rep = ha.replication %}
+        {% if rep.role == 'primary' %}
+          {% if rep.senders %}
+            <table class="table table-sm mb-2"><thead><tr><th>{{ _('Replica') }}</th><th>{{ _('State') }}</th><th>{{ _('Sync') }}</th><th>{{ _('WAL lag') }}</th></tr></thead><tbody>
+            {% for s in rep.senders %}
+              <tr><td class="font-monospace small">{{ s.client_addr or '—' }}</td>
+                  <td>{% if s.state=='streaming' %}<span class="badge bg-success">{{ _('streaming') }}</span>{% else %}<span class="badge bg-warning text-dark">{{ s.state }}</span>{% endif %}</td>
+                  <td class="small">{{ s.sync_state }}</td>
+                  <td class="font-monospace small">{{ s.lag_bytes if s.lag_bytes is not none else '?' }} B</td></tr>
+            {% endfor %}
+            </tbody></table>
+          {% else %}
+            <div class="alert alert-warning small mb-2"><i class="bi bi-exclamation-triangle me-1"></i>
+              {{ _('This node is PRIMARY but') }} <strong>{{ _('no replica is connected') }}</strong> {{ _('— the standby is not streaming.') }}</div>
+          {% endif %}
+        {% elif rep.role == 'standby' and rep.receiver %}
+          <div class="mb-2 small"><span class="badge bg-info text-dark">{{ _('STANDBY receiving') }}</span>
+            {{ _('apply lag') }} <span class="font-monospace">{{ rep.receiver.apply_lag_bytes if rep.receiver.apply_lag_bytes is not none else '?' }} B</span>
+            <div class="text-muted">receive {{ rep.receiver.receive_lsn }} · replay {{ rep.receiver.replay_lsn }}</div></div>
+        {% else %}
+          <div class="text-muted small mb-2">No replication data{% if rep.error %} — {{ rep.error }}{% endif %}.</div>
+        {% endif %}
+        <div class="small">Scheduler on this node:
+          {% if ha.scheduler.active %}<span class="badge bg-success">{{ _('active') }}</span>{% else %}<span class="badge bg-secondary">{{ _('idle') }}</span>{% endif %}
+          <span class="text-muted">{{ _('(fires only on the primary)') }}</span></div>
+        <div class="small mt-1">Load balancer health probe: <code>{{ ha.lb_probe }}</code>
+          <span class="text-muted">{{ _('→ 200 on primary, 503 on standby') }}</span></div>
+      </div>
+      <div class="col-lg-5">
+        <div class="text-muted small mb-1">{{ _('Manual failover') }}</div>
+        {% if ha.promote_eligible %}
+          <div class="alert alert-danger small mb-2"><i class="bi bi-exclamation-octagon me-1"></i>
+            <strong>{{ _('Only promote when the current primary is confirmed DOWN.') }}</strong>
+            {{ _('With no quorum, promoting while the primary is alive creates two primaries (split-brain). Manual by design.') }}</div>
+          <form method="post" action="{{ url_for('self_update.promote') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="form-label small mb-1">Type <code>{{ ha.this_node }}</code> to confirm promotion of this node to PRIMARY:</label>
+            <input type="text" name="confirm_host" class="form-control form-control-sm mb-2" autocomplete="off" placeholder="{{ ha.this_node }}">
+            <button type="submit" class="btn btn-danger btn-sm"><i class="bi bi-lightning-charge me-1"></i>{{ _('Promote this node to PRIMARY') }}</button>
+          </form>
+        {% elif ha.this_role == 'primary' %}
+          <div class="alert alert-success small mb-0"><i class="bi bi-shield-check me-1"></i>
+            {{ _('This node is the PRIMARY. Use Switch now in Automatic takeover.') if auto.on else _('This node is the PRIMARY. Failover is initiated from the STANDBY node\'s own High Availability page.') }}</div>
+        {% else %}
+          <div class="text-muted small">{{ _('Role unknown — cannot offer promotion.') }}</div>
+        {% endif %}
+        {% if ha.last_promote %}<div class="mt-2 small text-muted">Last failover: {{ ha.last_promote.state }} · {{ ha.last_promote.updated_at }}</div>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Live status of a running failover -->
+<div id="live-panel" class="card mb-3 d-none"><div class="card-header"><strong>{{ _('Database move in progress') if watch_move else _('Failover in progress') }}</strong>
+  <span id="live-state" class="badge bg-secondary ms-2">{{ _('queued') }}</span></div>
+  <div class="card-body">
+    <ol id="live-steps" class="small mb-0" style="list-style:decimal inside;"></ol>
+  </div>
+</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script type="application/json" id="ha-nodes-json">{{ nodes | tojson }}</script>
+<script nonce="{{ csp_nonce }}">
+(function () {
+  var THIS_NODE = {{ this_node|tojson }};
+  var THIS_ROLE = {{ this_role|tojson }};
+  var MODE = {{ ha.mode|tojson }};
+  var raw = [];
+  try { raw = JSON.parse(document.getElementById('ha-nodes-json').textContent) || []; }
+  catch (e) { raw = []; }
+
+  function roleOf(n) {
+    var rep = n.report || {};
+    if (n.name === THIS_NODE) return THIS_ROLE || rep.role || 'unknown';
+    return rep.role || 'unknown';
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
+  }
+
+  // Order: primaries first (left), then standbys / unknown (right) — so the
+  // replication arrow reads left→right primary→standby.
+  var nodes = raw.slice().sort(function (a, b) {
+    var pa = roleOf(a) === 'primary' ? 0 : 1, pb = roleOf(b) === 'primary' ? 0 : 1;
+    return pa - pb;
+  });
+
+  var arch = document.getElementById('ha-arch');
+  var svg = document.getElementById('ha-links');
+  if (!arch) return;
+
+  function fmtBytes(b) {
+    if (b === undefined || b === null) return '—';
+    b = Number(b); if (!isFinite(b)) return '—';
+    if (b < 1024) return b + ' B';
+    var u = ['KB','MB','GB','TB'], i = -1;
+    do { b /= 1024; i++; } while (b >= 1024 && i < u.length - 1);
+    return b.toFixed(1) + ' ' + u[i];
+  }
+  nodes.forEach(function (n) {
+    var role = roleOf(n);
+    var rep = n.report || {};
+    var healthy = rep.healthy === true, unreachable = rep.reachable === false;
+    var rev = (rep.revision && (rep.revision.short || rep.revision.sha)) || '—';
+    var el = document.createElement('div');
+    el.className = 'ha-node role-' + role + (n.name === THIS_NODE ? ' is-self' : '');
+    el.setAttribute('data-name', n.name);
+    el.setAttribute('data-host', n.host || '');
+    el.setAttribute('data-desc', n.desc || '');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('role', 'button');
+    var codeCls = unreachable ? 'down' : (healthy ? 'up' : 'unk');
+    var codeTxt = unreachable ? 'unreachable' : (healthy ? 'up' : '—');
+    var db = rep.db || null;
+    var dbCls = 'unk', dbTxt = '—';
+    if (db) {
+      dbCls = db.healthy === true ? 'up' : (db.healthy === false ? 'down' : 'unk');
+      dbTxt = esc(db.state || 'unknown');
+      if (db.role === 'primary' && (db.replicas !== undefined && db.replicas !== null))
+        dbTxt += ' · ' + db.replicas + ' rep' + (db.replicas === 1 ? '' : 's');
+      if (db.lag_bytes !== undefined && db.lag_bytes !== null)
+        dbTxt += ' · lag ' + fmtBytes(db.lag_bytes);
+    }
+    var pill = role === 'primary' ? 'primary' : (role === 'standby' ? 'standby' : 'unknown');
+    el.innerHTML =
+      '<div class="ha-node-top">' +
+        '<div class="ha-node-ico"><i class="bi ' + (role === 'primary' ? 'bi-hdd-rack-fill' : 'bi-hdd-rack') + '"></i></div>' +
+        '<div style="min-width:0;flex:1;">' +
+          '<div class="ha-node-name">' + esc(n.name) + '</div>' +
+          '<div class="ha-node-host">' + esc(n.host || '') + '</div>' +
+        '</div>' +
+        '<span class="ha-role-pill ' + pill + '">' + esc(role) + '</span>' +
+      '</div>' +
+      '<div class="ha-node-meta">' +
+        '<div><span class="k">code</span> <span class="ha-dot ' + codeCls + '"></span> <span class="font-monospace">' + esc(rev) + '</span> · ' + codeTxt + '</div>' +
+        '<div><span class="k">db</span> <span class="ha-dot ' + dbCls + '"></span> ' + dbTxt + '</div>' +
+        '<div><span class="k">reported</span> ' + esc(rep.reported_at || 'no report yet') + '</div>' +
+      '</div>';
+    function configure() {
+      var f = document.getElementById('ha-node-form');
+      if (!f) return;
+      document.getElementById('ha-f-name').value = n.name || '';
+      document.getElementById('ha-f-host').value = n.host || '';
+      document.getElementById('ha-f-desc').value = n.desc || '';
+      var hint = document.getElementById('ha-node-form-hint');
+      if (hint) hint.innerHTML = '<i class="bi bi-pencil-square me-1"></i>Editing <strong>' +
+        esc(n.name) + '</strong> — change the host/label and Save, or edit the name to register a new node.';
+      f.scrollIntoView({behavior: 'smooth', block: 'center'});
+      document.getElementById('ha-f-host').focus();
+    }
+    el.addEventListener('click', configure);
+    el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); configure(); } });
+    arch.appendChild(el);
+  });
+
+  // "Add node" — clear the form and focus it.
+  var addBtn = document.getElementById('ha-add-node-btn');
+  if (addBtn) addBtn.addEventListener('click', function () {
+    var f = document.getElementById('ha-node-form');
+    if (!f) return;
+    ['ha-f-name', 'ha-f-host', 'ha-f-desc'].forEach(function (id) { document.getElementById(id).value = ''; });
+    var hint = document.getElementById('ha-node-form-hint');
+    if (hint) hint.innerHTML = '<i class="bi bi-plus-circle me-1"></i>Registering a <strong>new node</strong> — enter its hostname, LAN IP and an optional label.';
+    f.scrollIntoView({behavior: 'smooth', block: 'center'});
+    document.getElementById('ha-f-name').focus();
+  });
+
+  // Draw replication edges: from each primary to each standby.
+  function drawEdges() {
+    if (!svg) return;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var box = arch.getBoundingClientRect();
+    var cards = Array.prototype.slice.call(arch.querySelectorAll('.ha-node'));
+    var prim = cards.filter(function (c) { return c.className.indexOf('role-primary') >= 0; });
+    var stby = cards.filter(function (c) { return c.className.indexOf('role-standby') >= 0; });
+    if (!prim.length || !stby.length) return;
+    var NS = 'http://www.w3.org/2000/svg';
+    var defs = document.createElementNS(NS, 'defs');
+    defs.innerHTML = '<marker id="ha-arrow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">' +
+      '<path d="M0,0 L7,3 L0,6 Z" fill="#38bdf8"></path></marker>';
+    svg.appendChild(defs);
+    prim.forEach(function (p) {
+      var pr = p.getBoundingClientRect();
+      stby.forEach(function (s) {
+        var sr = s.getBoundingClientRect();
+        var x1 = pr.right - box.left, y1 = pr.top + pr.height / 2 - box.top;
+        var x2 = sr.left - box.left,  y2 = sr.top + sr.height / 2 - box.top;
+        var mx = (x1 + x2) / 2;
+        var path = document.createElementNS(NS, 'path');
+        path.setAttribute('d', 'M' + x1 + ',' + y1 + ' C' + mx + ',' + y1 + ' ' + mx + ',' + y2 + ' ' + (x2 - 4) + ',' + y2);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', MODE !== 'standalone' ? '#38bdf8' : '#64748b');
+        path.setAttribute('stroke-width', '2');
+        path.setAttribute('stroke-dasharray', '6 5');
+        path.setAttribute('marker-end', 'url(#ha-arrow)');
+        if (MODE !== 'standalone') { var an = document.createElementNS(NS, 'animate');
+          an.setAttribute('attributeName', 'stroke-dashoffset'); an.setAttribute('from', '22');
+          an.setAttribute('to', '0'); an.setAttribute('dur', '1.1s'); an.setAttribute('repeatCount', 'indefinite');
+          path.appendChild(an); }
+        svg.appendChild(path);
+        var t1 = document.createElementNS(NS, 'text');
+        t1.setAttribute('x', mx); t1.setAttribute('y', (y1 + y2) / 2 - 6);
+        t1.setAttribute('text-anchor', 'middle'); t1.setAttribute('class', 'ha-edge-label');
+        t1.textContent = MODE === 'performance' ? 'one database' : MODE === 'ha' ? 'streaming ▸' : 'standalone';
+        svg.appendChild(t1);
+        var t2 = document.createElementNS(NS, 'text');
+        t2.setAttribute('x', mx); t2.setAttribute('y', (y1 + y2) / 2 + 8);
+        t2.setAttribute('text-anchor', 'middle'); t2.setAttribute('class', 'ha-edge-sub');
+        t2.textContent = MODE === 'performance' ? 'shared' : MODE === 'ha' ? 'WAL replication + staged deploy' : 'no replication';
+        svg.appendChild(t2);
+      });
+    });
+  }
+  drawEdges();
+  window.addEventListener('resize', drawEdges);
+  setTimeout(drawEdges, 250);  // after fonts/layout settle
+
+  // --- Failover (promote) status polling (when redirected with ?watch_promote) ---
+  var watchP = {{ (watch_promote or watch_move)|tojson }};
+  var watchUrl = {{ ('/self-update/status/' if watch_move else '/self-update/promote-status/')|tojson }};
+  if (watchP) {
+    var pPanel = document.getElementById('live-panel');
+    var pState = document.getElementById('live-state');
+    var pSteps = document.getElementById('live-steps');
+    if (pPanel) pPanel.classList.remove('d-none');
+    var pdone = false;
+    function pollP() {
+      fetch(watchUrl + encodeURIComponent(watchP), {credentials: 'same-origin'})
+        .then(function (r) { return r.json(); })
+        .then(function (s) {
+          if (pState) { pState.textContent = s.state || 'unknown';
+            pState.className = 'badge ms-2 ' + ({success:'bg-success',failed:'bg-danger',running:'bg-warning text-dark'}[s.state] || 'bg-secondary'); }
+          if (pSteps) { pSteps.innerHTML = '';
+            (s.steps || []).forEach(function (st) { var li = document.createElement('li');
+              li.className = st.ok ? 'text-success' : 'text-danger';
+              li.textContent = st.name + (st.detail ? ' — ' + st.detail : ''); pSteps.appendChild(li); }); }
+          if (s.state === 'success' || s.state === 'failed') {
+            if (!pdone) { pdone = true; setTimeout(function () { window.location = '{{ url_for("ha.index") }}'; }, 5000); }
+            return; }
+          setTimeout(pollP, 2500);
+        })
+        .catch(function () { setTimeout(pollP, 4000); });
+    }
+    pollP();
+  }
+
+  document.querySelectorAll('#deployment-mode form[data-confirm]').forEach(function (f) {
+    f.addEventListener('submit', function (e) { if (!window.confirm(f.dataset.confirm)) e.preventDefault(); });
+  });
+
+  // --- High performance: check the database before the move ---
+  var perf = document.getElementById('perf-db'), perfCheck = document.getElementById('perf-check');
+  if (perf && perfCheck) {
+    var rows = document.getElementById('perf-rows'), move = document.getElementById('perf-move');
+    perf.addEventListener('input', function () { move.disabled = true; });
+    perfCheck.addEventListener('click', function () {
+      if (!perf.reportValidity()) return;
+      perfCheck.disabled = true; move.disabled = true; rows.textContent = {{ _('Checking…')|tojson }};
+      fetch({{ url_for('ha.database_check')|tojson }}, {method: 'POST', body: new FormData(perf), credentials: 'same-origin',
+                                                         headers: {'Accept': 'application/json'}})
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .catch(function (e) { return {rows: [{level: 'error', text: e.message}]}; })
+        .then(function (d) {
+          rows.textContent = '';
+          d.rows.forEach(function (x) {
+            var li = document.createElement('li');
+            li.className = {ok: 'text-success', warning: 'text-warning-emphasis', error: 'text-danger'}[x.level];
+            li.innerHTML = '<i class="bi ' + {ok: 'bi-check-circle', warning: 'bi-exclamation-triangle', error: 'bi-x-circle'}[x.level] + ' me-1" aria-hidden="true"></i>';
+            li.appendChild(document.createTextNode(x.text)); rows.appendChild(li);
+          });
+          perfCheck.disabled = false;
+          move.disabled = {{ (perf.refuse_out != '')|tojson }} || d.rows.some(function (x) { return x.level === 'error'; });
+        });
+    });
+  }
+})();
+</script>
+{% endblock %}

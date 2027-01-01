@@ -1,0 +1,18 @@
+{
+  "format": "satom.device-faults/1",
+  "note": "REST paths a firmware line is known to fail on (HTTP 5xx with no FortiWeb error code) although the feature is licensed and the CLI serves the object. Read by app/services/device_faults.py: the sweep still asks REST first, reads the object over the CLI when REST fails, and reports a listed path the CLI could not cover as a known firmware defect instead of a sweep error. Matched on the X.Y.Z line; build is the one it was reported on.",
+  "faults": [
+    {"product": "fortiweb", "firmware": "7.6.7", "build": "1111", "status": 500,
+     "urn": "/api/v2.0/cmdb/server-policy/pattern.threat-weight",
+     "reported": "2026-12-14",
+     "note": "Field report: HTTP 500 from the REST service with every licence active; the CLI serves the object."},
+    {"product": "fortiweb", "firmware": "7.6.7", "build": "1111", "status": 500,
+     "urn": "/api/v2.0/cmdb/system/fortisandbox-statistics",
+     "reported": "2026-12-14",
+     "note": "Field report: HTTP 500 from the REST service with every licence active; the CLI serves the object."},
+    {"product": "fortiweb", "firmware": "7.6.7", "build": "1111", "status": 500,
+     "urn": "/api/v2.0/cmdb/waf/ip-intelligence-ignore-x-forwarded-for",
+     "reported": "2026-12-14",
+     "note": "Field report: HTTP 500 from the REST service with every licence active; the CLI serves the object."}
+  ]
+}

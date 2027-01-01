@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "prevention/_head.html" import head, csrf, crumb with context %}
+{% block title %}{{ _('Exceptions to review') }} — SATOM{% endblock %}
+{% block breadcrumb %}{{ crumb(_('Exceptions to review')) }}{% endblock %}
+{% macro what(e) %}<strong>{{ e.name or e.exc_type }}</strong><div class="small text-muted">{{ e.exc_type }} · {{ names[e.appliance_id] }}{% if e.policy_names %} · {{ e.policy_names|join(', ') }}{% endif %}</div>{% if e.reason %}<div class="small">{{ e.reason }}</div>{% endif %}{% if e.review_note %}<div class="small text-muted">{{ _('Kept last time because: %(why)s', why=e.review_note) }}</div>{% endif %}{% endmacro %}
+{% macro buttons(e) %}{% if can %}
+  <details><summary class="small">{{ _('Still needed') }}</summary>
+    <form method="post" action="{{ url_for('prevention.exception_keep', xid=e.id) }}" class="mt-1">{{ csrf() }}
+      <label class="visually-hidden" for="kw-{{ e.id }}">{{ _('Why it is still needed') }}</label><input id="kw-{{ e.id }}" name="reason" class="form-control form-control-sm mb-1" maxlength="500" placeholder="{{ _('Why it is still needed') }}" required>
+      <label class="visually-hidden" for="kd-{{ e.id }}">{{ _('Next review') }}</label><input id="kd-{{ e.id }}" type="date" name="on" value="{{ next_date }}" class="form-control form-control-sm mb-1" required>
+      <button type="submit" class="btn btn-fw-primary btn-sm">{{ _('Keep it') }}</button></form></details>
+  <form method="post" class="d-inline" action="{{ url_for('prevention.exception_remove', xid=e.id) }}">{{ csrf() }}<button type="submit" class="btn btn-fw-outline btn-sm mt-1">{{ _('Remove now') }}</button></form>
+  {% if may_open('exceptions.list_exceptions') %}<a class="btn btn-fw-outline btn-sm mt-1" href="{{ url_for('exceptions.list_exceptions', id=e.appliance_id, q=e.name or '') }}">{{ _('Change') }}</a>{% endif %}
+{% endif %}{% endmacro %}
+{% block content %}
+{{ head('calendar-x', _('Exceptions to review'), _('A WAF exception lets requests past the protection, so each one should end some day. On its review day SATOM tells its author and everybody who may change exceptions. SATOM never removes an exception by itself.')) }}
+
+{% if ack %}
+<div class="fw-alert fw-alert-warning mb-3"><strong>{{ _('Remove %(name)s?', name=ack.name or ack.exc_type) }}</strong>
+  <ul class="mb-2">{% for r in reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+  {% if can %}<form method="post" class="d-inline" action="{{ url_for('prevention.exception_remove', xid=ack.id) }}">{{ csrf() }}<input type="hidden" name="acknowledge" value="1"><button type="submit" class="btn btn-fw-danger btn-sm">{{ _('I have read this, remove it') }}</button></form>{% endif %}
+  <a class="btn btn-fw-outline btn-sm" href="{{ url_for('prevention.exceptions') }}">{{ _('Leave it') }}</a></div>
+{% endif %}
+
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('To decide now, and in the next 14 days') }}</span></div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('Review on') }}</th><th>{{ _('Exception') }}</th><th>{{ _('Author') }}</th><th>{{ _('Is it still used?') }}</th><th>{{ _('Your answer') }}</th></tr></thead>
+    <tbody>{% for e in due %}<tr><td class="text-nowrap">{{ e.review_on }}{% if e.review_on <= today %}<div><span class="fw-badge fw-badge-warning">{{ _('due') }}</span></div>{% endif %}</td><td>{{ what(e) }}</td><td>{{ e.author or '—' }}</td><td class="small" style="max-width:320px;">{{ hits.get(e.id, '') }}</td><td style="min-width:220px;">{{ buttons(e) }}</td></tr>
+    {% else %}<tr><td colspan="5" class="text-muted">{{ _('Nothing to decide.') }}</td></tr>{% endfor %}</tbody></table></div>
+</div>
+
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Without a date') }}</span></div>
+  {% if undated %}
+  <form method="post" action="{{ url_for('prevention.exception_dates') }}">{{ csrf() }}
+    <div class="fw-table-wrapper"><table class="fw-table">
+      <thead><tr><th></th><th>{{ _('Exception') }}</th><th>{{ _('Author') }}</th><th>{{ _('Created') }}</th></tr></thead>
+      <tbody>{% for e in undated %}<tr><td><input class="form-check-input" type="checkbox" name="ids" value="{{ e.id }}" checked aria-label="{{ e.name or e.exc_type }}"></td><td>{{ what(e) }}</td><td>{{ e.author or '—' }}</td><td class="text-nowrap">{{ e.created_at|localtime('%Y-%m-%d') }}</td></tr>{% endfor %}</tbody></table></div>
+    {% if can %}<div class="fw-card-body d-flex flex-wrap gap-2 align-items-end"><div><label class="fw-form-label" for="ud-on">{{ _('Review the ticked ones on') }}</label><input id="ud-on" type="date" name="on" value="{{ next_date }}" class="form-control form-control-sm" required></div><button type="submit" class="btn btn-fw-primary btn-sm">{{ _('Give them this date') }}</button></div>{% endif %}
+  </form>
+  {% else %}<div class="fw-card-body text-muted">{{ _('Every exception has a review date.') }}</div>{% endif %}
+</div>
+
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Later') }}</span></div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('Review on') }}</th><th>{{ _('Exception') }}</th><th>{{ _('Author') }}</th><th></th></tr></thead>
+    <tbody>{% for e in later %}<tr><td class="text-nowrap">{{ e.review_on }}</td><td>{{ what(e) }}</td><td>{{ e.author or '—' }}</td><td style="min-width:220px;">{{ buttons(e) }}</td></tr>
+    {% else %}<tr><td colspan="4" class="text-muted">{{ _('None.') }}</td></tr>{% endfor %}</tbody></table></div>
+</div>
+
+{% if admin %}
+<div class="fw-card"><div class="fw-card-body"><form method="post" action="{{ url_for('prevention.exception_settings') }}" class="d-flex flex-wrap gap-2 align-items-end">{{ csrf() }}
+  <div><label class="fw-form-label" for="xs-d">{{ _('Review a new exception after (days, 0 = no date)') }}</label><input id="xs-d" type="number" min="0" max="730" name="days" value="{{ days }}" class="form-control form-control-sm" required></div>
+  <button type="submit" class="btn btn-fw-primary btn-sm">{{ _('Save') }}</button></form></div></div>
+{% endif %}
+{% endblock %}

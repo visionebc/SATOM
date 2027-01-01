@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Retire %(name)s', name=rec.device_name) }} — SATOM{% endblock %}
+{% block breadcrumb %}
+<div class="fw-breadcrumb mb-1">
+  <a href="/">{{ _('Home') }}</a><span class="separator">/</span>
+  <a href="{{ url_for('appliances.index') }}">{{ _('Appliances') }}</a><span class="separator">/</span>
+  <a href="{{ url_for('device_retire.index') }}">{{ _('Retired devices') }}</a><span class="separator">/</span>
+  <span>{{ rec.device_name }}</span>
+</div>
+{% endblock %}
+{% macro button(endpoint, label, look='outline') %}<form method="post" class="d-inline" action="{{ url_for(endpoint, rid=rec.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-fw-{{ look }} btn-sm">{{ label }}</button></form>{% endmacro %}
+{% block content %}
+<div class="fw-page-header d-flex justify-content-between align-items-center"><div>
+  <h1 class="fw-page-title"><i class="bi bi-box-arrow-right me-2 text-accent"></i>{{ _('Retire %(name)s', name=rec.device_name) }}</h1>
+  <p class="text-muted mb-0 small">{{ _('Started by %(who)s on %(at)s: %(why)s', who=rec.started_by, at=rec.started_at|localtime('%Y-%m-%d %H:%M'), why=rec.reason) }}</p>
+</div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-fw-outline btn-sm" href="{{ url_for('appliances.detail', id=appliance.id) }}">{{ _('Open the device') }}</a>
+    <form method="post" action="{{ url_for('device_retire.cancel', rid=rec.id) }}" data-fw-confirm-form="{{ _('Stop retiring this device? It stays in SATOM and the ticks of this list are lost.') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-fw-outline btn-sm">{{ _('Do not retire it') }}</button></form>
+  </div>
+</div>
+{% if ending %}<div class="fw-alert fw-alert-warning mb-3">{{ _('%(who)s is ending this now. If nothing happens for ten minutes, end it again below: SATOM goes on where it stopped.', who=rec.ended_by) }}</div>{% endif %}
+
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('What hangs from this device') }}</span>
+    <span class="small text-muted">{{ _('%(n)s of %(all)s steps are fine', n=steps|selectattr('ok')|list|length, all=steps|length) }}</span></div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('Step') }}</th><th>{{ _('State') }}</th><th>{{ _('What SATOM knows') }}</th><th class="w-25">{{ _('Your part') }}</th></tr></thead>
+    <tbody>
+    {% for s in steps %}
+      <tr id="{{ s.key }}"><td><strong>{{ s.title }}</strong></td>
+        <td>{% if s.tick %}<span class="fw-badge fw-badge-success">{{ _('ticked') }}</span>
+          {% elif s.state == 'done' %}<span class="fw-badge fw-badge-success">{{ _('done') }}</span>
+          {% elif s.state == 'none' %}<span class="fw-badge fw-badge-secondary">{{ _('not needed') }}</span>
+          {% elif s.state == 'end' %}<span class="fw-badge fw-badge-info">{{ _('SATOM, at the end') }}</span>
+          {% elif s.state == 'unknown' %}<span class="fw-badge fw-badge-warning">{{ _('not checked') }}</span>
+          {% else %}<span class="fw-badge fw-badge-danger">{{ _('to do') }}</span>{% endif %}</td>
+        <td>{{ s.text }}
+          {% if s['items'] %}<ul class="mb-1 ps-3">{% for i in s['items'][:10] %}<li class="text-break">{{ i }}</li>{% endfor %}</ul>
+            {% if s['items']|length > 10 %}<details><summary class="small">{{ _('%(n)s more', n=s['items']|length - 10) }}</summary><ul class="mb-1 ps-3">{% for i in s['items'][10:] %}<li class="text-break">{{ i }}</li>{% endfor %}</ul></details>{% endif %}{% endif %}
+          {% if s.how %}<div class="small text-muted">{{ s.how }}</div>{% endif %}
+          {% for label, endpoint, args in s.links %}{% if may_open(endpoint) %}<a class="small me-3" href="{{ url_for(endpoint, **args) }}">{{ label }}</a>{% endif %}{% endfor %}</td>
+        <td>
+          {% if s.key == 'backup' %}{{ button('device_retire.take_backup', _('Take it from the device now'), 'outline' if s.ok else 'primary') }}
+          {% elif s.key == 'services' and s.state != 'none' %}{{ button('device_retire.read_again', _('Read the device again')) }}
+          {% elif s.key == 'dns' %}{{ button('device_retire.ask_dns', _('Ask the DNS systems')) }}
+          {% elif s.key == 'accounts' and s['items'] %}{{ button('device_retire.remove_accounts', _('Remove them on the device')) }}{% endif %}
+          {% if s.tick %}<div class="small">{{ s.tick.by }}, {{ s.tick.at[:16]|replace('T', ' ') }} UTC: {{ s.tick.note }}</div>
+            <form method="post" action="{{ url_for('device_retire.tick', rid=rec.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="step" value="{{ s.key }}"><button name="undo" value="1" class="btn btn-link btn-sm p-0">{{ _('Take the tick away') }}</button></form>
+          {% elif s.can_tick %}
+            {% if s.stale %}<div class="small text-danger">{{ _('It was ticked, but the list has changed since. Look again.') }}</div>{% endif %}
+            <form method="post" class="d-flex gap-1 mt-1" action="{{ url_for('device_retire.tick', rid=rec.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="step" value="{{ s.key }}"><input type="hidden" name="seen" value="{{ s.seen }}">
+              <input name="note" class="form-control form-control-sm" minlength="3" maxlength="300" required aria-label="{{ _('Note for %(step)s', step=s.title) }}" placeholder="{{ _('What was done, who agreed') }}"><button type="submit" class="btn btn-fw-outline btn-sm">{{ _('Tick') }}</button></form>{% endif %}</td></tr>
+      {% if s.key == 'backup' and files %}
+      <tr><td></td><td colspan="3"><details><summary class="small">{{ _('The device can no longer be reached? Accept a file SATOM already has') }}</summary>
+        <form method="post" class="row g-2 align-items-end mt-1" action="{{ url_for('device_retire.accept_backup', rid=rec.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="col-md-5"><label class="fw-form-label" for="dr-file">{{ _('File') }}</label><select id="dr-file" name="backup" class="form-select form-select-sm">{% for b in files %}<option value="{{ b.id }}">{{ b.created_at|localtime('%Y-%m-%d %H:%M') }} · {{ b.filename }} · {{ b.size_kb() }} KB</option>{% endfor %}</select></div>
+          <div class="col-md-5"><label class="fw-form-label" for="dr-old">{{ _('Why is it good enough?') }}</label><input id="dr-old" name="note" class="form-control form-control-sm" minlength="5" maxlength="300" required></div>
+          <div class="col-auto"><button type="submit" class="btn btn-fw-outline btn-sm">{{ _('Check and accept') }}</button></div></form></details></td></tr>{% endif %}
+    {% endfor %}
+    </tbody></table></div>
+</div>
+
+<div class="fw-card">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('End') }}</span></div>
+  <div class="fw-card-body">
+  {% if missing and not ending %}
+    <p class="mb-0">{{ _('Not possible yet. Still open: %(steps)s.', steps=missing|join(', ')) }}</p>
+  {% else %}
+    <p>{{ _('SATOM checks every step once more, writes the report and removes the device with its passwords. This cannot be undone: to have it back, add the device again.') }}</p>
+    <form method="post" class="row g-2 align-items-end" action="{{ url_for('device_retire.end', rid=rec.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-3"><label class="fw-form-label" for="dr-keep">{{ _('Keep the last backup for') }}</label><select id="dr-keep" name="keep" class="form-select form-select-sm">{% for d in keep_days %}<option value="{{ d }}" {{ 'selected' if d == 365 }}>{{ _('%(n)s days', n=d) }}</option>{% endfor %}</select></div>
+      <div class="col-md-4"><label class="fw-form-label" for="dr-name">{{ _('Type the name of the device: %(name)s', name=rec.device_name) }}</label><input id="dr-name" name="name" class="form-control form-control-sm" autocomplete="off" required></div>
+      <div class="col-auto"><button type="submit" class="btn btn-fw-danger btn-sm">{{ _('Remove it from SATOM') }}</button></div>
+    </form>
+  {% endif %}
+  </div>
+</div>
+{% endblock %}

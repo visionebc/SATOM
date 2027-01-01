@@ -1,0 +1,74 @@
+{# The menu of the two studios, drawn by base.html in place of the console's
+   sidebar on their pages (studio_shell: views.studio, views.diagram_studio, and the diagram pages:
+   views.diagrams, views.netarch, views.architecture).
+   Until 2026-12-29 Plugin Studio's was an "Explorer" column inside the page.
+
+   Plugin Studio: an entry with objects has a caret that unfolds them -- Apps
+   by menu group -- each a link to its page. An accordion: opening an entry
+   folds the others (studio_explorer.js). On the index page an entry switches
+   the pane in place (its href is the same pane, for a new tab); on an object's
+   page it is a plain link. Every entry asks the key its page enforces. #}
+{% set m = studio_menu() if studio_shell == 'plugin' else {} %}
+{% set _tabs = request.endpoint == 'studio.index' and pane is defined %}
+{% set _pane = pane if _tabs else m.pane %}
+{% macro _ex(key, icon, label, count=none, has_children=false) -%}
+<a class="fw-nav-item {{ 'active' if _pane == key }} {{ 'ex-entry' if has_children }} {{ 'ex-open' if has_children and _pane == key }}" href="{{ url_for('studio.index', pane=key) }}" data-pane="{{ key }}" {% if _tabs %}data-bs-toggle="list" data-bs-target="#studio-pane-{{ key }}" role="tab"{% endif %} {% if has_children %}data-ex="{{ key }}"{% endif %}>
+  <i class="bi {{ icon }} fw-nav-icon"></i><span>{{ label }}</span>{% if count is not none %}<span class="ex-count">{{ count }}</span>{% endif %}
+  {%- if has_children %}<span role="button" tabindex="0" class="ex-caret" data-ex-toggle="{{ key }}" aria-expanded="{{ 'true' if _pane == key else 'false' }}" title="{{ _('Show or hide its items') }}" aria-label="{{ _('Show or hide its items') }}"><i class="bi bi-chevron-down"></i></span>{% endif %}</a>
+{%- if has_children %}<div class="ex-children" data-ex-body="{{ key }}">{{ caller() }}</div>{% endif %}
+{%- endmacro %}
+{% macro _leaf(href, icon, name, badge='') -%}
+<a class="ex-leaf{{ ' active' if href == request.path }}" href="{{ href }}" title="{{ name }}" data-fw-fulltext="{{ name }}"{% if href == request.path %} aria-current="page"{% endif %}><i class="bi {{ icon }}"></i><span>{{ name }}</span>{% if badge %}<span class="ex-count">{{ badge }}</span>{% endif %}</a>
+{%- endmacro %}
+{% macro _app(r) -%}{{ _leaf(url_for(r.edit_endpoint, slug=r.edit_slug), r.a.icon, r.name, ('v%s' % r.published) if r.published else '') }}{%- endmacro %}
+<nav class="fw-nav studio-nav" aria-label="{{ _('Diagrams') if studio_shell == 'diagram' else _('Plugin Studio') }}">
+  <a class="fw-nav-item studio-back" href="{{ _home }}" data-own-tab-back><i class="bi bi-arrow-left fw-nav-icon"></i><span>{{ _('Back to SATOM') }}</span></a>
+  {% if studio_shell == 'diagram' %}
+  <div class="fw-nav-section fw-nav-context-label"><i class="bi bi-diagram-3 fw-nav-section-icon"></i><span>{{ _('Diagrams') }}</span></div>
+  {% filter nav_autoopen %}{% include 'studio/_diagram_entries.html' %}{% endfilter %}
+  {% else %}
+  <div class="fw-nav-section fw-nav-context-label"><i class="bi bi-code-slash fw-nav-section-icon"></i><span>{{ _('Plugin Studio') }}</span></div>
+  <div id="studio-explorer-list"{% if _tabs %} role="tablist" aria-orientation="vertical"{% endif %}>
+    {% if m.can_library %}
+    {% call _ex('apps', 'bi-app-indicator', _('Apps'), m.apps|length, true) %}
+      {% for _grp in studio_apps_grouped(m.apps) %}
+      {% if _grp.group %}
+      <details class="ex-group" data-ex-group="{{ _grp.group }}"{% if m.slug and m.slug in _grp['items']|map(attribute='edit_slug')|list %} open{% endif %}>
+        <summary title="{{ _grp.group }}" data-fw-fulltext="{{ _grp.group }}"><i class="bi bi-chevron-down ex-gcaret"></i><i class="bi bi-folder2"></i><span>{{ _grp.group }}</span><span class="ex-count">{{ _grp['items']|length }}</span></summary>
+        {% for r in _grp['items'] %}{{ _app(r) }}{% endfor %}
+      </details>
+      {% else %}{% for r in _grp['items'] %}{{ _app(r) }}{% endfor %}{% endif %}
+      {% else %}<div class="ex-empty">{{ _('No apps yet.') }}</div>
+      {% endfor %}
+    {% endcall %}
+    {% call _ex('code', 'bi-filetype-py', _('Code'), m.code|length, true) %}
+      {% for c in m.code %}{{ _leaf(url_for('script_library.edit', slug=c.slug), 'bi-filetype-py', c.name, ('v%s' % c.published) if c.published else '') }}
+      {% else %}<div class="ex-empty">{{ _('No code yet.') }}</div>{% endfor %}
+    {% endcall %}
+    {% call _ex('docs', 'bi-journal-text', _('Docs'), m.docs|length, true) %}
+      {% for r in m.docs %}{{ _leaf(url_for('studio.doc_edit', slug=r.app.slug, doc=r.doc.slug), 'bi-journal-text', r.title, ('v%s' % r.published) if r.published else '') }}
+      {% else %}<div class="ex-empty">{{ _('No articles yet.') }}</div>{% endfor %}
+    {% endcall %}
+    {{ _ex('folders', 'bi-folder2', _('Folders'), m.folders|length) }}
+    {% endif %}
+    {% if m.can_console %}{{ _ex('console', 'bi-terminal', _('Console')) }}{% endif %}
+    {% if m.can_library %}
+    {% call _ex('stores', 'bi-table', _('Data stores'), m.stores|length, true) %}
+      {% for s in m.stores %}{{ _leaf(url_for('studio.store', slug=s.slug), 'bi-table', s.name) }}
+      {% else %}<div class="ex-empty">{{ _('No data stores yet.') }}</div>{% endfor %}
+    {% endcall %}
+    {% call _ex('connections', 'bi-plug', _('Connections'), m.connections|length, true) %}
+      {% for c in m.connections %}{{ _leaf(url_for('studio.connection', slug=c.slug), 'bi-plug', c.name) }}
+      {% else %}<div class="ex-empty">{{ _('No connections yet.') }}</div>{% endfor %}
+    {% endcall %}
+    {% if m.can_directories %}{{ _ex('directories', 'bi-diagram-2', _('Sign-in directories'), m.conns|length) }}{% endif %}
+    {% call _ex('apis', 'bi-journal-code', _('API Catalog'), m.apis|length, true) %}
+      {% for x in m.apis %}{{ _leaf(url_for('studio.api', slug=x.a.slug), 'bi-journal-code', x.a.name, x.latest) }}
+      {% else %}<div class="ex-empty">{{ _('No APIs yet.') }}</div>{% endfor %}
+    {% endcall %}
+    {{ _ex('examples', 'bi-lightbulb', _('Examples'), m.examples) }}
+    {% endif %}
+  </div>
+  <script src="{{ asset('js/studio_explorer.js') }}" nonce="{{ csp_nonce }}"></script>
+  {% endif %}
+</nav>

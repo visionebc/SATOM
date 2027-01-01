@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}{{ _('Reboot') }} - {{ appliance.name }}{% endblock %}
+{% block content %}
+<div class="fw-page-header d-flex justify-content-between align-items-center">
+  <h4><i class="bi bi-power me-2"></i>{{ _('Reboot') }} — {{ appliance.name }}</h4>
+  <a href="{{ url_for('appliances.detail', id=appliance.id) }}" class="btn btn-fw-secondary btn-sm">&larr; {{ _('Back') }}</a>
+</div>
+
+<div class="fw-alert fw-alert-danger"><i class="bi bi-exclamation-octagon-fill me-1"></i>
+  {{ _('A reboot stops every service this device carries until it is back. It needs an approved change request whose window is open now.') }}</div>
+
+<div class="fw-alert fw-alert-{{ 'success' if cr_ok else 'warning' }}">
+  <i class="bi bi-{{ 'shield-check' if cr_ok else 'shield-exclamation' }} me-1"></i>
+  {% if cr_ok %}
+    <b>{{ _('Authorised by') }} {{ cr.ref or ('CR #' ~ cr.id) }}</b> — “{{ cr.title }}”, {{ _('window') }} {{ cr.window_start|localtime('%Y-%m-%d %H:%M %Z') }}{% if cr.window_end %} → {{ cr.window_end|localtime('%Y-%m-%d %H:%M %Z') }}{% endif %}.
+  {% else %}
+    <b>{{ _('Reboot is blocked.') }}</b> {{ cr_reason }}.
+    {% if cr %}<a class="alert-link" href="{{ url_for('change_requests.detail', id=cr.id) }}">{{ _('Open') }} {{ cr.ref or ('CR #' ~ cr.id) }}</a>.{% endif %}
+  {% endif %}
+</div>
+
+{% if result %}
+<div class="card shadow-sm mb-3">
+  <div class="card-header fw-card-header">{{ _('Result') }}</div>
+  <div class="card-body">
+    <div class="fw-alert fw-alert-{{ 'success' if result.ok else 'warning' }} mb-2">{{ result.summary }}</div>
+    {% if result.log %}<pre class="fw-pre small mb-0">{{ result.log }}</pre>{% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="card shadow-sm mb-3">
+  <div class="card-header fw-card-header"><span><i class="bi bi-play-circle me-2"></i>{{ _('Run now') }}</span></div>
+  <div class="card-body">
+    <p class="small text-muted">{{ plan.summary }}</p>
+    <form method="post" action="{{ url_for('appliances.reboot_run', id=appliance.id) }}" class="row g-3"
+          data-fw-confirm-form="{{ _('Reboot') }} {{ appliance.name }}?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-5">
+        <label class="form-label small mb-0" for="rb-why">{{ _('Reason (kept in the device log when it takes one)') }}</label>
+        <input class="form-control form-control-sm" name="reason" id="rb-why" maxlength="100">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small mb-0" for="rb-name">{{ _('Type the appliance name to confirm') }}</label>
+        <input class="form-control form-control-sm mono" name="confirm_name" id="rb-name" placeholder="{{ appliance.name }}" autocomplete="off">
+      </div>
+      <div class="col-md-3 d-flex align-items-end">
+        <button class="btn btn-sm btn-danger" {% if not cr_ok %}disabled title="{{ cr_reason }}"{% endif %}><i class="bi bi-power me-1"></i>{{ _('Reboot') }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-header fw-card-header"><span><i class="bi bi-calendar-event me-2"></i>{{ _('Plan it (raise a change request)') }}</span></div>
+  <div class="card-body">
+    <form method="post" action="{{ url_for('appliances.reboot_schedule', id=appliance.id) }}" class="row g-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-6"><label class="form-label small mb-0" for="rb-title">{{ _('Title') }}</label>
+        <input class="form-control form-control-sm" name="title" id="rb-title" placeholder="Reboot — {{ appliance.name }}"></div>
+      <div class="col-md-3"><label class="form-label small mb-0" for="rb-ws">{{ _('Window start') }} ({{ tz_name }})</label>
+        <input type="datetime-local" class="form-control form-control-sm" name="window_start" id="rb-ws"></div>
+      <div class="col-md-3"><label class="form-label small mb-0" for="rb-we">{{ _('Window end') }}</label>
+        <input type="datetime-local" class="form-control form-control-sm" name="window_end" id="rb-we"></div>
+      <div class="col-md-6"><label class="form-label small mb-0" for="rb-reason">{{ _('Reason') }}</label>
+        <textarea class="form-control form-control-sm" name="reason" id="rb-reason" rows="2"></textarea></div>
+      <div class="col-md-6"><label class="form-label small mb-0" for="rb-rollback">{{ _('Rollback') }}</label>
+        <textarea class="form-control form-control-sm" name="rollback" id="rb-rollback" rows="2"></textarea></div>
+      <div class="col-md-3"><label class="form-label small mb-0" for="rb-risk">{{ _('Risk') }}</label>
+        <select class="form-select form-select-sm" name="risk" id="rb-risk"><option value="high" selected>high</option><option value="medium">medium</option><option value="low">low</option></select></div>
+      <div class="col-md-3"><label class="form-label small mb-0" for="rb-owner">{{ _('Responsible') }}</label>
+        <input class="form-control form-control-sm" name="owner" id="rb-owner" placeholder="{{ current_user.username }}"></div>
+      <div class="col-12"><button class="btn btn-fw-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>{{ _('Raise change request') }}</button>
+        <span class="form-text ms-2">{{ _('It is created as a draft. Approve and schedule it from the change request page; it then runs by itself in its window.') }}</span></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

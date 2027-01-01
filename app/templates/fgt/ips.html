@@ -1,0 +1,121 @@
+{# IDS / IPS of the FortiGates (services.ips_catalog). Drawn from SATOM's hourly reading: opening a page
+   contacts no device. One template, three views: overview, signatures, policies. #}
+{% extends "base.html" %}
+{% set titles = {'overview': _('IDS / IPS'), 'signatures': _('IPS signatures'), 'policies': _('Sensors and policies')} %}
+{% block title %}{{ titles[view] }}{% endblock %}
+
+{% from 'partials/signature_macros.html' import state, sev with context %}
+{% macro when(d) %}{% if d %}{{ d|localtime('%Y-%m-%d %H:%M') }}{% else %}<span class="text-muted">{{ _('never') }}</span>{% endif %}{% endmacro %}
+{% macro read_btn(id, label) %}{% if current_user.can('config_write') %}<form method="post" action="{{ url_for('fgt.ips_read') }}" class="d-inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if id %}<input type="hidden" name="device" value="{{ id }}">{% endif %}<input type="hidden" name="back" value="{{ request.full_path }}">
+  <button class="btn btn-fw-secondary btn-sm text-nowrap"><i class="bi bi-arrow-repeat me-1"></i>{{ label }}</button></form>{% endif %}{% endmacro %}
+{% macro next(step, row) %}{% if step == 'none' %}{{ _('Nothing. It is covered.') }}
+  {% elif step == 'close_gaps' %}{{ _('Close what still gets past.') }} <a href="{{ url_for('fgt.ips_policies', device=row.appliance_id) }}">{{ _('Policies') }}</a>
+  {% elif step == 'block' %}{{ _('Set it to block: today an attack goes through.') }} <a href="{{ url_for('waf.forge_signatures') }}">{{ _('With a FORGE control') }}</a>
+  {% elif step == 'apply' %}{{ _('Add it to the sensor of the policy.') }} <a href="{{ url_for('waf.forge_signatures') }}">{{ _('With a FORGE control') }}</a>
+  {% elif step == 'update' %}{% if ips.licensed(row) %}{{ _('Update the IPS database from FortiGuard, then look again.') }}{% else %}{{ _('The IPS database is old and the licence does not update it: renew it, or deploy a signature written by FORGE.') }}{% endif %}
+  {% elif step == 'write' %}{{ _('Fortinet has none for it: write one in FORGE, if the attack is visible on the network.') }}
+  {% else %}{{ _('The last reading is too old to say. Read it now.') }}{% endif %}{% endmacro %}
+
+{% block content %}
+<div class="fw-page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <h4 class="mb-0"><i class="bi bi-shield-exclamation me-2 text-accent"></i>{{ titles[view] }}{% if view != 'overview' and appliance %} — {{ appliance.name }}{% endif %}</h4>
+  {% if fleet %}{{ read_btn(none if view == 'overview' else appliance.id, _('Read all now') if view == 'overview' else _('Read now')) }}{% endif %}
+</div>
+<ul class="nav nav-tabs mb-3">
+  {% for key, ep in [('overview', 'fgt.ips_overview'), ('signatures', 'fgt.ips_signatures'), ('policies', 'fgt.ips_policies')] %}
+  <li class="nav-item"><a class="nav-link {{ 'active' if view == key }}" {{ 'aria-current=page' if view == key }} href="{{ url_for(ep, device=appliance.id if appliance else none) }}">{{ titles[key] if key != 'overview' else _('Overview') }}</a></li>
+  {% endfor %}
+</ul>
+
+{% if not fleet %}
+<div class="fw-empty-state py-4"><div class="fw-empty-state-icon"><i class="bi bi-bricks"></i></div>
+  <div class="fw-empty-state-title">{{ _('No FortiGate yet') }}</div>
+  <div class="fw-empty-state-text">{{ _('Add a FortiGate and SATOM reads its signatures and policies every hour.') }}</div></div>
+
+{% elif view == 'overview' %}
+<p class="text-muted small">{{ _('IPS stops the attack. IDS only writes it in the log. SATOM reads every hour which signatures each FortiGate has and what its policies do with them.') }}</p>
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title"><i class="bi bi-search me-2 text-accent"></i>{{ _('Is this CVE covered?') }}</span></div>
+  <div class="fw-card-body">
+    <form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-2">
+      <div><label class="form-label small mb-1" for="ips-cve">CVE</label>
+        <input id="ips-cve" name="cve" value="{{ cve }}" class="form-control form-control-sm" placeholder="CVE-2014-6271" autocomplete="off"></div>
+      <button class="btn btn-fw-primary btn-sm">{{ _('Look it up') }}</button>
+    </form>
+    {% if cve and not valid %}<div class="alert alert-warning py-2 mb-0">{{ _('Write it as CVE-2014-6271.') }}</div>
+    {% elif cve and not found %}<p class="text-muted mb-0">{{ _('No FortiGate has been read yet.') }}</p>
+    {% elif found %}
+    <div class="table-responsive"><table class="table table-sm fw-table mb-0">
+      <thead><tr><th>FortiGate</th><th>{{ _('Today') }}</th><th>{{ _('Signatures') }}</th><th>{{ _('Protected networks') }}</th><th>{{ _('What to do') }}</th></tr></thead>
+      <tbody>{% for a, item, step in found %}<tr>
+        <td><a href="{{ url_for('fgt.ips_policies', device=a.id) }}">{{ a.name }}</a></td><td>{{ state(item.state) }}</td>
+        <td class="small">{% for s in item.signatures %}<div>{{ sev(s.severity) }} {{ s.name }} <span class="text-muted">{{ s.id }}{{ ' · FORGE' if s.custom }}</span></div>{% else %}—{% endfor %}</td>
+        <td class="small">{% for z in item.zones %}<div><code>{{ z.network }}</code>{% for g in z.gaps %}<div class="text-muted"><i class="bi bi-exclamation-triangle me-1"></i>{{ g }}</div>{% endfor %}</div>{% else %}—{% endfor %}</td>
+        <td class="small">{{ next(step, rows[a.id]) }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="small text-muted mt-2 mb-0">{{ _('It covers only what crosses the FortiGate, and it does not replace the patch.') }}</p>
+    {% endif %}
+  </div>
+</div>
+<div class="fw-card">
+  <div class="fw-card-header"><span class="fw-card-title"><i class="bi bi-bricks me-2 text-accent"></i>FortiGate</span></div>
+  <div class="table-responsive"><table class="table table-sm fw-table mb-0">
+    <thead><tr><th>{{ _('Device') }}</th><th>{{ _('IPS database') }}</th><th>{{ _('Licence') }}</th><th class="text-end">{{ _('CVEs it blocks') }}</th><th class="text-end">{{ _('CVEs it only detects') }}</th><th class="text-end">{{ _('CVEs not in use') }}</th><th>{{ _('Last reading') }}</th><th></th></tr></thead>
+    <tbody>{% for a in fleet %}{% set r = rows.get(a.id) %}{% set n = r.doc.get('counts', {}) if r else {} %}<tr>
+      <td><a href="{{ url_for('fgt.ips_signatures', device=a.id) }}">{{ a.name }}</a></td>
+      <td class="text-nowrap">{% if r and r.db_version %}<span class="mono">{{ r.db_version }}</span>{% if r.db_date %} · {{ r.db_date.strftime('%Y-%m-%d') }}{% endif %} {% if ips.db_old(r) %}<span class="fw-badge fw-badge-danger">{{ _('old') }}</span>{% endif %}{% else %}—{% endif %}</td>
+      <td>{% if not r or not r.licence %}—{% elif ips.licensed(r) %}<span class="fw-badge fw-badge-success">{{ _('valid') }}</span>{% else %}<span class="fw-badge fw-badge-danger">{{ r.licence|replace('_', ' ') }}</span>{% endif %}</td>
+      <td class="text-end">{{ n.get('block', '—') }}</td><td class="text-end">{{ n.get('detect', '—') }}</td><td class="text-end">{{ n.get('unused', '—') }}</td>
+      <td class="text-nowrap">{{ when(r.read_at if r else none) }}{% if r and r.read_at and ips.stale(r) %} <span class="fw-badge fw-badge-danger">{{ _('too old') }}</span>{% endif %}{% if r and r.error %}<div class="small text-danger text-wrap">{{ r.error }}</div>{% endif %}</td>
+      <td class="text-end">{{ read_btn(a.id, _('Read now')) }}</td></tr>{% endfor %}</tbody>
+    <tfoot><tr><td colspan="8" class="small text-muted">{{ _('Total') }}: {{ fleet|length }}</td></tr></tfoot>
+  </table></div>
+</div>
+
+{% else %}
+<form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+  <div><label class="form-label small mb-1" for="ips-dev">{{ _('Device') }}</label>
+    <select id="ips-dev" name="device" class="form-select form-select-sm" data-fw-autosubmit>{% for a in fleet %}<option value="{{ a.id }}" {{ 'selected' if a.id == appliance.id }}>{{ a.name }}</option>{% endfor %}</select></div>
+  <noscript><button class="btn btn-sm btn-fw-secondary">{{ _('Open') }}</button></noscript>
+  {% if row %}<div class="small text-muted pb-1">{{ _('IPS database') }} <span class="mono">{{ row.db_version or '?' }}</span>{% if row.db_date %} · {{ row.db_date.strftime('%Y-%m-%d') }}{% endif %}{% if ips.db_old(row) %} <span class="fw-badge fw-badge-danger">{{ _('old') }}</span>{% endif %} · {{ _('Last reading') }}: {{ when(row.read_at) }}</div>{% endif %}
+</form>
+{% if row and row.error %}<div class="fw-alert fw-alert-danger"><strong>{{ _('The last reading failed; this is the one before.') }}</strong> <code>{{ row.error }}</code></div>{% endif %}
+{% if not row or not row.read_at %}
+<div class="fw-empty-state py-4"><div class="fw-empty-state-icon"><i class="bi bi-fingerprint"></i></div>
+  <div class="fw-empty-state-title">{{ _('Not read yet') }}</div><div class="fw-empty-state-text">{{ _('SATOM reads each FortiGate every hour. Use Read now to do it at once.') }}</div></div>
+
+{% elif view == 'signatures' %}
+{% include 'partials/signature_table.html' %}
+
+{% else %}
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title"><i class="bi bi-list-check me-2 text-accent"></i>{{ _('Firewall policies that accept traffic') }}</span></div>
+  <div class="table-responsive"><table class="table table-sm fw-table mb-0">
+    <thead><tr><th>{{ _('Policy') }}</th><th>{{ _('Path') }}</th><th>{{ _('Services') }}</th><th>{{ _('Mode') }}</th><th>{{ _('Sensor') }}</th><th>{{ _('Encrypted traffic') }}</th><th>{{ _('Networks behind it') }}</th></tr></thead>
+    <tbody>{% for p in doc.policies %}{% set n = sensors.get(p.sensor) %}<tr>
+      <td><code>{{ p.id }}</code> {{ p.name }}{% if not p.enabled %} <span class="fw-badge fw-badge-secondary">{{ _('disabled') }}</span>{% endif %}</td>
+      <td class="small">{{ p.src|join(', ') }} → {{ p.dst|join(', ') }}</td><td class="small">{{ p.services|join(', ') }}</td>
+      <td>{% if not n %}<span class="fw-badge fw-badge-danger">{{ _('none') }}</span>{% elif n.block %}<span class="fw-badge fw-badge-success">IPS</span>{% elif n.detect %}<span class="fw-badge fw-badge-warning">IDS</span>{% else %}<span class="fw-badge fw-badge-secondary">{{ _('empty sensor') }}</span>{% endif %}</td>
+      <td>{{ p.sensor or '—' }}</td>
+      <td class="small">{% if p.deep %}<span class="fw-badge fw-badge-success">{{ _('inspected') }}</span>{% elif p['clear'] %}{{ _('has none') }}{% else %}<span class="fw-badge fw-badge-warning">{{ _('not inspected') }}</span>{% endif %}<div class="text-muted">{{ p.tls }}</div></td>
+      <td class="small">{% for w in p.networks %}<code class="text-nowrap">{{ w }}</code> {% endfor %}{% if p.unresolved %}<span class="text-muted">{{ _('SATOM cannot tell') }}</span>{% elif not p.networks %}—{% endif %}</td></tr>
+    {% else %}<tr><td colspan="7" class="text-muted">{{ _('No policy accepts traffic on this FortiGate.') }}</td></tr>{% endfor %}</tbody>
+    <tfoot><tr><td colspan="7" class="small text-muted">{{ _('Total') }}: {{ doc.policies|length }}</td></tr></tfoot>
+  </table></div>
+</div>
+<div class="fw-card mb-3">
+  <div class="fw-card-header d-flex flex-wrap gap-2"><span class="fw-card-title"><i class="bi bi-sliders me-2 text-accent"></i>{{ _('Sensors') }}</span>
+    <a class="btn btn-fw-secondary btn-sm ms-auto" href="{{ url_for('fgt.use_device', id=appliance.id, next=url_for('fgt.menu_page', item_key='ips')) }}">{{ _('Edit the sensors') }}</a></div>
+  <div class="table-responsive"><table class="table table-sm fw-table mb-0">
+    <thead><tr><th>{{ _('Sensor') }}</th><th class="text-end">{{ _('Entries') }}</th><th class="text-end">{{ _('Signatures it blocks') }}</th><th class="text-end">{{ _('It only detects') }}</th><th>{{ _('Used by') }}</th></tr></thead>
+    <tbody>{% for name, n in sensors|dictsort %}<tr><td>{{ name }}</td><td class="text-end">{{ n.entries }}</td><td class="text-end">{{ '{:,}'.format(n.block) }}</td><td class="text-end">{{ '{:,}'.format(n.detect) }}</td>
+      <td class="small">{% set used = [] %}{% for p in doc.policies if p.sensor == name %}{% set _x = used.append(_('policy') ~ ' ' ~ p.id) %}{% endfor %}{% for s in doc.sniffers if s.sensor == name %}{% set _x = used.append(_('sniffer on') ~ ' ' ~ s.interface) %}{% endfor %}{{ used|join(', ') or '—' }}</td></tr>{% endfor %}</tbody>
+    <tfoot><tr><td colspan="5" class="small text-muted">{{ _('Total') }}: {{ sensors|length }}</td></tr></tfoot>
+  </table></div>
+</div>
+{% if doc.sniffers %}<div class="fw-card"><div class="fw-card-header"><span class="fw-card-title"><i class="bi bi-eye me-2 text-accent"></i>{{ _('Sniffers (IDS on a mirrored port)') }}</span></div>
+  <div class="fw-card-body small">{% for s in doc.sniffers %}<div><code>{{ s.interface }}</code> → {{ s.sensor }}</div>{% endfor %}</div></div>{% endif %}
+{% endif %}
+{% endif %}
+{% endblock %}

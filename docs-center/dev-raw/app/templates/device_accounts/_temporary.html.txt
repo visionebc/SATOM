@@ -1,0 +1,39 @@
+{% set possible = [] %}{% for u in units %}{% if can_create(u.kind) and not maintenance(u) %}{% set _x = possible.append(u) %}{% endif %}{% endfor %}
+<div class="fw-card mb-3" id="card-temporary-new">
+  <div class="fw-card-header"><strong><i class="bi bi-person-plus me-1" aria-hidden="true"></i>{{ _('A user for a few hours') }}</strong></div>
+  <div class="fw-card-body">
+    <p class="small">{{ _('For a colleague or a supplier who needs a device today. SATOM creates the user, shows you the password one time, and deletes the user when the time is over. Somebody who is still signed in at that moment may stay in until the session ends.') }}</p>
+    {% if possible %}
+    <form method="post" action="{{ url_for('device_accounts.temporary_create') }}" class="row g-2 align-items-end">{{ csrf() }}
+      <div class="col-md-3"><label class="form-label small" for="tm-who">{{ _('For whom') }}</label>
+        <input class="form-control form-control-sm" id="tm-who" name="person" list="tm-people" maxlength="128" required placeholder="juan">
+        <datalist id="tm-people">{% for p in people %}<option value="{{ p }}"></option>{% endfor %}</datalist></div>
+      <div class="col-md-3"><label class="form-label small" for="tm-why">{{ _('Reason') }}</label>
+        <input class="form-control form-control-sm" id="tm-why" name="reason" minlength="5" maxlength="500" required></div>
+      <div class="col-md-3"><label class="form-label small" for="tm-rights">{{ _('Rights') }}</label>
+        <select class="form-select form-select-sm" id="tm-rights" name="rights"><option value="read">{{ _('Read only') }}</option><option value="full">{{ _('Full') }}</option></select></div>
+      <div class="col-md-3"><label class="form-label small" for="tm-h">{{ _('For') }}</label>
+        <select class="form-select form-select-sm" id="tm-h" name="hours">{% for h in hours %}<option value="{{ h }}" {{ 'selected' if h == 4 }}>{{ _('1 hour') if h == 1 else _('%(n)s hours', n=h) }}</option>{% endfor %}</select></div>
+      <div class="col-12"><span class="form-label small d-block">{{ _('On these devices') }}</span>{{ device_boxes(possible) }}</div>
+      <div class="col-12"><button class="btn btn-fw-primary btn-sm">{{ _('Create the user') }}</button></div>
+    </form>
+    {% else %}<p class="text-muted mb-0">{{ _('No device here lets SATOM create users.') }}</p>{% endif %}
+  </div>
+</div>
+<div class="fw-card mb-3" id="card-temporary-list">
+  <div class="fw-card-header"><strong>{{ _('Temporary users') }}</strong></div>
+  <div class="fw-card-body">
+    {% if temporary %}<div class="fw-table-wrapper"><table class="fw-table">
+      <thead><tr><th>{{ _('User') }}</th><th>{{ _('Device') }}</th><th>{{ _('For whom') }}</th><th>{{ _('Rights') }}</th><th>{{ _('Until (UTC)') }}</th><th>{{ _('State') }}</th><th class="actions-col"></th></tr></thead>
+      <tbody>{% for a in temporary %}<tr>
+        <td class="font-monospace">{{ a.username }}</td><td>{{ a.appliance.name }}</td>
+        <td>{{ a.person }}<div class="small text-muted">{{ _('by %(who)s: %(why)s', who=a.created_by, why=a.reason) }}</div></td>
+        <td>{{ _('Full') if a.rights == 'full' else _('Read only') }}</td><td class="small">{{ when(a.expires_at) }}</td>
+        <td>{{ state(a) }}{% if a.removed_at %}<div class="small text-muted">{{ when(a.removed_at) }}</div>{% endif %}</td>
+        <td class="actions-col">
+          {% if a.state == 'active' and not a.shown_at and a.created_by_id == current_user.id %}<form method="post" action="{{ url_for('device_accounts.temporary_show', account_id=a.id) }}" class="d-inline" data-turbo="false">{{ csrf() }}<button class="btn btn-fw-primary btn-sm">{{ _('Show the password once') }}</button></form>{% endif %}
+          {% if a.state not in ('removed', 'creating') %}{{ post(url_for('device_accounts.remove', account_id=a.id), _('Remove now'), 'bi-trash') }}{% endif %}
+        </td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<p class="text-muted mb-0">{{ _('There is no temporary user.') }}</p>{% endif %}
+  </div>
+</div>

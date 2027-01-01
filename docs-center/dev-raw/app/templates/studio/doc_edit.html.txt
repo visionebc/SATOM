@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}{{ (d.title if d else _('New article')) }} — {{ _('Docs') }} — {{ _('Plugin Studio') }} — SATOM{% endblock %}
+
+{#  Plugin Studio › Docs › an article (services.studio_docs). The Wiki's
+    editor and its script, unchanged: static/js/wiki.js drives any
+    form[data-wiki-form] -- Toast UI over the textarea, draft autosave
+    (action=draft), Publish (action=publish), Preview, 409 on a concurrent
+    save. The server side of that protocol is views.studio._doc_write.     #}
+
+{% block head %}
+<link rel="stylesheet" href="{{ asset('css/wiki.css') }}" data-turbo-track="reload">
+{% endblock %}
+
+{% block breadcrumb %}
+<div class="fw-breadcrumb mb-1">
+  <a href="/">{{ _('Home') }}</a>
+  <span class="separator">/</span>
+  <a href="{{ url_for('studio.index', pane='docs') }}">{{ _('Plugin Studio') }} · {{ _('Docs') }}</a>
+  {% if a %}<span class="separator">/</span><a href="{{ url_for('studio.app_edit', slug=a.slug) }}">{{ a.name }}</a>{% endif %}
+  <span class="separator">/</span>
+  <span>{{ d.title if d else _('New article') }}</span>
+</div>
+{% endblock %}
+
+{% set f = form or {} %}
+{% set v_title = f.title if form and 'title' in f else (d.title if d else '') %}
+{% set v_body = f.body if form and 'body' in f else (d.body if d else '') %}
+{% set v_pos = f.position if form and f.position else (d.position if d else '') %}
+{% set ui_locale = {'es': 'es', 'de': 'de', 'fr': 'fr', 'it': 'it'}.get(ui_lang or 'en', '') %}
+
+{% block content %}
+<form method="post" id="doc-editor" class="wiki-editor" data-wiki-form="page"
+      action="{{ url_for('studio.doc_edit', slug=a.slug, doc=d.slug) if d else url_for('studio.doc_new') }}"
+      {% if d %}data-article-id="{{ d.id }}"{% endif %}
+      data-preview-url="{{ url_for('studio.doc_preview') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="draft_rev" value="{{ d.draft_rev if d else 0 }}" data-wiki-rev>
+
+  <div class="fw-page-header">
+    <div>
+      <h1 class="fw-page-title"><i class="bi bi-journal-text me-2 text-accent"></i>{{ d.title if d else _('New article') }}</h1>
+      <div class="wiki-meta mt-1">
+        {% if d and d.version %}<span>{{ _('Published version') }} {{ d.version }}</span>{% else %}<span class="fw-badge fw-badge-warning">{{ _('Not published yet') }}</span>{% endif %}
+        {% if has_draft and d and d.version %}<span class="fw-badge fw-badge-warning">{{ _('Unpublished changes') }}</span>{% endif %}
+        {% if d and d.from_package %}<span class="fw-badge fw-badge-secondary" title="{{ _('Its published text came with the plugin package; editing it here keeps a newer package from replacing it') }}"><i class="bi bi-box-seam me-1"></i>{{ _('from package') }}</span>{% endif %}
+        <span class="wiki-autosave" data-wiki-autosave aria-live="polite"
+              data-saving="{{ _('Saving draft…') }}" data-saved="{{ _('Draft saved %(time)s', time='{t}') }}"
+              data-failed="{{ _('Draft not saved') }}"></span>
+      </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('studio.app_edit', slug=a.slug) ~ '#deps' if a else url_for('studio.index', pane='docs') }}">{{ _('Close') }}</a>
+      {% if center_url %}<a class="btn btn-sm btn-outline-secondary" id="doc-open-center" href="{{ center_url }}" target="_blank" rel="noopener"><i class="bi bi-book me-1"></i>{{ _('Open in the Documentation Center') }}</a>{% endif %}
+      {% if has_draft and d and d.version %}
+      <button class="btn btn-sm btn-outline-danger" formaction="{{ url_for('studio.doc_discard', slug=a.slug, doc=d.slug) }}" data-wiki-discard
+              data-confirm-text="{{ _('Discard the unpublished changes? Readers keep the published version.') }}">{{ _('Discard draft') }}</button>
+      {% endif %}
+      <button class="btn btn-sm btn-outline-secondary" name="action" value="draft">{{ _('Save draft') }}</button>
+      <button class="btn btn-fw-primary btn-sm px-4" name="action" value="publish" data-wiki-publish>{{ _('Publish') }}</button>
+    </div>
+  </div>
+  <div class="alert alert-danger py-2 small d-none" role="alert" data-wiki-error></div>
+  <div class="form-text mb-2" style="font-size:12px;">{{ _('Changes are saved automatically as a draft. The Documentation Center of this server (Plugins on this server) shows the published version to everyone who may use the app, until you publish again.') }}</div>
+
+  <div class="wiki-layout">
+    <div class="fw-card"><div class="fw-card-body">
+      <label class="form-label small mb-1" for="doc-title">{{ _('Title') }}</label>
+      <input class="form-control mb-3" id="doc-title" name="title" maxlength="200" required value="{{ v_title }}">
+
+      <div class="d-flex align-items-center mb-1">
+        <span class="form-label small mb-0 me-auto">{{ _('Text') }}</span>
+        <div class="btn-group btn-group-sm" role="group">
+          <button type="button" class="btn btn-outline-secondary active" data-wiki-tab="write">{{ _('Write') }}</button>
+          <button type="button" class="btn btn-outline-secondary" data-wiki-tab="preview" title="{{ _('Exactly as readers will see it') }}">{{ _('Preview') }}</button>
+        </div>
+      </div>
+      <div class="wiki-rich" data-wiki-rich
+           data-lib-js="{{ asset('vendor/toastui-editor/toastui-editor-all.min.js') }}"
+           data-lib-css="{{ asset('vendor/toastui-editor/toastui-editor.css') }}"
+           {% if ui_locale %}data-lib-i18n="{{ asset('vendor/toastui-editor/i18n/' ~ ui_locale ~ '-' ~ ui_locale ~ '.js') }}" data-lang="{{ ui_locale }}"{% endif %}
+           data-no-upload="{{ _('Pasted or dropped files are not stored with the article. Link the image by its https:// address instead.') }}"
+           data-loading="{{ _('Loading the editor…') }}"></div>
+      {# Without JavaScript (or if the editor fails to load) this is the editor. #}
+      <textarea class="form-control wiki-source" name="body" data-wiki-body maxlength="{{ max_body }}">{{ v_body }}</textarea>
+      <div class="wiki-preview wiki-body d-none" data-wiki-preview data-loading="{{ _('Rendering…') }}"></div>
+      <div class="form-text" style="font-size:11px;">{{ _('Headings, lists, tables, code blocks and links; switch to Markdown at the bottom of the editor. HTML is shown as text. Headings (##) become the article\'s "On this page" list. Do not paste passwords, keys or tokens: everyone who may use the app reads it, and the plugin package carries it.') }}</div>
+    </div></div>
+
+    <aside class="d-flex flex-column gap-3">
+      <div class="fw-card"><div class="fw-card-body">
+        <label class="form-label small mb-1" for="doc-app">{{ _('App') }}</label>
+        {% if a %}
+        <div id="doc-app"><a href="{{ url_for('studio.app_edit', slug=a.slug) }}#deps"><i class="bi {{ a.icon }} me-1"></i>{{ a.name }}</a> <code class="small">{{ a.slug }}</code></div>
+        <div class="form-text mb-3" style="font-size:11px;">{{ _('The article is a dependency of this app: listed in its Dependencies tab, deleted with it and carried in its package.') }}</div>
+        <label class="form-label small mb-1" for="doc-position">{{ _('Order') }}</label>
+        <input class="form-control form-control-sm" type="number" min="0" max="100000" step="1" id="doc-position" name="position" value="{{ v_pos }}">
+        <div class="form-text" style="font-size:11px;">{{ _('Lower numbers come first in the app\'s documentation.') }}</div>
+        {% else %}
+        <select class="form-select form-select-sm" id="doc-app" name="app" required>
+          <option value="">{{ _('Pick an app…') }}</option>
+          {% for x in apps %}<option value="{{ x.slug }}" {{ 'selected' if f.app == x.slug }}>{{ x.name }} ({{ x.slug }})</option>{% endfor %}
+        </select>
+        <div class="form-text" style="font-size:11px;">{{ _('The app this article documents. It cannot be changed afterwards.') }}</div>
+        {% endif %}
+      </div></div>
+      {% if d %}
+      <div class="fw-card"><div class="fw-card-body small">
+        <div class="mb-1"><span class="text-muted">{{ _('Id') }}:</span> <code>{{ d.slug }}</code></div>
+        <div class="mb-1"><span class="text-muted">{{ _('Last change') }}:</span> {{ d.updated_at.strftime('%Y-%m-%d %H:%M') }} UTC · {{ d.updated_by }}</div>
+        {% if d.version %}<div><span class="text-muted">{{ _('Published') }}:</span> {{ d.published_at.strftime('%Y-%m-%d %H:%M') if d.published_at else '' }} UTC · {{ d.published_by }}</div>{% endif %}
+      </div></div>
+      {% endif %}
+    </aside>
+  </div>
+</form>
+
+{% if d %}
+<div class="d-flex gap-2 mt-3 justify-content-end">
+  {% if d.version %}
+  <form method="post" action="{{ url_for('studio.doc_unpublish', slug=a.slug, doc=d.slug) }}" data-wiki-confirm="{{ _('Take this article out of the Documentation Center? Its text stays here as a draft.') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-sm btn-outline-secondary" id="doc-unpublish"><i class="bi bi-eye-slash me-1"></i>{{ _('Unpublish') }}</button>
+  </form>
+  {% endif %}
+  <form method="post" action="{{ url_for('studio.doc_delete', slug=a.slug, doc=d.slug) }}" data-wiki-confirm="{{ _('Delete this article for good?') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-sm btn-outline-danger" id="doc-delete"><i class="bi bi-trash me-1"></i>{{ _('Delete') }}</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset('js/wiki.js') }}"></script>
+{% endblock %}

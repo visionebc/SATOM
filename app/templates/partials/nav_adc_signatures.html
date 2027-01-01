@@ -1,0 +1,16 @@
+{# Signatures — first group of the FortiADC ADOM, right below the device, as IDS / IPS is in the FortiGate one
+   (operator, 2026-12-30). Two lists from SATOM's hourly reading (services/adc_signatures.py) and the live policies. #}
+{% if current_user and current_user.can('protection.view') and may_open('adc.signatures') %}
+{% set _here = request.endpoint == 'adc.signatures' %}{% set _view = request.args.get('view') if request.args.get('view') in ('web', 'ips') else none %}
+<div class="fw-nav-context" data-nav-context="Signatures"><div class="fw-nav-group-body">
+<div class="fw-nav-subgroup {{ 'open' if _here or request.endpoint == 'waf.forge_signatures' }}" data-nav-subgroup="Signatures">
+  <button type="button" class="fw-nav-item fw-nav-subtoggle"><i class="bi bi-fingerprint fw-nav-icon"></i><span>{{ _('Signatures') }}</span><i class="bi bi-chevron-down fw-nav-caret"></i></button>
+  <div class="fw-nav-subgroup-body">
+    {% for v, icon, label in [('web', 'bi-globe', _('Web attacks')), ('ips', 'bi-shield-exclamation', _('IPS signatures')), (none, 'bi-sliders', _('Signature policies'))] %}
+    <a class="fw-nav-item {{ 'active' if _here and _view == v }}" href="{{ url_for('adc.signatures', view=v) }}"><i class="bi {{ icon }} fw-nav-icon"></i><span>{{ label }}</span></a>
+    {% endfor %}
+    {% if may_open('waf.forge_signatures') %}<a class="fw-nav-item {{ 'active' if request.endpoint == 'waf.forge_signatures' }}" href="{{ url_for('waf.forge_signatures', _adom=product.key) }}"><i class="bi bi-hammer fw-nav-icon"></i><span>{{ _('FORGE signatures') }}</span></a>{% endif %}
+  </div>
+</div>
+</div></div>
+{% endif %}

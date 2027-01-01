@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Structure') }} — FortiADC{% endblock %}
+
+{% block content %}
+{% set api_tab = 'structure' %}
+{% include 'partials/adc_api_nav_tabs.html' %}
+
+<div class="fw-page-header">
+  <div>
+    <h1 class="fw-page-title"><i class="bi bi-diagram-3 me-2 text-accent"></i>{{ _('How a virtual server is made up') }}</h1>
+    <p class="text-muted mb-0" style="font-size:13px;">
+      {{ _('Every object a FortiADC virtual server can use, and the parameter that names it, checked on FortiADC 8.0.4. Clone / Migrate follows this same tree.') }}
+    </p>
+  </div>
+  <span class="fw-badge fw-badge-secondary">{{ _('%(a)s of %(b)s tables in the registry', a=registered, b=total) }}</span>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="fw-card">
+      <div class="fw-card-header"><span class="fw-card-title"><i class="bi bi-list-nested me-2"></i>{{ _('Dependency Tree') }}</span></div>
+      <pre style="margin:0; padding:14px; font-size:12px; line-height:1.5; overflow:auto; max-height:760px;">{{ box }}</pre>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="fw-card">
+      <div class="fw-card-header">
+        <span class="fw-card-title"><i class="bi bi-table me-2"></i>{{ _('Objects') }}</span>
+        <input autocomplete="off" type="search" id="adc-st-q" class="form-control form-control-sm" style="max-width:260px;"
+               placeholder="{{ _('Search…') }}" aria-label="{{ _('Search…') }}">
+      </div>
+      <div class="table-responsive" style="max-height:760px;">
+        <table class="fw-table" id="adc-st">
+          <thead><tr><th>{{ _('Object') }}</th><th>{{ _('Named by') }}</th><th>{{ _('When cloned') }}</th><th>{{ _('Table') }}</th></tr></thead>
+          <tbody>
+            {% for r in rows %}
+            <tr>
+              <td style="padding-left:{{ 8 + r.depth * 16 }}px;{{ ' font-weight:600;' if r.depth == 0 }}">{{ r.node.label }}</td>
+              <td><code>{{ r.node.via }}</code></td>
+              <td class="text-muted">{{ r.node.section }}</td>
+              <td><code>{{ r.node.key }}</code>{% if not r.node.in_registry %} <span class="fw-badge fw-badge-warning">{{ _('not in the registry') }}</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+document.getElementById('adc-st-q').addEventListener('input', function () {
+  var q = this.value.toLowerCase();
+  document.querySelectorAll('#adc-st tbody tr').forEach(function (tr) {
+    tr.hidden = tr.textContent.toLowerCase().indexOf(q) < 0;
+  });
+});
+</script>
+{% endblock %}

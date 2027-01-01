@@ -1,0 +1,359 @@
+#!/usr/bin/env python3
+"""{device} seeding — ROUND 2. Schema-driven from waf_specs.json (exact field names)
++ targeted fixes for non-WAF objects. Re-runs the whole set; existing objects
+report as duplicates. Lab box, best-effort, every failure logged."""
+import json, sys
+sys.path.insert(0, "/opt/satom")
+from urllib.parse import quote
+from dotenv import load_dotenv
+load_dotenv("/opt/satom/.env")
+from app import create_app  # noqa: E402
+
+SPECS = json.load(open("/opt/satom/app/registry/data/waf_specs.json"))
+KINDS = SPECS["kinds"]
+KBC = SPECS["kind_by_coll"]
+
+APP = create_app(); APP.app_context().push()
+from app.models import Appliance  # noqa: E402
+from app.clients.fortiweb import FortiWebClient  # noqa: E402
+c = FortiWebClient(Appliance.query.get(6), timeout=25)
+B = "/api/v2.0/"
+OK, DUP, FAIL = [], [], []
+CREATED = set()
+
+
+def _err(r):
+    try:
+        j = r.json()
+    except Exception:
+        return f"HTTP {r.status_code}"
+    if r.status_code >= 400 and not isinstance(j, dict):
+        return f"HTTP {r.status_code}"
+    code = None
+    if isinstance(j, dict):
+        if "errcode" in j:
+            code = j["errcode"]
+        elif isinstance(j.get("results"), dict) and "errcode" in j["results"]:
+            code = j["results"]["errcode"]
+    if code not in (None, 0):
+        msg = (j.get("results", {}) or {}).get("message") if isinstance(j.get("results"), dict) else j.get("message")
+        return f"errcode {code} {msg}"
+    if r.status_code >= 400:
+        return f"HTTP {r.status_code}"
+    return None
+
+
+def post(label, coll, data, mkey=None, name=None):
+    p = B + "cmdb/" + coll + (f"?mkey={quote(str(mkey), safe='')}" if mkey else "")
+    try:
+        r = c.post(p, {"data": data}); e = _err(r)
+    except Exception as exc:
+        e = f"EXC {exc}"
+    tag = name or data.get("name") or label
+    if e is None:
+        OK.append(label); CREATED.add(tag); print(f"  + {label}"); return True
+    if e and ("duplicate" in e.lower() or " -5 " in f" {e} " or "already" in e.lower()):
+        DUP.append(label); CREATED.add(tag); print(f"  = {label}"); return True
+    FAIL.append((label, e)); print(f"  ! {label}: {e}"); return False
+
+
+def put(label, coll, data, mkey=None):
+    p = B + "cmdb/" + coll + (f"?mkey={quote(str(mkey), safe='')}" if mkey else "")
+    try:
+        r = c.put(p, {"data": data}); e = _err(r)
+    except Exception as exc:
+        e = f"EXC {exc}"
+    if e is None:
+        OK.append(label); print(f"  ~ {label}"); return True
+    FAIL.append((label, e)); print(f"  ! {label}: {e}"); return False
+
+
+def _val_for(kind, field):
+    """Heuristic value for a scalar field, using the schema's enums."""
+    v = KINDS.get(kind, {})
+    if field in v.get("enums", {}):
+        opts = v["enums"][field]
+        # prefer a benign default
+        for pref in ("alert", "plain", "disable", "None"):
+            if pref in opts:
+                return pref
+        return opts[0]
+    if field in v.get("toggles", []):
+        return "disable"
+    if field in v.get("numbers", []):
+        return 10
+    f = field.lower()
+    if any(x in f for x in ("request-url", "request-file", "protected-url", "url-pattern",
+                            "url-path", "authentication-url")):
+        return "/lab"
+    if f == "url":
+        return "/lab"
+    if "prefix" in f:
+        return "/api"
+    if "argument" in f or "parameter" in f or "username" in f:
+        return "lab_field"
+    if "email" in f:
+        return "lab@example.net"
+    if f in ("host", "hostname-ip"):
+        return "{host}.example.net"
+    if f.endswith("-ip") or f == "ip" or "ip-range" in f:
+        return "{ip}"
+    if "port" in f:
+        return 8080
+    if f in ("value", "data-value", "req-message-name", "rsp-message-name"):
+        return "lab"
+    if f == "name":
+        return "lab"
+    return "lab"
+
+
+def build(kind, extra=None, want_host=False):
+    """Build a full payload for *kind* from field_order. Refs only when their
+    target exists in CREATED; host-status left disabled so host isn't required."""
+    v = KINDS.get(kind)
+    if not v:
+        return dict(extra or {})
+    body = {}
+    for f in v.get("field_order", []):
+        if f in ("name", v.get("identity_key")):
+            continue
+        if f in v.get("refs", {}):
+            continue  # refs handled by caller/extra only
+        if f == "host" and not want_host:
+            continue
+        if f.endswith("-status") and f in v.get("toggles", []):
+            body[f] = "disable"
+            continue
+        body[f] = _val_for(kind, f)
+    if extra:
+        body.update(extra)
+    return body
+
+
+def create_named(label, kind, name, extra=None, want_host=False):
+    coll = KINDS[kind]["collection"]
+    body = build(kind, extra, want_host)
+    body["name"] = name
+    return post(label, coll, body, name=name)
+
+
+def add_item(label, kind, parent, extra=None, name=None):
+    coll = KINDS[kind]["collection"]
+    body = build(kind, extra)
+    return post(label, coll, body, mkey=parent, name=name)
+
+
+def sec(t):
+    print(f"\n### {t}")
+
+
+# ══════════════════ NON-WAF FIXES (system / user / server-policy) ══════════════════
+sec("System / User fixes")
+put("dns", "system/dns", {"primary": "{ip}", "secondary": "8.8.8.8"})
+# v-zone needs interface
+post("v-zone", "system/v-zone", {"name": "vz-lab", "interface": "port2"})
+# alertmail is a config.* monitor path — use cmdb setting instead: skip (no cmdb obj)
+# local users: FortiWeb wire = type + passwd
+for u in ("webuser1", "webuser2", "apiuser1"):
+    post(f"local user {u}", "user/local-user",
+         {"name": u, "type": "password", "passwd": "Passw0rd!23"}, name=u)
+# ldap-user: needs server + more
+post("ldap-user ldap-corp", "user/ldap-user",
+     {"name": "ldap-corp", "server": "{ip}", "port": 389, "common-name": "cn",
+      "dn": "dc=visionebc,dc=mx", "type": "simple"})
+# user-group members: type + name of member
+for u in ("webuser1", "webuser2"):
+    if u in CREATED:
+        post(f"grp-web member {u}", "user/user-group/members",
+             {"type": "local", "name": u}, mkey="grp-web", name=f"gm:{u}")
+# static route: dst as ip+mask separate? try 'dst'/'gateway' correct forms
+post("static route", "router/static",
+     {"id": 5, "dst": "192.0.2.0 255.255.255.0", "gateway": "{ip}", "device": "port1"},
+     name="route:testnet")
+
+# ══════════════════ IP PROTECTION (schema-correct) ══════════════════
+sec("IP Protection")
+if "org-std" not in CREATED:
+    pass
+# CORS allowed-origins item: protocol + origin-name + port
+if post("allowed-origins org-std", "waf/allowed-origins", {"name": "org-std"}, name="org-std"):
+    add_item("org item", "cors_origin_item", "org-std",
+             {"protocol": "HTTPS", "origin-name": "{host}.example.net", "port": 443})
+# bot exception element (correct enum wire values)
+if "bot-exc" in CREATED or post("bot exception", "waf/bot-mitigation-exception",
+                                {"name": "bot-exc"}, name="bot-exc"):
+    add_item("bot-exc element", "bot_exception_element_item", "bot-exc",
+             {"match-target": "URI", "operator": "String Match", "value": "/partner-api",
+              "concatenate-type": "or"})
+
+# ══════════════════ WAF named rules (schema-driven) then their bind policies ══════════════════
+sec("WAF rules (schema-driven)")
+# MITB rule uses request-url
+create_named("mitb rule mitb-r1", "mitb_rule", "mitb-r1", {"request-url": "/login"})
+if "mitb-r1" in CREATED:
+    add_item("mitb param", "mitb_rule_parameter_item", "mitb-r1", name="mitbparam")  # subtable
+create_named("cors rule cors-r1", "cors_protection_rule", "cors-r1",
+             {"allowed-origins-list": "org-std"} if "org-std" in CREATED else None)
+create_named("websocket rule ws-r1", "websocket_security_rule", "ws-r1", {"url-type": "plain", "url": "/ws"})
+create_named("link-cloak rule lc-r1", "link_cloaking_rule", "lc-r1", {"url-type": "plain", "url-pattern": "/assets"})
+create_named("input-rule ir-r1", "parameter_input_rule", "ir-r1", {"request-file": "/form"})
+create_named("hidden-fields rule hf-r1", "hidden_field_rule", "hf-r1", {"request-file": "/form"})
+create_named("file-upload rule fu-r1", "file_security_rule", "fu-r1",
+             {"type": "block-file-types", "request-file": "/upload"})
+create_named("xml-validation rule xv-r1", "xml_protection_rule", "xv-r1", {"request-file": "/soap"})
+create_named("json-validation rule jv-r1", "json_protection_rule", "jv-r1", {"request-file": "/api"})
+create_named("grpc rule grpc-r1", "grpc_security_rule", "grpc-r1", {"url": "/grpc"})
+create_named("user-tracking rule ut-r1", "user_tracking_rule", "ut-r1",
+             {"authentication-url": "/login", "username-parameter": "user",
+              "password-parameter": "pass"})
+create_named("api-user au-1", "api_user", "au-1", {"email": "au1@example.net"})
+
+sec("WAF rule sub-tables")
+if "hf-r1" in CREATED:
+    add_item("hf field name", "hidden_field_name_item", "hf-r1", {"argument": "csrf_token"})
+if "fu-r1" in CREATED:
+    add_item("fu file-type", "file_security_rule_file_type_item", "fu-r1", name="futype")
+
+sec("WAF binding policies (rule-list rows now use correct field names)")
+BINDS = [
+    ("cors-full", "waf/cors-protection-policy", "cors_protection_rule__bind", "cors-rule", "cors-r1"),
+    ("ws-full", "waf/websocket-security.policy", "websocket_security_rule__bind", "rule", "ws-r1"),
+    ("mitb-full", "waf/mitb-policy", "mitb_rule__bind", "mitb-rule", "mitb-r1"),
+    ("ue-full", "waf/url-encryption.url-encryption-policy", "url_encryption_rule__bind", "rule", "ue-r1"),
+    ("hf-full", "waf/hidden-fields-protection", "hidden_field_rule__bind", "hidden-field-rule", "hf-r1"),
+    ("pv-full", "waf/parameter-validation-rule", "parameter_input_rule__bind", "input-rule", "ir-r1"),
+    ("fu-full", "waf/file-upload-restriction-policy", "file_security_rule__bind", "file-upload-restriction-rule", "fu-r1"),
+    ("xv-full", "waf/xml-validation.policy", "xml_protection_rule__bind", "input-rule", "xv-r1"),
+    ("jv-full", "waf/json-validation.policy", "json_protection_rule__bind", "input-rule", "jv-r1"),
+    ("grpc-full", "waf/grpc-security.policy", "grpc_security_rule__bind", "rule", "grpc-r1"),
+    ("ut-full", "waf/user-tracking.policy", "user_tracking_rule__bind", "input-rule", "ut-r1"),
+]
+for parent_name, parent_coll, item_kind, field, target in BINDS:
+    if parent_name not in CREATED:
+        post(f"{parent_name} (ensure)", parent_coll, {"name": parent_name}, name=parent_name)
+    if target in CREATED and item_kind in KINDS:
+        sub_coll = KINDS[item_kind]["collection"]
+        post(f"{parent_name} bind {target}", sub_coll, {field: target},
+             mkey=parent_name, name=f"{parent_name}:{target}")
+
+# api-user-group members + api-rules
+if "aug-std" in CREATED and "au-1" in CREATED:
+    post("aug member", KINDS["api_user__bind"]["collection"], {"api-user-name": "au-1"},
+         mkey="aug-std", name="aug:au-1")
+# api-rules requires api-key verification enabled — create rule WITHOUT user-group ref
+create_named("api-rules ar-1", "api_policy_rule", "ar-1", {})
+if "ar-1" in CREATED:
+    add_item("ar-1 url-prefix", "api_policy_rule_match_url_prefixes_item", "ar-1",
+             {"frontend-prefix": "/api", "backend-prefix": "/api"})
+    if "api-full" in CREATED:
+        post("api-full rule", KINDS["api_policy_rule_item"]["collection"], {"api-rule": "ar-1"},
+             mkey="api-full", name="apifull:ar-1")
+
+# http-header-security list item
+if "hhs-full" in CREATED:
+    post("hhs item", KINDS["http_header_security_item"]["collection"],
+         {"name": "X-Frame-Options", "value": "SAMEORIGIN", "request-status": "disable"},
+         mkey="hhs-full", name="hhs:xfo")
+
+# csrf urls (need request-url)
+if "csrf-full" in CREATED:
+    post("csrf url", KINDS["csrf_url_item"]["collection"],
+         {"host-status": "disable", "request-url": "/checkout", "request-type": "plain"},
+         mkey="csrf-full", name="csrf:url")
+# padding-oracle url
+if "po-full" in CREATED:
+    post("po url", KINDS["padding_url_item"]["collection"],
+         {"host-status": "disable", "url-type": "plain", "protected-url": "/token", "target": "URL"},
+         mkey="po-full", name="po:url")
+# file custom-type match
+if "ft-custom" in CREATED:
+    post("ft-custom match", KINDS["file_security_file_type_match_item"]["collection"],
+         {"offset-from": "start", "offset": 0, "operation": "match", "data-type": "string",
+          "data-value": "LABFILE", "concatenate-type": "and"}, mkey="ft-custom", name="ft:match")
+
+# WPP now that many refs exist
+sec("WPP retry")
+WPP_REFS = {
+    "signature-rule": "sig-full", "http-protocol-parameter-restriction": "hpc-full",
+    "x-forwarded-for-rule": "xff-std", "allow-method-policy": "am-std",
+    "ip-list-policy": "ipl-std", "geo-block-list-policy": "geo-std",
+    "url-access-policy": "uap-std", "custom-access-policy": "cap-std",
+    "application-layer-dos-prevention": "dos-full", "bot-mitigate-policy": "bot-full",
+    "syntax-based-attack-detection": "sbd-full", "http-header-security": "hhs-full",
+    "cors-protection-policy": "cors-full", "cookie-security-policy": "cookie-std",
+    "websocket-security-policy": "ws-full", "mitb-protection": "mitb-full",
+    "csrf-protection": "csrf-full", "padding-oracle": "po-full",
+    "url-encryption-policy": "ue-full", "link-cloaking-policy": "lc-full",
+    "hidden-fields-protection": "hf-full", "parameter-validation-rule": "pv-full",
+    "file-upload-policy": "fu-full", "file-exception-policy": "fexc-full",
+    "webshell-detection-policy": "wsd-full", "xml-validation-policy": "xv-full",
+    "json-validation-policy": "jv-full", "openapi-validation-policy": "oa-full",
+    "api-management-policy": "api-full", "grpc-policy": "grpc-full",
+    "url-rewrite-policy": "urw-full", "http-authen-policy": "ha-full",
+    "file-compress-rule": "comp-full", "user-tracking-policy": "ut-full",
+    "threat-score-profile": "tsp-std",
+}
+# check which targets exist live on the box
+existing = set()
+for ep in ("web-protection-profile.inline-protection",):
+    pass
+live_targets = set()
+for coll in set(KINDS[k]["collection"] for k in KINDS):
+    pass
+# query live existence of each ref target by GET-listing its collection once per coll
+target_colls = {}
+REF_COLL = {  # wpp field -> collection to check target in
+    "signature-rule": "waf/signature", "http-protocol-parameter-restriction": "waf/http-protocol-parameter-restriction",
+    "x-forwarded-for-rule": "waf/x-forwarded-for", "allow-method-policy": "waf/allow-method-policy",
+    "ip-list-policy": "waf/ip-list", "geo-block-list-policy": "waf/geo-block-list",
+    "url-access-policy": "waf/url-access.url-access-policy", "custom-access-policy": "waf/custom-access.policy",
+    "application-layer-dos-prevention": "waf/application-layer-dos-prevention",
+    "bot-mitigate-policy": "waf/bot-mitigate-policy", "syntax-based-attack-detection": "waf/syntax-based-attack-detection",
+    "http-header-security": "waf/http-header-security", "cors-protection-policy": "waf/cors-protection-policy",
+    "cookie-security-policy": "waf/cookie-security", "websocket-security-policy": "waf/websocket-security.policy",
+    "mitb-protection": "waf/mitb-policy", "csrf-protection": "waf/csrf-protection",
+    "padding-oracle": "waf/padding-oracle", "url-encryption-policy": "waf/url-encryption.url-encryption-policy",
+    "link-cloaking-policy": "waf/link-cloaking.link-cloaking-policy", "hidden-fields-protection": "waf/hidden-fields-protection",
+    "parameter-validation-rule": "waf/parameter-validation-rule", "file-upload-policy": "waf/file-upload-restriction-policy",
+    "file-exception-policy": "waf/file-exception-policy", "webshell-detection-policy": "waf/webshell-detection-policy",
+    "xml-validation-policy": "waf/xml-validation.policy", "json-validation-policy": "waf/json-validation.policy",
+    "openapi-validation-policy": "waf/openapi-validation-policy", "api-management-policy": "waf/api-policy",
+    "grpc-policy": "waf/grpc-security.policy", "url-rewrite-policy": "waf/url-rewrite.url-rewrite-policy",
+    "http-authen-policy": "waf/http-authen.http-authen-policy", "file-compress-rule": "waf/file-compress-rule",
+    "user-tracking-policy": "waf/user-tracking.policy", "threat-score-profile": "server-policy/pattern.threat-score-profile",
+}
+name_cache = {}
+def live_names(coll):
+    if coll in name_cache:
+        return name_cache[coll]
+    try:
+        r = c.get(B + "cmdb/" + coll)
+        res = r.json().get("results", [])
+        names = {x.get("name") for x in res} if isinstance(res, list) else set()
+    except Exception:
+        names = set()
+    name_cache[coll] = names
+    return names
+
+live_refs = {}
+for field, target in WPP_REFS.items():
+    coll = REF_COLL.get(field)
+    if coll and target in live_names(coll):
+        live_refs[field] = target
+print(f"  WPP live refs: {len(live_refs)}/{len(WPP_REFS)}")
+missing = sorted(set(WPP_REFS) - set(live_refs))
+if missing:
+    print(f"  still missing: {missing}")
+
+# create minimal WPP then PUT each ref so a bad one can't sink the rest
+if "wpp-full-lab" not in live_names("waf/web-protection-profile.inline-protection"):
+    post("WPP wpp-full-lab (minimal)", "waf/web-protection-profile.inline-protection",
+         {"name": "wpp-full-lab"}, name="wpp-full-lab")
+for field, target in live_refs.items():
+    put(f"wpp ref {field}={target}", "waf/web-protection-profile.inline-protection",
+        {field: target}, mkey="wpp-full-lab")
+
+print("\n" + "=" * 60)
+print(f"OK: {len(OK)}   dup: {len(DUP)}   FAILED: {len(FAIL)}")
+for label, e in FAIL:
+    print(f"  - {label}: {e}")

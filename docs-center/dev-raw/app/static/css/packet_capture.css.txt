@@ -1,0 +1,37 @@
+/* Monitoring › Packet capture (2026-12-06). Drawn in the Observability shell:
+   every colour is an --obs-* token (app/observability_lab/static/css/theme.css). */
+.pc-lead { max-width: 960px; }
+.pc-grid { display: grid; grid-template-columns: minmax(320px, 520px) 1fr; gap: 12px; align-items: start; }
+@media (max-width: 1100px) { .pc-grid { grid-template-columns: 1fr; } }
+.pc-h { font-size: .82rem; text-transform: uppercase; letter-spacing: .06em; color: var(--obs-text-2); margin: 0 0 .7rem; }
+.pc-h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--obs-text-3); margin-bottom: .3rem; }
+.pc-mono { font-family: var(--obs-mono); }
+.pc-err { color: var(--obs-err); }
+.pc-key { width: auto; min-width: 220px; }
+.pc-dfilter { flex: 1 1 360px; }
+.pc-dfilter.is-bad { border-color: var(--obs-err); }
+.pc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pc-chip { font-family: var(--obs-mono); font-size: .72rem; padding: 1px 8px; }
+
+.pc-split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); gap: 12px; }
+@media (max-width: 1200px) { .pc-split { grid-template-columns: 1fr; } }
+.pc-list { max-height: 70vh; overflow: auto; }
+.pc-side { max-height: 70vh; overflow: auto; }
+.pc-table { font-size: .78rem; }
+.pc-packets td { font-family: var(--obs-mono); white-space: nowrap; }
+.pc-packets td.pc-info { white-space: normal; min-width: 260px; }
+.pc-packets tr { cursor: pointer; }
+.pc-packets tr.is-selected td { background: var(--obs-accent-soft); }
+.pc-addr { all: unset; cursor: pointer; border-bottom: 1px dotted var(--obs-text-3); }
+.pc-addr:hover, .pc-addr:focus-visible { color: var(--obs-accent); outline: none; }
+.pc-detail { font-size: .74rem; white-space: pre; max-height: 62vh; overflow: auto; margin: 0; }
+
+.pc-follow { font-family: var(--obs-mono); font-size: .76rem; }
+.pc-chunk { white-space: pre-wrap; word-break: break-all; margin: 0 0 4px; padding: 4px 8px; border-radius: var(--obs-radius-sm); border-left: 3px solid; }
+.pc-chunk.side-0 { color: var(--obs-text); background: var(--obs-err-bg); border-color: var(--obs-err); }
+.pc-chunk.side-1 { color: var(--obs-text); background: var(--obs-ok-bg); border-color: var(--obs-ok); margin-left: 24px; }
+.pc-legend .side-0 { color: var(--obs-err); }
+.pc-legend .side-1 { color: var(--obs-ok); }
+.pc-examples { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pc-guide summary { cursor: pointer; color: var(--obs-accent); }
+.pc-guide .pc-chip-ex { white-space: nowrap; }

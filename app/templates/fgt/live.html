@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% set titles = {'policies': _('Traffic per policy'), 'interfaces': _('Interfaces'), 'ha': _('High availability'), 'certificates': _('Certificates')} %}
+{% block title %}{{ titles[view] }} — {{ appliance.name }}{% endblock %}
+
+{% macro size(n) %}{% if n is none %}<span class="text-muted">—</span>{% elif n < 1000 %}{{ n|int }} B{% else %}{{ n|filesizeformat }}{% endif %}{% endmacro %}
+{% macro count(n) %}{% if n is none %}<span class="text-muted">—</span>{% else %}{{ '{:,}'.format(n|int) }}{% endif %}{% endmacro %}
+{% macro refused(err) %}<div class="fw-alert fw-alert-danger"><strong>{{ _('The device refused the read.') }}</strong> <code>{{ err }}</code></div>{% endmacro %}
+
+{% block content %}
+<div class="fw-page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <h4 class="mb-0"><i class="bi bi-bricks me-2"></i>{{ appliance.name }} — {{ titles[view] }}</h4>
+  <a href="{{ url_for('appliances.detail', id=appliance.id) }}" class="btn btn-fw-secondary btn-sm">&larr; {{ _('Device') }}</a>
+</div>
+
+<ul class="nav nav-tabs mb-3">
+  {% for key, ep in [('policies', 'fgt.policy_traffic'), ('interfaces', 'fgt.interfaces'), ('ha', 'fgt.ha'), ('certificates', 'fgt.certificates')] %}
+  <li class="nav-item"><a class="nav-link {{ 'active' if view == key }}" {{ 'aria-current=page' if view == key }} href="{{ url_for(ep, id=appliance.id) }}">{{ titles[key] }}</a></li>
+  {% endfor %}
+</ul>
+
+{% if view == 'policies' %}
+{% if data.error %}{{ refused(data.error) }}{% else %}
+<div class="card shadow-sm mb-3">
+  <div class="card-header fw-card-header d-flex align-items-center gap-2 flex-wrap">
+    <span>{{ _('Busiest policies') }}</span>
+    <div class="btn-group btn-group-sm ms-auto" role="group" aria-label="{{ _('Unit') }}">
+      <button type="button" class="btn btn-fw-secondary active" data-metric="bytes" aria-pressed="true">{{ _('Traffic') }}</button>
+      <button type="button" class="btn btn-fw-secondary" data-metric="packets" aria-pressed="false">{{ _('Packets') }}</button>
+    </div>
+  </div>
+  <div class="card-body">
+    <div style="height:260px"><canvas id="fgt-chart" role="img" aria-label="{{ _('Traffic of the busiest policies over time') }}"></canvas></div>
+    <div id="fgt-chart-msg" class="small text-muted mt-2" role="status"></div>
+  </div>
+</div>
+
+<form method="get" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+  <div><label class="form-label small mb-1" for="ft-q">{{ _('Policy') }}</label>
+    <input id="ft-q" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="{{ _('Name, ID or interface') }}"></div>
+  <div><label class="form-label small mb-1" for="ft-range">{{ _('Range') }}</label>
+    <select id="ft-range" name="range" class="form-select form-select-sm">
+      {% for r in ranges %}<option value="{{ r }}" {{ 'selected' if r == rng }}>{{ {'1h': _('Last hour'), '24h': _('Last 24 hours'), '7d': _('Last 7 days')}[r] }}</option>{% endfor %}
+    </select></div>
+  <div><label class="form-label small mb-1" for="ft-sort">{{ _('Order by') }}</label>
+    <select id="ft-sort" name="sort" class="form-select form-select-sm">
+      {% for k, l in [('bytes', _('Bytes')), ('packets', _('Packets')), ('range_bytes', _('Bytes in range')), ('range_packets', _('Packets in range')), ('hits', _('Hits')), ('sessions', _('Sessions')), ('last_used', _('Last used')), ('id', _('Policy ID'))] %}
+      <option value="{{ k }}" {{ 'selected' if k == sort }}>{{ l }}</option>{% endfor %}
+    </select></div>
+  <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="ft-unused" name="unused" value="1" {{ 'checked' if unused }}>
+    <label class="form-check-label small" for="ft-unused">{{ _('Only policies that never matched') }}</label></div>
+  <button class="btn btn-fw-primary btn-sm"><i class="bi bi-funnel me-1"></i>{{ _('Apply') }}</button>
+</form>
+
+{% if data.names_error %}<div class="fw-alert fw-alert-warning">{{ _('The policy table could not be read, so the names come from the last device sync:') }} <code>{{ data.names_error }}</code></div>{% endif %}
+{% if data.store_error %}<div class="fw-alert fw-alert-warning">{{ _('The metrics store did not answer, so the columns of the range are empty:') }} <code>{{ data.store_error }}</code></div>{% endif %}
+
+<div class="card shadow-sm">
+  <div class="card-header fw-card-header d-flex justify-content-between flex-wrap gap-2">
+    <span>{{ _('Policies') }} ({{ data.shown }} / {{ data.total }})</span>
+    <span class="small">{{ size(data.sum_bytes) }} · {{ count(data.sum_packets) }} {{ _('packets') }}</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead><tr>
+        <th>{{ _('ID') }}</th><th>{{ _('Policy') }}</th><th>{{ _('Action') }}</th>
+        <th class="text-end">{{ _('Bytes') }}</th><th class="text-end">{{ _('Share') }}</th><th class="text-end">{{ _('Packets') }}</th>
+        <th class="text-end">{{ _('Bytes in range') }}</th><th class="text-end">{{ _('Packets in range') }}</th>
+        <th class="text-end">{{ _('Hits') }}</th><th class="text-end">{{ _('Sessions') }}</th><th>{{ _('Last used') }}</th>
+      </tr></thead>
+      <tbody>
+      {% for r in data.rows %}
+      <tr>
+        <td><code>{{ r.id }}</code></td>
+        <td>{{ r.name or _('(no name)') }}{% if not r.enabled %} <span class="fw-badge fw-badge-secondary">{{ _('disabled') }}</span>{% endif %}
+          {% if r.path %}<div class="small text-muted">{{ r.path }}</div>{% endif %}</td>
+        <td><span class="fw-badge {{ 'fw-badge-success' if r.action == 'accept' else 'fw-badge-danger' if r.action == 'deny' else 'fw-badge-secondary' }}">{{ r.action or '?' }}</span></td>
+        <td class="text-end text-nowrap">{{ size(r.bytes) }}</td><td class="text-end">{{ r.share }}%</td><td class="text-end">{{ count(r.packets) }}</td>
+        <td class="text-end text-nowrap">{{ size(r.range_bytes) }}</td><td class="text-end">{{ count(r.range_packets) }}</td>
+        <td class="text-end">{{ count(r.hits) }}</td><td class="text-end">{{ count(r.sessions) }}</td>
+        <td class="text-nowrap">{% if r.used_at %}{{ r.used_at|localtime('%Y-%m-%d %H:%M') }}{% else %}<span class="text-muted">{{ _('never') }}</span>{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="11" class="text-muted">{{ _('No policy matches this filter.') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer small text-muted">
+    {{ _('Bytes, packets and hits are the totals the device has counted since its counters were last cleared or it restarted. The range columns come from the samples SATOM stores every five minutes, so they start when the collector did.') }}
+    {% if data.shown > data.rows|length %}{{ _('Only the first rows are drawn; narrow the filter to see the rest. Limit:') }} {{ max_rows }}.{% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% elif view == 'interfaces' %}
+{% if error %}{{ refused(error) }}{% else %}
+<div class="card shadow-sm"><div class="table-responsive">
+  <table class="table table-sm align-middle mb-0">
+    <thead><tr><th>{{ _('Interface') }}</th><th>{{ _('Link') }}</th><th>{{ _('Address') }}</th><th>{{ _('MAC') }}</th><th class="text-end">{{ _('Speed') }}</th>
+      <th class="text-end">{{ _('Received') }}</th><th class="text-end">{{ _('Sent') }}</th><th class="text-end">{{ _('Packets in') }}</th><th class="text-end">{{ _('Packets out') }}</th><th class="text-end">{{ _('Errors in / out') }}</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr><td><code>{{ r.name }}</code>{% if r.alias %} <span class="text-muted small">{{ r.alias }}</span>{% endif %}</td>
+      <td><span class="fw-badge {{ 'fw-badge-success' if r.link else 'fw-badge-secondary' }}">{{ _('up') if r.link else _('down') }}</span></td>
+      <td>{% if r.ip and r.ip != '0.0.0.0' %}{{ r.ip }}/{{ r.mask }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+      <td><code>{{ r.mac }}</code></td><td class="text-end text-nowrap">{% if r.speed %}{{ r.speed|int }} Mbit/s{% else %}—{% endif %}</td>
+      <td class="text-end text-nowrap">{{ size(r.rx_bytes) }}</td><td class="text-end text-nowrap">{{ size(r.tx_bytes) }}</td>
+      <td class="text-end">{{ count(r.rx_packets) }}</td><td class="text-end">{{ count(r.tx_packets) }}</td>
+      <td class="text-end {{ 'text-danger' if r.rx_errors or r.tx_errors }}">{{ count(r.rx_errors) }} / {{ count(r.tx_errors) }}</td></tr>
+    {% else %}<tr><td colspan="10" class="text-muted">{{ _('The device listed no interface.') }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div><div class="card-footer small text-muted">{{ _('Totals since the device started. The history is in Monitoring, from the Interfaces collector.') }}</div></div>
+{% endif %}
+
+{% elif view == 'ha' %}
+{% if not ha %}{{ refused(_('system/ha could not be read')) }}
+{% elif ha.mode in ('', 'standalone') %}
+<div class="fw-alert fw-alert-info">{{ _('This FortiGate is standalone: it belongs to no HA cluster.') }}</div>
+{% else %}
+{% for e in ha.errors %}<div class="fw-alert fw-alert-warning"><code>{{ e }}</code></div>{% endfor %}
+<div class="card shadow-sm mb-3"><div class="card-header fw-card-header">{{ _('Cluster settings') }}</div><div class="card-body">
+  <dl class="row small mb-0">
+    <dt class="col-sm-3">{{ _('Mode') }}</dt><dd class="col-sm-9">{{ {'a-p': _('Active-passive'), 'a-a': _('Active-active')}.get(ha.mode, ha.mode) }}</dd>
+    <dt class="col-sm-3">{{ _('Group') }}</dt><dd class="col-sm-9">{{ ha['group-name'] or '—' }} (ID {{ ha['group-id'] }})</dd>
+    <dt class="col-sm-3">{{ _('Priority') }}</dt><dd class="col-sm-9">{{ ha.priority }}</dd>
+    <dt class="col-sm-3">{{ _('Override') }}</dt><dd class="col-sm-9">{{ ha.override }}</dd>
+  </dl></div></div>
+{% for key, label in [('peers', _('Members')), ('statistics', _('Statistics')), ('checksums', _('Configuration checksums'))] %}
+{% set rows = ha.get(key) or [] %}
+<div class="card shadow-sm mb-3"><div class="card-header fw-card-header">{{ label }}</div>
+  {% if rows %}<div class="table-responsive"><table class="table table-sm mb-0">
+    {% set cols = rows[0].keys()|list %}
+    <thead><tr>{% for c in cols %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for r in rows %}<tr>{% for c in cols %}<td class="small">{{ r.get(c) if r.get(c) is not mapping else r.get(c)|tojson }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>{% else %}<div class="card-body text-muted small">{{ _('The device returned no row.') }}</div>{% endif %}
+</div>
+{% endfor %}
+{% endif %}
+
+{% elif view == 'certificates' %}
+{% if error %}{{ refused(error) }}{% else %}
+<div class="card shadow-sm"><div class="table-responsive">
+  <table class="table table-sm align-middle mb-0">
+    <thead><tr><th>{{ _('Name') }}</th><th>{{ _('Type') }}</th><th>{{ _('Subject') }}</th><th>{{ _('Issuer') }}</th><th>{{ _('Key') }}</th><th>{{ _('Source') }}</th><th>{{ _('Expires') }}</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr><td><code>{{ r.name }}</code></td><td>{{ r.type }}</td><td>{{ r.subject }}</td><td>{{ r.issuer }}</td><td class="text-nowrap">{{ r.key }}</td><td>{{ r.source }}</td>
+      <td class="text-nowrap">{% if r.end %}{{ r.end.strftime('%Y-%m-%d') }}
+        <span class="fw-badge {{ 'fw-badge-danger' if r.days < 0 else 'fw-badge-warning' if r.days < 30 else 'fw-badge-success' }}">{{ _('expired') if r.days < 0 else r.days ~ ' ' ~ _('days') }}</span>{% else %}—{% endif %}</td></tr>
+    {% else %}<tr><td colspan="7" class="text-muted">{{ _('The device listed no certificate.') }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div><div class="card-footer small text-muted">{{ _('Read from the device, soonest expiry first. SATOM does not issue or replace FortiGate certificates.') }}</div></div>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+{% if view == 'policies' and not data.error %}
+<script nonce="{{ csp_nonce }}">
+(function () {
+  var URL_ = {{ url_for('fgt.policy_series', id=appliance.id, range=rng)|tojson }}, RNG = {{ rng|tojson }};
+  var T = {{ {'none': _('No sample stored for this range yet: the collector writes one every five minutes.'), 'fail': _('History unavailable:'), 'nochart': _('Charts are not available on this page.')}|tojson }};
+  var canvas = document.getElementById('fgt-chart'), msg = document.getElementById('fgt-chart-msg'), chart = null, seq = 0;
+  var COL = ['#0A3F9F', '#15692A', '#A34700', '#4C2A85', '#A3123A', '#3D4550'];
+  function human(v) {
+    var u = ['', 'k', 'M', 'G', 'T'], i = 0;
+    while (Math.abs(v) >= 1000 && i < 4) { v /= 1000; i++; }
+    return (v >= 100 || v % 1 === 0 ? v.toFixed(0) : v.toFixed(1)) + ' ' + u[i];
+  }
+  function when(v) { var d = new Date(v), p = function (n) { return ('0' + n).slice(-2); }; return (RNG === '7d' ? p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' : '') + p(d.getHours()) + ':' + p(d.getMinutes()); }
+  function load(metric) {
+    var mine = ++seq;
+    msg.textContent = '';
+    fetch(URL_ + '&metric=' + metric, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } }).then(function (r) { return r.json(); }).then(function (d) {
+      if (mine !== seq) return;
+      if (chart) { chart.destroy(); chart = null; }
+      if (!d.ok) { msg.textContent = 'ERROR: ' + T.fail + ' ' + d.error; return; }
+      if (typeof Chart === 'undefined') { msg.textContent = T.nochart; return; }
+      if (!d.series.length) { msg.textContent = T.none; return; }
+      chart = new Chart(canvas, { type: 'line', data: { datasets: d.series.map(function (s, i) {
+        return { label: s.label, data: s.points.map(function (p) { return { x: p[0] * 1000, y: p[1] }; }), borderColor: COL[i % COL.length], backgroundColor: COL[i % COL.length], pointRadius: s.points.length < 3 ? 2 : 0, borderWidth: 1.5, tension: 0.2 };
+      }) }, options: { animation: false, parsing: false, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+        plugins: { tooltip: { callbacks: { title: function (x) { return x.length ? new Date(x[0].parsed.x).toLocaleString() : ''; }, label: function (c) { return c.dataset.label + ': ' + human(c.parsed.y) + d.unit; } } } },
+        scales: { x: { type: 'linear', grid: { color: '#E3E8F0' }, ticks: { maxTicksLimit: 8, callback: when } },
+          y: { min: 0, grid: { color: '#E3E8F0' }, ticks: { callback: function (v) { return human(v) + d.unit; } } } } } });
+    }).catch(function (e) { if (mine === seq) msg.textContent = 'ERROR: ' + T.fail + ' ' + e.message; });
+  }
+  document.querySelectorAll('[data-metric]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('[data-metric]').forEach(function (o) { o.classList.toggle('active', o === b); o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+      load(b.dataset.metric);
+    });
+  });
+  load('bytes');
+})();
+</script>
+{% endif %}
+{% endblock %}

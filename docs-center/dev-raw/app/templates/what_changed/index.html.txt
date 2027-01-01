@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ _('What changed?') }} — SATOM{% endblock %}
+{% block breadcrumb %}
+<div class="fw-breadcrumb mb-1">
+  <a href="/">{{ _('Home') }}</a><span class="separator">/</span><span>{{ _('Operations') }}</span><span class="separator">/</span><span>{{ _('What changed?') }}</span>
+</div>
+{% endblock %}
+{% macro line(e) %}
+  <td class="text-nowrap">{{ e.when }}</td>
+  <td><span class="fw-badge {{ 'fw-badge-danger' if e.bad else 'fw-badge-secondary' }}">{{ labels[e.type] }}</span></td>
+  <td>{{ e.device }}</td>
+  <td class="text-break" style="min-width:260px;">{{ e.text }}{% if e.reason %}<div class="small"><i class="bi bi-lightbulb-fill me-1 text-accent" aria-hidden="true"></i><strong>{{ _('Possible cause:') }}</strong> {{ e.reason }}</div>{% endif %}</td>
+  <td class="text-end">{% if e.link %}<a href="{{ e.link }}">{{ _('Detail') }}</a>{% endif %}</td>
+{% endmacro %}
+{% block content %}
+<div class="fw-page-header">
+  <div>
+    <h1 class="fw-page-title"><i class="bi bi-clock-history me-2 text-accent"></i>{{ _('What changed?') }}</h1>
+    <p class="text-muted mb-0" style="font-size:13px;">{{ _('Something broke? Everything that changed or went wrong, newest first, from what SATOM has already recorded. This page never calls a device.') }}</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    {% if device %}<a class="btn btn-fw-outline btn-sm" href="{{ url_for('what_changed.device', id=device) }}"><i class="bi bi-arrow-counterclockwise me-1"></i>{{ _('Undo a change') }}</a>{% endif %}
+    <a class="btn btn-fw-outline btn-sm" href="{{ url_for('what_changed.monitor_only') }}"><i class="bi bi-eye me-1"></i>{{ _('Monitor only') }}</a>
+    {% if may_open('prevention.checks') %}<a class="btn btn-fw-outline btn-sm" href="{{ url_for('prevention.checks') }}"><i class="bi bi-arrow-left-right me-1"></i>{{ _('Before and after a change') }}</a>{% endif %}
+    <button type="button" class="btn btn-fw-outline btn-sm" data-fw-copy="{{ as_text }}">{{ _('Copy as text') }}</button>
+  </div>
+</div>
+<form method="get" class="fw-card mb-3"><div class="fw-card-body row g-2 align-items-end">
+  <div class="col-md-4"><label class="fw-form-label" for="wc-q">{{ _('Service') }}</label>
+    <input id="wc-q" name="q" value="{{ q }}" class="form-control form-control-sm" maxlength="200" placeholder="{{ _('Policy, host name or address; empty = all') }}"></div>
+  <div class="col-md-3"><label class="fw-form-label" for="wc-dev">{{ _('Device') }}</label>
+    <select id="wc-dev" name="device" class="form-select form-select-sm"><option value="">{{ _('All devices') }}</option>{% for i, n in devices %}<option value="{{ i }}" {{ 'selected' if i == device }}>{{ n }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="fw-form-label" for="wc-h">{{ _('Time') }}</label>
+    <select id="wc-h" name="hours" class="form-select form-select-sm">{% for h in hours_choices %}<option value="{{ h }}" {{ 'selected' if h == hours }}>{{ _('Last hour') if h == 1 else _('Last 7 days') if h == 168 else _('Last %(n)s hours', n=h) }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="fw-form-label" for="wc-t">{{ _('Type') }}</label>
+    <select id="wc-t" name="type" class="form-select form-select-sm"><option value="">{{ _('Everything') }} ({{ total }})</option>{% for k, l in labels.items() if counts.get(k) or k == kind %}<option value="{{ k }}" {{ 'selected' if k == kind }}>{{ l }} ({{ counts.get(k, 0) }})</option>{% endfor %}</select></div>
+  <div class="col-auto"><button type="submit" class="btn btn-fw-primary btn-sm">{{ _('Show') }}</button></div>
+</div></form>
+{% if causes %}
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title"><i class="bi bi-lightbulb me-2 text-accent"></i>{{ _('Look here first') }}</span></div>
+  <div class="fw-table-wrapper"><table class="fw-table"><tbody>{% for e in causes %}<tr>{{ line(e) }}</tr>{% endfor %}</tbody></table></div>
+  <div class="fw-card-body pt-2"><p class="small text-muted mb-0">{{ _('Changes shortly before a problem. Close in time is a hint, not a proof.') }}</p></div>
+</div>
+{% elif problems %}<p class="small text-muted">{{ _('No change was found in the hour before these problems.') }}</p>{% endif %}
+<div class="fw-card"><div class="fw-table-wrapper"><table class="fw-table">
+  <thead><tr><th>{{ _('When') }}</th><th>{{ _('Type') }}</th><th>{{ _('Device') }}</th><th>{{ _('What happened') }}</th><th></th></tr></thead>
+  <tbody>{% for e in entries %}<tr>{{ line(e) }}</tr>{% else %}<tr><td colspan="5" class="text-muted">{{ _('Nothing changed in this time, as far as SATOM knows.') }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if truncated %}<div class="fw-card-body"><p class="small text-muted mb-0">{{ _('Only the newest lines are shown. Choose a shorter time or one device to see all of them.') }}</p></div>{% endif %}</div>
+{% endblock %}

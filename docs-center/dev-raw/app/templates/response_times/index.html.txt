@@ -1,0 +1,218 @@
+{# Monitoring › Response times. Reads finished jobs and the metrics store only;
+   every figure says where it comes from. A leg no source measures is drawn as
+   "not measured" with the reason, never as 0. JS: static/js/response_times.js. #}
+{% extends "base.html" %}
+{% block title %}{{ _('Response times') }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ asset('css/analytics.css') }}">
+<link rel="stylesheet" href="{{ asset('css/packet_capture.css') }}">
+{% endblock %}
+
+{% macro ms(v) %}{% if v is none %}—{% elif v >= 1000 %}{{ '%.2f'|format(v / 1000) }} s{% elif v >= 10 or v == 0 %}{{ '%.0f'|format(v) }} ms{% else %}{{ '%.1f'|format(v) }} ms{% endif %}{% endmacro %}
+{% macro rate(n, all) %}{{ '%.1f'|format(100 * n / all) if all else '0' }} %{% endmacro %}
+{% macro change(now, before) %}{% if now is not none and before %}{% set c = (100 * (now - before) / before)|round|int %}{{ '%+d'|format(c) }} %{% else %}—{% endif %}{% endmacro %}
+
+{% set LEG = {
+  'total': (_('Whole request'), _('First byte of the request to last byte of the answer')),
+  'receive': (_('User to device'), _('The request arrives at the device')),
+  'device': (_('Device'), _('The device checks the request and passes it on')),
+  'connect': (_('Device to server: connection'), _('Opening the connection to the server')),
+  'wait': (_('Server: wait'), _('From the last byte of the request to the first byte of the answer')),
+  'body': (_('Server: rest of the answer'), _('First to last byte of the answer of the server')),
+  'send': (_('Device to user'), _('First to last byte of the answer to the user')),
+  'rtt': (_('Network between user and device'), _('One round trip, measured when a connection opens'))} %}
+{% set ORDER = ['total', 'receive', 'device', 'connect', 'wait', 'body', 'send', 'rtt'] %}
+
+{% macro missing(source) %}
+  {%- if source == 'wire' %}{{ _('no request showed it') }}
+  {%- elif device.kind == 'fortiweb' %}{{ _('the traffic log of FortiWeb does not contain it') }}
+  {%- else %}{{ _('the traffic log of FortiADC has only the whole request') }}{% endif -%}
+{% endmacro %}
+
+{% macro figures(now, old, source, old_label) %}
+<div class="an-rep-grid mb-3">
+  <div class="an-kpi"><div class="an-kpi-label">{{ _('Requests') }}</div><div class="an-kpi-value">{{ '{:,}'.format(now.requests) }}</div>
+    <div class="an-kpi-note">{% if old %}{{ old_label }}: {{ '{:,}'.format(old.requests) }}{% else %}{{ _('nothing to compare with') }}{% endif %}</div></div>
+  {% for key, label in (('e4', _('Errors 4xx')), ('e5', _('Errors 5xx'))) %}
+  <div class="an-kpi"><div class="an-kpi-label">{{ label }}</div>
+    {% if now.get('codes_known', true) or not now.requests %}
+    <div class="an-kpi-value">{{ rate(now[key], now.requests) }}</div>
+    <div class="an-kpi-note">{{ now[key] }}{% if old and old.requests %} · {{ old_label }}: {{ rate(old[key], old.requests) }}{% endif %}</div>
+    {% else %}<div class="an-kpi-value an-nodata">—</div><div class="an-kpi-note">{{ _('not measured: the traffic is encrypted') }}</div>{% endif %}</div>
+  {% endfor %}
+</div>
+<div class="an-table-wrap mb-2"><table class="an-table mb-0">
+  <thead><tr><th>{{ _('Part of the way') }}</th><th class="an-num">{{ _('Requests') }}</th>
+    {% for q in need %}<th class="an-num">P{{ q }}</th>{% endfor %}<th class="an-num">{{ _('Slowest') }}</th>
+    <th class="an-num" title="{{ old_label }}">{{ _('P95 before') }}</th><th class="an-num">{{ _('Change') }}</th></tr></thead>
+  <tbody>
+  {% for leg in ORDER %}{% set v = now.legs.get(leg) %}
+  <tr{% if leg == 'total' %} class="fw-bold"{% endif %}><td title="{{ LEG[leg][1] }}">{{ LEG[leg][0] }}</td>
+    {% if v and v.n %}{% set o = (old.legs.get(leg) if old else none) or {} %}
+    <td class="an-num">{{ '{:,}'.format(v.n) }}</td>
+    {% for q in need %}<td class="an-num">{{ ms(v['p%d' % q]) }}</td>{% endfor %}
+    <td class="an-num">{{ ms(v.max) }}</td>
+    <td class="an-num">{{ ms(o.get('p95')) }}</td><td class="an-num">{{ change(v.p95, o.get('p95')) }}</td>
+    {% else %}<td class="an-nodata" colspan="{{ need|length + 4 }}">{{ _('not measured') }}: {{ missing(source) }}</td>{% endif %}</tr>
+  {% endfor %}
+  </tbody></table></div>
+<p class="small text-muted">{{ _('P95 = 95 of 100 requests were as fast as this or faster. P90 needs 10 requests, P95 needs 20 and P99 needs 100: with fewer, the figure would only repeat the slowest request, so the page shows "—".') }}</p>
+{% endmacro %}
+
+{% macro breakdown(title, rows, legs, first) %}
+{% if rows %}
+<h3 class="pc-h2 mt-3">{{ title }}</h3>
+<div class="an-table-wrap"><table class="an-table mb-0">
+  <thead><tr><th>{{ first }}</th><th class="an-num">{{ _('Requests') }}</th><th class="an-num">4xx</th><th class="an-num">5xx</th>
+    {% for leg in legs %}<th class="an-num">{{ LEG[leg][0] }} P50</th><th class="an-num">P95</th><th class="an-num">{{ _('Slowest') }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for r in rows %}<tr><td class="pc-mono">{{ r.name or _('no server: the device answered') }}</td>
+    <td class="an-num">{{ '{:,}'.format(r.requests) }}</td><td class="an-num">{{ r.e4 }}</td><td class="an-num">{{ r.e5 }}</td>
+    {% for leg in legs %}{% set v = r.legs.get(leg) or {} %}<td class="an-num">{{ ms(v.get('p50')) }}</td><td class="an-num">{{ ms(v.get('p95')) }}</td><td class="an-num">{{ ms(v.get('max')) }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endmacro %}
+
+{% macro where(share, slow) %}
+{% if share %}{% set who = 'backend' if share.backend >= share.device and share.backend >= share.user else ('device' if share.device >= share.user else 'user') %}
+{% set a = {'n': share.n, 'part': ms(share[who])|trim, 'all': ms(share.total)|trim} %}
+<p class="mb-1">
+{% if slow %}
+  {%- if who == 'backend' %}{{ _('In the slowest requests (%(n)d), the server needs %(part)s of the %(all)s.', **a) }}
+  {%- elif who == 'device' %}{{ _('In the slowest requests (%(n)d), the device needs %(part)s of the %(all)s.', **a) }}
+  {%- else %}{{ _('In the slowest requests (%(n)d), the way from and to the user needs %(part)s of the %(all)s.', **a) }}{% endif %}
+{% else %}
+  {%- if who == 'backend' %}{{ _('On average over all %(n)d requests, the server needs %(part)s of the %(all)s.', **a) }}
+  {%- elif who == 'device' %}{{ _('On average over all %(n)d requests, the device needs %(part)s of the %(all)s.', **a) }}
+  {%- else %}{{ _('On average over all %(n)d requests, the way from and to the user needs %(part)s of the %(all)s.', **a) }}{% endif %}
+{% endif %}</p>{% endif %}
+{% endmacro %}
+
+{% block content %}
+{% set loss = _('Under load FortiWeb does not write every request into its own log (in our test with 100 requests per second, 5 to 9 of 100 were missing), so the number of requests can be too low.') %}
+<div class="fw-page-header mb-3">
+  <h1 class="fw-page-title mb-0"><i class="bi bi-stopwatch me-2 text-accent"></i>{{ _('Response times') }}</h1>
+  <p class="text-muted small mb-0 pc-lead">{{ _('How long the requests of real users to one service take, and where the time goes: the way to the device, the device, or the server behind it. For tests that SATOM sends itself, see') }}
+    <a href="{{ url_for('service_checks.index') }}">{{ _('Service checks') }}</a> {{ _('and') }} <a href="{{ url_for('txn_trace.index') }}">{{ _('Transaction Tracer') }}</a>.</p>
+</div>
+
+<form class="fw-card p-3 mb-3" method="get" id="rt-pick">
+  {% if not devices %}<p class="text-muted small mb-0">{{ _('No FortiWeb or FortiADC in this ADOM.') }}</p>{% else %}
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3"><label class="form-label small" for="rt-dev">{{ _('Device') }}</label>
+      <select class="form-select form-select-sm" id="rt-dev" name="device">
+        {% if not device %}<option value="">{{ _('Choose…') }}</option>{% endif %}
+        {% for a in devices %}<option value="{{ a.id }}"{% if device and a.id == device.id %} selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><label class="form-label small" for="rt-svc">{{ _('Service (server policy or virtual server)') }}</label>
+      <input class="form-control form-control-sm" id="rt-svc" name="service" value="{{ service }}" list="rt-svcs" maxlength="200" autocomplete="off">
+      <datalist id="rt-svcs">{% for s in services %}<option value="{{ s }}">{% endfor %}</datalist></div>
+    <div class="col-md-2"><label class="form-label small" for="rt-per">{{ _('Period') }}</label>
+      <select class="form-select form-select-sm" id="rt-per" name="period">
+        {% for p in periods %}<option value="{{ p }}"{% if p == period %} selected{% endif %}>{{ {'15m': _('15 minutes'), '1h': _('1 hour'), '6h': _('6 hours'), '24h': _('24 hours'), '7d': _('7 days'), '30d': _('30 days')}[p] }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><button class="btn btn-sm btn-primary text-nowrap"><i class="bi bi-search me-1"></i>{{ _('Show') }}</button></div>
+  </div>{% endif %}
+</form>
+
+{% if device and service %}
+{# ── the latest result of a job ─────────────────────────────────────────── #}
+{% if run %}{% set r = run.result %}{% set n = r.now %}
+<div class="fw-card p-3 mb-3" id="rt-result">
+  <h2 class="pc-h"><span class="fw-badge fw-badge-success fw-badge-nowrap me-1">{{ _('Real users') }}</span>
+    {% if r.source == 'wire' %}{{ _('Measured on the device') }}{% else %}{{ _('From the traffic log of the device') }}{% endif %}</h2>
+  <p class="small text-muted mb-2">{{ at(r.start) }} – {{ at(r.end) }}.
+    {% if r.source == 'wire' %}{{ _('%(p)s packets in %(s)s seconds, both sides of the device. The times are exact to less than 1 ms.', p='{:,}'.format(r.packets), s=r.seconds) }}
+    {% else %}{{ _('The device logs whole milliseconds.') }}{% if device.kind == 'fortiweb' %} {{ loss }}{% endif %}{% endif %}
+    {{ _('Tests that SATOM or another monitor sends to this service are in the figures too.') }}</p>
+  {% if r.gap %}<div class="fw-alert fw-alert-warning mb-2"><i class="bi bi-exclamation-triangle me-1"></i>{{ _('The device does not log these requests now. To get them, switch this on in the device (SATOM does not do it, because the log costs the device disk and CPU):') }} <strong>{{ r.gap }}</strong></div>{% endif %}
+  {% if r.cut %}<div class="fw-alert fw-alert-info mb-2">{{ _('Only the newest %(n)s log lines were read. The figures begin at %(t)s and there is nothing before to compare with.', n='{:,}'.format(r.limit), t=at(r.start)) }}</div>{% endif %}
+  {% for note in r.notes or [] %}<div class="fw-alert fw-alert-{{ 'info' if note == 'full' else 'warning' }} mb-2">
+    {% if note == 'full' %}{{ _('The capture was full after %(s)s seconds (limit: %(n)s packets), so the measurement ended early.', s=r.seconds, n='{:,}'.format(max_packets)) }}
+    {% else %}{{ _('SATOM could not delete its capture entry on the device. Delete it there under Packet Capture: %(id)s', id=note.partition(':')[2]) }}{% endif %}</div>{% endfor %}
+  {% if not n.requests %}
+  <p class="an-nodata mb-0">{{ _('No request to %(service)s in this time.', service=service) }}
+    {% if r.source == 'wire' and r.backend_requests %}{{ _('The servers did get requests: check the port towards the users.') }}{% endif %}</p>
+  {% else %}
+  {% if r.source == 'wire' %}
+    <div class="mb-2" id="rt-where">{{ where(n.slowest, true) }}{{ where(n.all, false) }}</div>
+    {% if n.own %}<p class="small text-muted mb-2">{{ _('%(n)d requests have no request to a server: the device answered them itself (blocked, redirected, from its cache), or the server side was not seen. If this is all of them, check the port towards the servers.', n=n.own) }}</p>{% endif %}
+    {% if r.left_out.get('unfinished') %}<p class="small text-muted mb-2">{{ _('%(n)d requests had no answer yet when the measurement ended. They are not in the figures, and they can be the slowest ones: measure for longer.', n=r.left_out.unfinished) }}</p>{% endif %}
+    {% if r.left_out.get('tls13') %}<p class="small text-muted mb-2">{{ _('The first request of %(n)d TLS 1.3 connections is left out: its start cannot be told from the handshake.', n=r.left_out.tls13) }}</p>{% endif %}
+    {% if r.target.names %}<p class="small text-muted mb-2">{{ _('Not measured, because only the device knows their address: %(names)s', names=r.target.names|join(', ')) }}</p>{% endif %}
+  {% else %}
+    <div class="fw-alert fw-alert-info mb-2">{% if device.kind == 'fortiweb' %}{{ _('This log cannot say how long the server needs: a request that the server answers after 1.5 seconds is logged as 0 to 1 ms. To see where the time goes, use "Measure on the device".') }}
+      {% else %}{{ _('This log has the time of the whole request, but not its parts. To see where the time goes, use "Measure on the device". On a connection with several requests FortiADC also counts the pause between them, so only the first request of each connection gives a time.') }}{% endif %}</div>
+  {% endif %}
+  {% set legs = ['total', 'wait'] if r.source == 'wire' else (['total'] if device.kind == 'fortiadc' else ['receive', 'send']) %}
+  {{ figures(n, before, r.source, _('Measurement before') if r.source == 'wire' else _('Period before')) }}
+  {{ breakdown(_('By server'), n.servers, legs, _('Server')) }}
+  {{ breakdown(_('Slowest URLs (up to 10)'), n.urls, legs, 'URL') }}
+  {% if r.source == 'wire' and not n.urls %}<p class="small text-muted mt-3 mb-0">{{ _('URLs: not measured, the traffic to the users is encrypted.') }}</p>{% endif %}
+  {% endif %}
+</div>
+{% endif %}
+
+{# ── get new figures ────────────────────────────────────────────────────── #}
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><form class="fw-card p-3 h-100" data-rt-job="{{ url_for('response_times.measure') }}" data-title="{{ _('Response times') }}" data-failed="{{ _('The job could not start.') }}">
+    <h2 class="pc-h">{{ _('Measure on the device') }}</h2>
+    <p class="small text-muted">{{ _('SATOM records the packets of this service on the device for some seconds, on the side of the users and on the side of the servers, and gets every part of the way. Nothing changes in the configuration; the recording is deleted at once. Only requests that arrive in these seconds count, so do it while the service is in use.') }}</p>
+    <input type="hidden" name="device" value="{{ device.id }}"><input type="hidden" name="service" value="{{ service }}">
+    <div class="row g-2">
+      <div class="col-sm-4"><label class="form-label small" for="rt-if1">{{ _('Port towards the users') }}</label><input class="form-control form-control-sm pc-mono" id="rt-if1" name="iface" value="port1" maxlength="16"></div>
+      <div class="col-sm-4"><label class="form-label small" for="rt-if2">{{ _('Port towards the servers') }}</label><input class="form-control form-control-sm pc-mono" id="rt-if2" name="iface2" value="port1" maxlength="16"></div>
+      <div class="col-sm-4"><label class="form-label small" for="rt-sec">{{ _('Seconds (max %(n)d)', n=max_seconds) }}</label><input class="form-control form-control-sm" id="rt-sec" name="seconds" type="number" min="5" max="{{ max_seconds }}" value="30"></div>
+    </div>
+    {% if not tshark %}<p class="small an-nodata mt-2 mb-0">{{ _('tshark is not installed on this node, so SATOM cannot measure.') }}</p>
+    {% elif current_user.can('appliances.apply') %}<button class="btn btn-sm btn-primary mt-3 text-nowrap"><i class="bi bi-record-circle me-1"></i>{{ _('Measure now') }}</button>
+    {% else %}<p class="small text-muted mt-2 mb-0">{{ _('You need the permission %(p)s.', p='appliances.apply') }}</p>{% endif %}
+    <span class="small pc-err ms-2" role="alert"></span></form></div>
+  <div class="col-lg-6"><div class="fw-card p-3 h-100">
+    <h2 class="pc-h">{{ _('Traffic log of the device') }}</h2>
+    <p class="small text-muted">{% if device.kind == 'fortiweb' %}{{ _('Needs the traffic log in the FortiWeb (Log Config and the server policy). It gives requests, errors, servers, URLs, and how long request and answer travel between user and device. It does not contain the time of the server.') }}
+      {% else %}{{ _('Needs the traffic log in the FortiADC (Log Setting and the virtual server). It gives requests, errors, servers, URLs, and the time of the whole request.') }}{% endif %}</p>
+    <form class="d-inline" data-rt-job="{{ url_for('response_times.read') }}" data-title="{{ _('Response times') }}" data-failed="{{ _('The job could not start.') }}">
+      <input type="hidden" name="device" value="{{ device.id }}"><input type="hidden" name="service" value="{{ service }}"><input type="hidden" name="period" value="{{ period }}">
+      {% if current_user.can('config_write') %}<button class="btn btn-sm btn-primary text-nowrap"><i class="bi bi-journal-text me-1"></i>{{ _('Read the log now') }}</button>{% endif %}
+      <span class="small pc-err ms-2" role="alert"></span></form>
+    <hr>
+    <form method="post" action="{{ url_for('response_times.keep') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="device" value="{{ device.id }}"><input type="hidden" name="service" value="{{ service }}"><input type="hidden" name="period" value="{{ period }}">
+      <input type="hidden" name="on" value="{{ '0' if target else '1' }}">
+      <p class="small text-muted mb-2">{% if target %}{{ _('SATOM reads this log every %(m)d minutes and keeps the figures of all services of %(device)s.', m=target.interval_min, device=device.name) }}
+        {% if target.last_run_at %}{{ _('Last reading: %(t)s.', t=target.last_run_at|localtime) }}{% endif %}
+        {% if target.last_status == 'error' %}<span class="pc-err">{{ target.last_detail }}</span>{% endif %}
+        {% else %}{{ _('For days and weeks: SATOM can read this log every 5 minutes (at most %(n)s lines each time) and keep the figures of all services of %(device)s, without URLs and without addresses of users.', n='{:,}'.format(max_rows), device=device.name) }}{% endif %}</p>
+      {% if current_user.can('config_write') %}<button class="btn btn-sm btn-outline-secondary">{% if target %}{{ _('Stop keeping') }}{% else %}{{ _('Keep the figures from now on') }}{% endif %}</button>{% endif %}
+    </form></div></div>
+</div>
+
+{# ── what the metrics store kept ────────────────────────────────────────── #}
+{% if target %}
+<div class="fw-card p-3 mb-3" id="rt-history">
+  <h2 class="pc-h"><span class="fw-badge fw-badge-success fw-badge-nowrap me-1">{{ _('Real users') }}</span>{{ _('Kept figures of the traffic log') }}</h2>
+  {% if stored_error %}<div class="fw-alert fw-alert-danger mb-0"><i class="bi bi-x-octagon me-1"></i>{{ _('The metrics store did not answer:') }} {{ stored_error }}</div>
+  {% elif not stored.now.requests %}<p class="an-nodata mb-0">{{ _('Nothing was kept for %(service)s in this period.', service=service) }}</p>
+  {% else %}
+  <p class="small text-muted mb-2">{{ at(stored.start) }} – {{ at(stored.end) }}. {{ _('The figures come from counted ranges, so a percentile can be up to %(p)d %% away from the exact value. "Slowest" is exact.', p=stored.resolution) }}{% if device.kind == 'fortiweb' %} {{ loss }}{% endif %}</p>
+  {% if stored.cut %}<div class="fw-alert fw-alert-info mb-2">{{ _('At least once there were more than %(n)s new log lines in 5 minutes. SATOM read the newest ones, so the number of requests is too low.', n='{:,}'.format(stored.limit)) }}</div>{% endif %}
+  {% if stored.chart %}
+  <div class="an-chart-wrap mb-3" style="height:240px"><canvas id="rt-chart" data-points="{{ stored.chart|tojson|forceescape }}" role="img" aria-label="{{ LEG[stored.chart_leg][0] }}: P50, P95"></canvas></div>
+  <p class="small text-muted">{{ LEG[stored.chart_leg][0] }} (ms)</p>{% endif %}
+  {{ figures(stored.now, stored.before, 'history', _('Period before')) }}
+  {% if stored.get('device_mean') %}<p class="small text-muted">{{ _('Wait for the server, as FortiWeb itself reports it: between %(a)s and %(b)s. This is an average of its last few requests, read every few minutes, and not a percentile.', a=ms(stored.device_mean[0])|trim, b=ms(stored.device_mean[1])|trim) }}</p>{% endif %}
+  {{ breakdown(_('By server'), stored.now.servers, ['total'] if device.kind == 'fortiadc' else ['receive', 'send'], _('Server')) }}
+  <p class="small text-muted mt-3 mb-0">{{ _('URLs are not kept. Use "Read the log now" to see the slowest ones.') }}</p>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if runs|length > 1 %}
+<div class="fw-card p-3"><h2 class="pc-h">{{ _('Results of the last 7 days') }}</h2>
+  <ul class="small mb-0">{% for j in runs %}<li><a href="{{ url_for('response_times.index', device=device.id, service=service, period=period, run=j.id) }}">{{ at(j.result.end) }}</a>
+    · {% if j.result.source == 'wire' %}{{ _('Measured on the device') }}{% else %}{{ _('Traffic log of the device') }}{% endif %} · {{ '{:,}'.format(j.result.now.requests) }} {{ _('requests') }}{% if j.by %} · {{ j.by }}{% endif %}</li>{% endfor %}</ul></div>
+{% endif %}
+{% elif device %}
+<p class="text-muted small">{{ _('Choose a service.') }}</p>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}<script src="{{ asset('js/response_times.js') }}"></script>{% endblock %}

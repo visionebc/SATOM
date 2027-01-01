@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Shift handover') }} — SATOM{% endblock %}
+{% block breadcrumb %}
+<div class="fw-breadcrumb mb-1">
+  <a href="/">{{ _('Home') }}</a><span class="separator">/</span><a href="{{ url_for('shift_handover.index') }}">{{ _('Shift handover') }}</a><span class="separator">/</span><span>#{{ h.id }}</span>
+</div>
+{% endblock %}
+{% block content %}
+<div class="fw-page-header">
+  <div>
+    <h1 class="fw-page-title"><i class="bi bi-arrow-left-right me-2 text-accent"></i>{{ title }}</h1>
+    <p class="text-muted mb-0" style="font-size:13px;">{{ _('Handed over by %(who)s. This text is kept as it was at that moment; you see the lines about devices and pages you may see today.', who=h.given_by) }}</p>
+  </div>
+  <button type="button" class="btn btn-fw-outline btn-sm" data-fw-copy="{{ as_text }}">{{ _('Copy as text') }}</button>
+</div>
+{% if h.taken_at %}
+<div class="fw-alert fw-alert-success mb-3">{{ _('%(who)s confirmed at %(when)s having read it.', who=h.taken_by, when=h.taken_at|localtime('%Y-%m-%d %H:%M')) }}
+  {% if h.taken_hidden %}{{ _('Lines not shown to this person: %(n)s.', n=h.taken_hidden) }}{% endif %}
+  {% if h.taken_no_notes %}{{ _('The notes were not shown to this person.') }}{% endif %}</div>
+{% elif not can %}
+<div class="fw-alert fw-alert-warning mb-3">{{ _('Nobody has confirmed it yet.') }}</div>
+{% endif %}
+{% if h.notes %}
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Notes') }}</span></div>
+  <div class="fw-card-body">{% if notes_ok %}<div class="text-break" style="white-space:pre-wrap;">{{ h.notes }}</div>{% else %}<p class="text-muted mb-0">{{ notes_hidden }}</p>{% endif %}</div>
+</div>
+{% endif %}
+{% if hidden_text %}<p class="small text-muted">{{ hidden_text }}</p>{% endif %}
+{% include 'shift_handover/_lines.html' %}
+{% if can %}
+<form method="post" action="{{ url_for('shift_handover.take', hid=h.id) }}" class="fw-card"><div class="fw-card-body d-flex flex-wrap gap-2 align-items-center">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="btn btn-fw-primary btn-sm">{{ _('I have read it and take over') }}</button>
+  <span class="small text-muted">{{ _('Your name and the time are stored.') }}</span>
+</div></form>
+{% endif %}
+{% endblock %}

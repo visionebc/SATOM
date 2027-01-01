@@ -1,0 +1,17 @@
+{# IDS / IPS — first group of the FortiGate ADOM, right below the device (operator, 2026-12-30): what WAF is
+   to a FortiWeb. The pages read SATOM's hourly reading (services/ips_catalog.py). FORGE's signatures for the
+   FortiGate are the same page every ADOM has (WAF › FORGE › Signatures), linked here because this menu has no WAF. #}
+{% if may_open('fgt.ips_overview') %}
+<div class="fw-nav-context" data-nav-context="IPS"><div class="fw-nav-group-body">
+<div class="fw-nav-subgroup {{ 'open' if (request.endpoint or '').startswith('fgt.ips_') or request.endpoint == 'waf.forge_signatures' }}" data-nav-subgroup="IPS">
+  <button type="button" class="fw-nav-item fw-nav-subtoggle"><i class="bi bi-shield-exclamation fw-nav-icon"></i><span>IDS / IPS</span><i class="bi bi-chevron-down fw-nav-caret"></i></button>
+  <div class="fw-nav-subgroup-body">
+    {% for ep, icon, label in [('fgt.ips_overview', 'bi-speedometer2', _('Overview')), ('fgt.ips_signatures', 'bi-fingerprint', _('Signatures')),
+                               ('fgt.ips_policies', 'bi-sliders', _('Sensors and policies')), ('waf.forge_signatures', 'bi-hammer', _('FORGE signatures'))] %}
+    {% if may_open(ep) %}<a class="fw-nav-item {{ 'active' if request.endpoint == ep }}" href="{{ url_for(ep, _adom=product.key) }}">
+      <i class="bi {{ icon }} fw-nav-icon"></i><span>{{ label }}</span></a>{% endif %}
+    {% endfor %}
+  </div>
+</div>
+</div></div>
+{% endif %}

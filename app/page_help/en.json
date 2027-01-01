@@ -1,0 +1,1262 @@
+{
+ "manual-analysis": [
+  "This page counts everything that is configured on your devices.",
+  "You see how many sites, servers and protection profiles exist, and on which device.",
+  "You can filter, compare devices and save the charts."
+ ],
+ "manual-api-explorer": [
+  "On this page you ask a device a direct question and read its exact answer.",
+  "You find the list of known addresses, a form for the question and the answer.",
+  "You can read a setting, and an administrator can also send a change."
+ ],
+ "manual-api-gateway": [
+  "Here you open a small, protected door for programs in other networks.",
+  "You see who may come in, the addresses of the FortiWeb in front of SATOM and its ready-made configuration.",
+  "You can switch the door on or off, change the values and copy the configuration for the FortiWeb."
+ ],
+ "manual-api-library": [
+  "This page is the list of device settings that got a new name in a newer software.",
+  "You see the old name, the new name and the versions they belong to.",
+  "You can add a rename, or take a wrong one out."
+ ],
+ "manual-api-plugins": [
+  "Every plugin has its own address for programs, and here you decide which ones other networks reach.",
+  "You see the networks and limits of each plugin, how often it is called, how long it runs and what was refused.",
+  "You can open or close a plugin, change its limits and read what the FortiWeb stopped."
+ ],
+ "manual-api-tokens": [
+  "A token is a key that lets another program use SATOM.",
+  "You see each token with its owner, what it may do, if it still works and when it was last used.",
+  "You can create a token, change its limits, or take it back at once."
+ ],
+ "manual-app-sign-in": [
+  "Here you let people without a SATOM account use one app with their company password.",
+  "You see which apps have their own sign-in page, with which rules, and who came in.",
+  "You can switch the page on, add rules, and take the access away from a person."
+ ],
+ "manual-appids": [
+  "This page says which application of your company each website belongs to.",
+  "You find the list of application numbers with their customer, and the websites of each one.",
+  "You can load the list from a file, add a number by hand and assign websites."
+ ],
+ "manual-appliance": [
+  "This is the page of one device, with everything SATOM knows about it.",
+  "You see its address, its firmware, its network ports and the jobs that ran on it.",
+  "You can test the connection, edit the device and start actions such as backup or console."
+ ],
+ "manual-appliances": [
+  "This is the list of all devices that SATOM looks after.",
+  "You see one line per device, with its address, its product and whether it answers right now.",
+  "You can add a device, test the connection, change its details or open its own page."
+ ],
+ "manual-apps": [
+  "This is a small form that a colleague built for one job.",
+  "You see the questions of the app, its answer and your last runs.",
+  "You can fill in the form, click Run and read or download the answer."
+ ],
+ "manual-around": [
+  "Here you choose the product you want to work with.",
+  "You see one card per product, and Global for everything together.",
+  "Click a card to open its work area; you can change it at any time."
+ ],
+ "manual-attack-search": [
+  "This page explains why a visitor was blocked, using the number on the block page.",
+  "You find the exact log entry: who, when, which page and which protection.",
+  "You can read each field and build a small exception for a good visitor."
+ ],
+ "manual-audit-log": [
+  "This is the history of everything that people do in SATOM.",
+  "Each line shows who did something, when, on what, and from which computer.",
+  "You can search, filter by person, action or date, and download the list as a file."
+ ],
+ "manual-audits": [
+  "An audit looks at many things and tells you which ones need your attention.",
+  "You see the answer in one sentence, then a list with the wrong lines first.",
+  "You can download the report or let the audit run by itself; it changes nothing on your devices."
+ ],
+ "manual-automations": [
+  "Here you let SATOM do work on your devices at a time you choose.",
+  "You find each automation with its next run and the result of the last one.",
+  "You can create, start, disable or delete an automation and read its history."
+ ],
+ "manual-automations-trigger": [
+  "Here SATOM reacts by itself when something happens, for example an alert or an approval.",
+  "You find each automation with its trigger, its mode and its last run.",
+  "You can create an automation, test it with a rehearsal and then arm it."
+ ],
+ "manual-backups": [
+  "This page keeps the copies of the configuration of one device.",
+  "You see each copy with its date, its size, its origin and the firmware of that day.",
+  "You can make a new backup, upload one, download it or delete it."
+ ],
+ "manual-baselines": [
+  "A baseline is the set of templates that one kind of device must have.",
+  "You see one card for each combination of zone, line and department, with its templates and devices.",
+  "You can assign templates, preview the result and apply it to devices."
+ ],
+ "manual-before-after": [
+  "SATOM looks at the services just before a change and just after it, and compares.",
+  "You see each change and whether the services work as before or something is worse.",
+  "You can open one to see the difference, and from there undo the change or see what else changed."
+ ],
+ "manual-blocklist": [
+  "Here you stop an attacker before he reaches your sites.",
+  "You see all blocked addresses, where they are blocked and when it ends.",
+  "You can block an address for some hours or let it in again."
+ ],
+ "manual-bug-reports": [
+  "This is the list of problems in SATOM that people reported.",
+  "You see who sent each report, on which page, and which reports are still open.",
+  "You can open the page of a report, write a note and mark it as resolved."
+ ],
+ "manual-build-compat": [
+  "This page compares two software versions of your devices, setting by setting.",
+  "You see which settings are new, which are gone and which got another name.",
+  "You can check this before an upgrade, or before you copy a policy."
+ ],
+ "manual-calendar": [
+  "The calendar shows what will happen on your devices and what already happened.",
+  "You find planned changes and automations, day by day, with their time and risk.",
+  "You can change the view, open a day and plan a new change."
+ ],
+ "manual-capacity": [
+  "This page shows how many objects each FortiWeb can hold and how many it has now.",
+  "You see the limit of Fortinet, your own limit and the one that counts in the end.",
+  "You can set a lower limit, so that SATOM stops or warns before a device is full."
+ ],
+ "manual-certificate-new": [
+  "This form gets a new certificate for a website.",
+  "You find three ways: your own office, another office, or a certificate that you already have.",
+  "You can ask for a certificate and let SATOM copy it to the device."
+ ],
+ "manual-certificate-providers": [
+  "This table lists the offices that sign your certificates.",
+  "You find each provider with its name, its protocol and whether it is only for internal websites.",
+  "You can add, change or remove a provider and then save the table."
+ ],
+ "manual-certificate-renewals": [
+  "This page tells you if the renewal of a certificate worked.",
+  "You find every attempt with its result and the exact error message.",
+  "You can start the renewal check now and read what went wrong."
+ ],
+ "manual-certificates": [
+  "This page shows the certificates of your websites and when they end.",
+  "You find each certificate with its days left, its status and the next step.",
+  "You can renew, replace, roll back or revoke a certificate and scan the devices."
+ ],
+ "manual-change-request-new": [
+  "This form asks for permission to do risky work at a certain time.",
+  "You find the language, the type of change, the risk, the devices and the time window.",
+  "You can fill in the form and save it as a draft; nothing happens on a device yet."
+ ],
+ "manual-change-requests": [
+  "Here risky work is planned, approved and followed until it is done.",
+  "You find every change request with its status, its devices and its time window.",
+  "You can approve, schedule, correct or cancel a request and read its history."
+ ],
+ "manual-change-types": [
+  "This page is the list of works that people can choose in a change request.",
+  "You find the built-in types, your own types and the text that SATOM proposes.",
+  "You can add your own type, change its texts or hide it."
+ ],
+ "manual-classification": [
+  "Here you decide which words describe the place, the use and the owner of a device.",
+  "You see three lists, zones, lines and departments, and how often each word is used.",
+  "You can add, rename or remove a word; a new name reaches all devices that use it."
+ ],
+ "manual-clock-and-logs": [
+  "This page shows whether the clock of each device is right and whether it still sends logs.",
+  "You see how many seconds each clock is off and when the last log arrived; \"never\" means none ever came.",
+  "You can check the clocks now, and an administrator can set how many seconds are allowed."
+ ],
+ "manual-clone-report": [
+  "This report shows what really happened when a website was copied to another FortiWeb.",
+  "You find every object that was planned, created, already there or failed.",
+  "You can check the result before you switch the copy on."
+ ],
+ "manual-collection": [
+  "Here SATOM decides which numbers it collects from each device.",
+  "You see one row per device and kind of value, with the last run and its result.",
+  "You can change how often SATOM asks, stop a row or start a run now."
+ ],
+ "manual-concept-map": [
+  "This is a map of every page in SATOM, grouped by what it is for.",
+  "You see one card per page, with a short text that says what it does.",
+  "You can search a subject, open a page or see the map as a drawing."
+ ],
+ "manual-config-compare": [
+  "This page checks if a website is set up in the same way on two FortiWeb devices.",
+  "You see a summary, and for each part whether it is the same or different.",
+  "You can compare up to 100 websites at once; nothing is written to the devices."
+ ],
+ "manual-console": [
+  "Here you send typed commands to a device and read its answers.",
+  "You find the list of devices, a box for the commands and the result of each command.",
+  "You can use ready commands that only read, or build a file for Fortinet support."
+ ],
+ "manual-container-operations": [
+  "Here you look after a SATOM that runs in containers.",
+  "You see each part of SATOM, if it is running, and the last requests.",
+  "You can restart one part, install a new version and change the certificate of the website."
+ ],
+ "manual-custom-views": [
+  "These are extra pages that your own administrators made for your team.",
+  "You find one card for each finished page of the product you work with.",
+  "You can open a page and read it; you cannot break anything."
+ ],
+ "manual-dashboards": [
+  "A dashboard shows many charts on one page.",
+  "You see values from one hour up to 90 days, next to each other.",
+  "You can copy a board, change it and add your own charts."
+ ],
+ "manual-database": [
+  "Here you look into the data that SATOM keeps; you can only read.",
+  "You find a map of the tables, their rows, a console for SQL and the reports.",
+  "You can search a table, ask a question and save the answer as a file."
+ ],
+ "manual-days-without-changes": [
+  "Here an administrator sets days on which SATOM writes nothing to the devices.",
+  "You see what is stopped now, until when, why, and what is planned.",
+  "An administrator can add a period, end it early, or allow changes for a short time in an emergency."
+ ],
+ "manual-deep-monitors": [
+  "This page checks if your sites and devices really work.",
+  "You see the published sites, the ports, the processor and the memory of each device.",
+  "You can see since when a problem exists and create probes for a new device."
+ ],
+ "manual-device-accounts": [
+  "Here you give SATOM its own account on each device and take a password for an emergency.",
+  "You also see administrators on the devices that SATOM does not know.",
+  "You can change passwords, make a user for a few hours and change everything a person knew who left."
+ ],
+ "manual-device-configuration": [
+  "This page sorts the settings of a FortiWeb by subject.",
+  "You find one card for each subject, with marks for risky and for read-only parts.",
+  "You can open the objects of the device, change them and keep templates."
+ ],
+ "manual-device-health": [
+  "This page shows if your devices are well.",
+  "You see one card per device with its limits and its problems.",
+  "You can filter the devices and open the cause and the fix of each problem."
+ ],
+ "manual-device-logs": [
+  "This page collects the technical state of your devices in text files.",
+  "You see the devices, the list of commands and the files that exist already.",
+  "You can collect a new file, read it and download it for the vendor."
+ ],
+ "manual-device-menus": [
+  "These pages show the menus of your FortiWeb inside SATOM, so you need no second window.",
+  "You find the same lists and forms as on the device, in the same order.",
+  "You can open, create, copy and change objects, and you see a review before anything is sent."
+ ],
+ "manual-diag-battery": [
+  "This is the list of commands that SATOM runs when somebody collects logs.",
+  "You see the current list and all commands that the device knows.",
+  "You can add or remove commands and ask a device for new ones."
+ ],
+ "manual-diagnostics": [
+  "Here SATOM checks its own health.",
+  "You see the result of each check, the installed programs and the files for the support team.",
+  "You can run all checks and build one file with all facts; nothing is changed."
+ ],
+ "manual-diagram-import": [
+  "This page turns an old drawing or a picture into a diagram you can change.",
+  "You see the five steps, the area for your files and the options for reading them.",
+  "You can upload files, check what SATOM recognised and open the result in the editor."
+ ],
+ "manual-diagram-libraries": [
+  "This page shows all the symbols you can use in your diagrams.",
+  "You see each library with its symbols, their number and who added it.",
+  "You can search a symbol, and an administrator can add your company's own set."
+ ],
+ "manual-diagram-studio": [
+  "This is the place where you draw diagrams and keep them in folders.",
+  "You see one line per diagram, with its folder, its owner and whether it is published.",
+  "You can draw a diagram, publish it in the menu and go back to an older version."
+ ],
+ "manual-directory-connections": [
+  "Here you register the company directories that apps use to check names and passwords.",
+  "You see each directory with its type, its server and if it is switched on.",
+  "You can add a directory, test it, change it or switch it off."
+ ],
+ "manual-dns-lookup": [
+  "This page shows where names and addresses point and which site uses them.",
+  "You see one column per DNS server and the matching sites on your devices.",
+  "You can look up many names at once, open the details and copy the tables."
+ ],
+ "manual-dns-resolvers": [
+  "This is the list of DNS servers that SATOM asks when you look up a name.",
+  "You see the name and the address of each server and whether it is enabled.",
+  "You can add a server, switch one off for some time or remove it."
+ ],
+ "manual-edit-object": [
+  "This editor changes one single object of a FortiWeb, for example a group of web servers.",
+  "You find its fields, its inner tables and the settings that the device's own page hides.",
+  "You can compare the old and the new value, and then send the change to the device."
+ ],
+ "manual-errors": [
+  "Here you find out what is behind an error code that a user saw.",
+  "You see the errors of the last 90 days with their code, time, user and page.",
+  "You can look up a code, read what happened and download a report for the support team."
+ ],
+ "manual-exceptions": [
+  "This page keeps the cases in which a protection of this FortiWeb must not act.",
+  "You find each exception with its website, its reason and its state.",
+  "You can write an exception, check it, send it to the device or bring back a deleted one."
+ ],
+ "manual-exceptions-to-review": [
+  "An exception lets some requests past the protection, so each one gets a day to look at it again.",
+  "You see the exceptions whose day has come, and how often they were still used since.",
+  "You can keep one with a new date, change it or remove it; SATOM never removes one by itself."
+ ],
+ "manual-expiring-soon": [
+  "This page lists everything that ends on a known day: licences, support, certificates, tokens and firmware support.",
+  "You see how many days are left and what SATOM could not find out.",
+  "You can choose the period and ask the devices for their licence dates now."
+ ],
+ "manual-factory-catalog": [
+  "This catalog shows the ready-made protections that come with each version of FortiWeb.",
+  "You find every predefined profile with its content and how sure SATOM is about it.",
+  "You can compare two versions and save a profile as your own template."
+ ],
+ "manual-failover-drill": [
+  "This page tests whether the second SATOM server could take over today.",
+  "It shows the result of each check and what to do about it; nothing is switched.",
+  "You can run the drill, repeat it every month and read the steps for a real switch."
+ ],
+ "manual-firmware": [
+  "This library keeps the firmware files, the software that runs inside your devices.",
+  "You see each file with its product, its version, its size and who uploaded it.",
+  "You can upload a new file, download one or delete one; no device is changed."
+ ],
+ "manual-firmware-reports": [
+  "Each report shows how one firmware upgrade went.",
+  "You see the verdict, the time without service and the websites that answer differently than before.",
+  "You can open a report and compare every website before and after the upgrade."
+ ],
+ "manual-fleet-objects": [
+  "This table shows the policies, profiles and server pools of all FortiWeb devices together.",
+  "You see one line per object, with its device, its version and its most important values.",
+  "You can filter every column, search any value and save the list as a file."
+ ],
+ "manual-fortiadc": [
+  "This is the start page for your FortiADC load balancers.",
+  "You see a card for each device and ten sections with all its menus.",
+  "You can choose the FortiADC you want to work on and open its menus."
+ ],
+ "manual-fortiadc-api": [
+  "On this page you ask a FortiADC a direct question. It is for people who write scripts.",
+  "You find the known addresses, a form for the question and the exact answer.",
+  "You can read a setting and see which objects a virtual server is made of."
+ ],
+ "manual-fortiadc-clone": [
+  "This page copies a virtual server with everything it needs.",
+  "You see each object and whether the destination already has it.",
+  "You can compare two devices, make the copy and read the checked result."
+ ],
+ "manual-fortiadc-menus": [
+  "This page is a list of objects read directly from the FortiADC.",
+  "You see one row per object, for example each virtual server with its address and its pool.",
+  "You can search, open an object, change it, create a new one or delete one."
+ ],
+ "manual-fortiadc-signatures": [
+  "This page shows the attacks a FortiADC recognises, on the web and on the network, and what its policies do with them.",
+  "You can look for a CVE or a name, choose the columns and download the list.",
+  "You can open a signature policy, make it stricter or create a new one."
+ ],
+ "manual-fortiadc-wizard": [
+  "This page publishes a web site on a FortiADC with one single form.",
+  "You find the fields for the virtual server, its pool and its real servers.",
+  "You can look at the plan first, and then create everything in one go."
+ ],
+ "manual-fortianalyzer": [
+  "This is the start page for your FortiAnalyzer log servers.",
+  "You see a card for each device and eight areas, such as logs, incidents and reports.",
+  "You can choose the FortiAnalyzer you want to work on and open its menus."
+ ],
+ "manual-fortianalyzer-menus": [
+  "This page is a list read directly from the FortiAnalyzer, for example its devices.",
+  "You see one row per object, with its name, its address and its version.",
+  "You can search, accept a new device, export the list or change a setting."
+ ],
+ "manual-fortiauthenticator": [
+  "This is the start page for your FortiAuthenticator sign-in servers.",
+  "You see each device, its status, its licences and a box for every menu.",
+  "You can choose the FortiAuthenticator you want to work on and open its menus."
+ ],
+ "manual-fortiauthenticator-menus": [
+  "This page shows what a FortiAuthenticator knows, for example its users, groups and tokens.",
+  "You see one tab per list and one row per object, read at this moment.",
+  "You can check why somebody cannot sign in. Nothing can be changed in these lists."
+ ],
+ "manual-fortigate": [
+  "This is the start page for your FortiGate firewalls.",
+  "You see each firewall, its status, and the buttons for traffic, interfaces, high availability and certificates.",
+  "You can choose the FortiGate you want to work on and open its menus."
+ ],
+ "manual-fortigate-certificates": [
+  "This page shows all certificates of a FortiGate, the most urgent one first.",
+  "You see who issued each one, for which name it is and how many days are left.",
+  "You can plan the renewal in time. SATOM does not replace FortiGate certificates."
+ ],
+ "manual-fortigate-ha": [
+  "This page shows whether the two firewalls of a pair are ready.",
+  "You find the members, how busy each one is and a check number for its settings.",
+  "You can see before maintenance whether the second firewall can take over."
+ ],
+ "manual-fortigate-interfaces": [
+  "This page shows the network ports of a FortiGate.",
+  "You see for each port the link, the address, the speed, the traffic and the errors.",
+  "You can find out quickly whether a cable or a port is the problem."
+ ],
+ "manual-fortigate-ips": [
+  "This page shows what each FortiGate does against known attacks: block them (IPS) or only write them in the log (IDS).",
+  "You find every FortiGate with the age of its signatures, its licence and how many CVEs it blocks.",
+  "You can type a CVE and see, for each FortiGate, if it is covered and what to do next."
+ ],
+ "manual-fortigate-ips-policies": [
+  "This page shows which firewall rules block attacks, which only detect them and which do neither.",
+  "You see the sensor of each rule, if encrypted traffic is inspected and the networks behind it.",
+  "You can open the sensors to change them."
+ ],
+ "manual-fortigate-ips-signatures": [
+  "This page lists the attack signatures that one FortiGate has.",
+  "You see the CVE, the severity, what Fortinet recommends and what your policies do with it today.",
+  "You can filter every column, choose the columns and download the list."
+ ],
+ "manual-fortigate-menus": [
+  "This page shows a part of the settings of a FortiGate, read at this moment.",
+  "You see one or more lists, with one row per object.",
+  "You can look up a value and open all the details of a row. Nothing can be changed here."
+ ],
+ "manual-fortigate-traffic": [
+  "This page shows how much traffic each firewall rule carries.",
+  "You find a chart of the busiest rules and a table with bytes, packets and the last use.",
+  "You can choose the time, sort the rules and find those that were never used."
+ ],
+ "manual-full-tree": [
+  "This page shows everything that one website uses: address, servers, certificates and protections.",
+  "You see it as a tree, or as the commands of the device; passwords and keys are hidden.",
+  "Tick Show every parameter to see all settings; the page only reads."
+ ],
+ "manual-groups": [
+  "A group is a list of people with whom you share apps and wiki articles.",
+  "You see the members of each group and what is shared with them.",
+  "You can create a group, add or remove members, and delete a group that nobody needs."
+ ],
+ "manual-gslb": [
+  "One name on the Internet can lead to two or more places. The FortiADC gives the visitors the address of a place that works.",
+  "The page shows each name, its sites, which of them work and which address the visitors get now.",
+  "You can create a name, change its sites, take one site out or delete the name; you see a plan first."
+ ],
+ "manual-high-availability": [
+  "Here you look after two SATOM computers that work as a pair.",
+  "You see which one works now, which one waits, and if the copy between them is running.",
+  "You can register the second computer and, in an emergency, let it take over."
+ ],
+ "manual-home": [
+  "This is the first page after you sign in: it shows how everything is today.",
+  "You find the health of SATOM, the number of devices per product, the running jobs and the certificates that end soon.",
+  "Click any box or button to go to that screen."
+ ],
+ "manual-import-backup": [
+  "Here you open the backup file of a FortiWeb without any device.",
+  "You see the imported files with their firmware and the number of objects in them.",
+  "You can import a file, look at its content by subject and read the full text."
+ ],
+ "manual-incidents": [
+  "This is the list of problems that somebody must solve.",
+  "You see the status, the severity and the person who works on each problem.",
+  "You can write down a new problem, add notes and follow the ticket at the manufacturer."
+ ],
+ "manual-integrations": [
+  "This page connects SATOM with other systems of your company.",
+  "You find cards for ticket systems, NetBox and others, and your own small scripts, the hooks.",
+  "You can set up a connection, test it, and write or switch off a hook."
+ ],
+ "manual-jobs": [
+  "This page follows the work that SATOM does in the background.",
+  "You find every job with its state, its progress and the reason when it failed.",
+  "You can open the steps of a job, and pause or stop it."
+ ],
+ "manual-lua": [
+  "Lua Studio is for small programs that a FortiWeb runs for each visitor of a website.",
+  "You find your scripts with their state: draft, tested or deployed.",
+  "You can start from an example, check the script, try it without risk and send it to a device."
+ ],
+ "manual-mass-deploy": [
+  "This page sends one approved template to many FortiWebs in a single job.",
+  "You find the approved templates, the devices they fit and the history of past jobs.",
+  "You can preview the change; SATOM then tries one device first and continues only if it works."
+ ],
+ "manual-metrics": [
+  "This page counts what people do in SATOM and how many objects exist.",
+  "You see the actions, the changes, the active people and the growth per day.",
+  "You can choose a period and compare it with the one before."
+ ],
+ "manual-migrate-device": [
+  "Here you copy the configuration of one FortiWeb into another.",
+  "You see the source, the backup to copy, the parts that go over and a preview.",
+  "You can preview without risk; the real migration replaces settings and restarts the target device."
+ ],
+ "manual-monitor-only": [
+  "Monitor only lets a service pass all requests for a short time and only writes down what it would block.",
+  "You see which services are in this state now, and which changes can be undone.",
+  "You can start it, end it early and undo a change; the protection always comes back by itself."
+ ],
+ "manual-monitor-reports": [
+  "These reports sum up how your devices worked in a day, a week or a month.",
+  "You see the health, the highest values and the change against the time before.",
+  "You can build a report, download it or send it by e-mail."
+ ],
+ "manual-my-apps": [
+  "This is your start page with the apps that your company gives you.",
+  "You see one box for each app, and the same apps in the menu on the left.",
+  "You can open an app, change your password and sign out."
+ ],
+ "manual-my-services": [
+  "These apps are for you if you run an application behind the protection of the WAF team.",
+  "You see whether your services work, why a visitor was blocked and how long your certificates last.",
+  "You can take a server out for a while and ask for an exception, a new service or a new certificate."
+ ],
+ "manual-naming": [
+  "This page keeps the rules for the names of new objects.",
+  "You find one pattern for each kind of object and the names your devices use today.",
+  "You can write a pattern, test it with an example or take over the one that was found."
+ ],
+ "manual-network-architecture": [
+  "Here you draw the way through your network and SATOM adds the real values.",
+  "You see your devices, the lines between them and one layer at a time.",
+  "You can add elements, read the devices and check if a connection is allowed."
+ ],
+ "manual-new-devices": [
+  "Here SATOM builds a new device step by step, from the machine to its settings.",
+  "You see the five ways to work, their advantages, and all runs with their progress.",
+  "You can create a run, check it, start it, continue it or undo it."
+ ],
+ "manual-new-policy": [
+  "Here you publish a new website on the FortiWeb by creating its server policy.",
+  "You find one form with the address for visitors, the web servers, the ports and the protection.",
+  "You can fill it in, review every value and then send it to the device."
+ ],
+ "manual-not-in-gui": [
+  "This list shows settings that a device has but its own web page does not show.",
+  "You see the settings in groups, and the way SATOM uses to save each one.",
+  "You can look for a setting here and then open its object in SATOM."
+ ],
+ "manual-notifications": [
+  "Here you read everything SATOM wanted to tell you.",
+  "You find one line per message, with its date, how serious it is and what it is about.",
+  "You can filter the list, open a message to see what to do, and clear the old ones."
+ ],
+ "manual-observability": [
+  "This page shows the traffic and the health of all devices together.",
+  "You see how much data flows, how many visitors are there and how fast the sites answer.",
+  "You can choose a device and a time, and open more detail in the menu."
+ ],
+ "manual-observability-administration": [
+  "This page shows who did what inside Observability.",
+  "You see the last 300 actions with the person, the object and the result.",
+  "You can filter the list by user, action or name."
+ ],
+ "manual-observability-analytics": [
+  "This page shows how the measured values change over time.",
+  "You see charts with the lowest, average and highest values, and rankings of the busiest parts.",
+  "You can choose the time range and one device, and make the charts wider."
+ ],
+ "manual-observability-applications": [
+  "This page shows the health of every site that your devices publish.",
+  "You see the servers behind each site, the visitors and how long an answer takes.",
+  "You can filter the sites with a problem and open a row to find the broken server."
+ ],
+ "manual-observability-dependencies": [
+  "This page shows what stops working when one part fails.",
+  "You see which sites use each server, port, pool and gateway.",
+  "You can type a name or an address to see everything that depends on it."
+ ],
+ "manual-observability-events": [
+  "This page shows every problem that is open now, and the history.",
+  "You see how serious each alert is, since when it is there and why it happens.",
+  "You can read how to fix it and open an incident for it."
+ ],
+ "manual-observability-flows": [
+  "This page shows the way of the traffic from the visitor to the server.",
+  "You see every step of each site, and the step where the traffic stops.",
+  "You can check any way with Path analysis. No test traffic is sent."
+ ],
+ "manual-observability-incidents": [
+  "This page shows who takes care of each problem and what was done.",
+  "You see the open and the finished incidents, their alerts and their history.",
+  "You can open an incident, take it, write notes and resolve it."
+ ],
+ "manual-observability-infrastructure": [
+  "This page shows one card for every device that SATOM reads.",
+  "You see the model, the version, the licence, the load and the problems of each device.",
+  "You can open a device, look at its ports and sites, and choose a longer time range."
+ ],
+ "manual-observability-integrations": [
+  "This page shows the devices from which Observability takes its data.",
+  "You see when each device was read, and how many questions it answered.",
+  "You can read a device again at once and test the connection."
+ ],
+ "manual-observability-jobs": [
+  "This page is the diary of all readings of your devices.",
+  "You see each job, who started it, how long it took and if it worked.",
+  "You can filter the failed jobs and open one to find the step with the error."
+ ],
+ "manual-observability-maps": [
+  "This page keeps the maps of your services.",
+  "You see your maps, and in each map the live state of the devices.",
+  "You can draw a map, import one from another program, export it or delete it."
+ ],
+ "manual-observability-network": [
+  "This page shows the ports, the networks and the routes of all devices.",
+  "You see which ports are up or down, how much data they carry and who is in each network.",
+  "You can filter the ports that are down and search for an address."
+ ],
+ "manual-observatory": [
+  "This page gives each published site a grade for its safety, from A+ to F.",
+  "You see the grade, each test, who sends each header and what is missing.",
+  "You can grade sites, save a PDF report and let the FortiWeb add a missing header."
+ ],
+ "manual-packet-capture": [
+  "A packet capture records the traffic of a FortiWeb for some seconds.",
+  "You see the form for a new recording and the recordings of the last 7 days.",
+  "You can record a visit, read it in the browser and download the file."
+ ],
+ "manual-path-diagnostics": [
+  "This page checks a published site step by step and finds where it stops.",
+  "You see one line per step, who looked, the verdict and what was found.",
+  "You can choose a device and a site, start the check and read the evidence."
+ ],
+ "manual-path-reports": [
+  "This is the list of all saved checks from Path Diagnostics.",
+  "You see one line per check, with the device, the site, the verdict and the person.",
+  "You can open a report, compare it with another one or start a new check."
+ ],
+ "manual-permission-profiles": [
+  "A profile decides what a group of people may see and change in SATOM.",
+  "You see each profile with its permissions, its work areas and how many people have it.",
+  "You can create or copy a profile, tick its permissions and limit it to some products or devices."
+ ],
+ "manual-policy-from-line": [
+  "This form creates one or more websites with the rules of a line, a part of your company's network.",
+  "You find the line, its networks, the domains to build and the real web servers.",
+  "You can preview everything without risk and then create it in one step."
+ ],
+ "manual-policy-inspector": [
+  "The inspector shows how one website is built on a FortiWeb.",
+  "You see a tree with the public address, the servers, the health check and the protection.",
+  "You can follow the tree to find a server or a profile; the page only reads."
+ ],
+ "manual-profile": [
+  "This page holds everything about your own account.",
+  "You find your sign-in details, your password, the second sign-in step, your language and your notifications.",
+  "You can change your password, protect your account better and choose your language."
+ ],
+ "manual-reachability": [
+  "This page checks if your devices can reach the web servers behind many sites.",
+  "You see one verdict per line, and the details of each web server.",
+  "You can check a list, compare two devices before a move and copy the table."
+ ],
+ "manual-reading-the-docs": [
+  "This is the documentation of SATOM, kept inside SATOM itself.",
+  "You find the step-by-step manual first and the technical articles after it.",
+  "You can search, follow the links and open the pictures in full size."
+ ],
+ "manual-reboot": [
+  "Here you restart a device, or hand its work to the second device of a pair.",
+  "You see if the action is allowed now and which approved change it needs.",
+  "You can check if all is ready and plan the action for an agreed time."
+ ],
+ "manual-rediscover": [
+  "Rediscovery reads all settings of a device again, so SATOM shows its present state.",
+  "You see when the device was last read, how many objects were found and the progress.",
+  "You can start a new reading and stop it; nothing on the device is changed."
+ ],
+ "manual-registry": [
+  "This page is the address book of all device settings that SATOM knows.",
+  "You find the address of each setting and the software versions in which it exists.",
+  "You can search for a setting and let SATOM read a software version again."
+ ],
+ "manual-registry-reconcile": [
+  "This page compares SATOM's address book with the answers of your real devices.",
+  "You see the addresses that no device answers any more, with the proof.",
+  "You can switch off the addresses that nobody needs."
+ ],
+ "manual-report-studio": [
+  "Here administrators build pages of their own with data from SATOM.",
+  "You find each view with its state: draft, testing or published.",
+  "You can start from an example, test the page and publish it for everybody."
+ ],
+ "manual-reports": [
+  "A report answers the same question again and again with fresh numbers.",
+  "You find finished reports and your own, with tables and charts.",
+  "You can open a report, build one without programming and download it as a PDF."
+ ],
+ "manual-response-times": [
+  "This page shows how long the requests of real users to one service take.",
+  "You see how many requests came, how many failed, how fast they were (P50, P90, P95, P99) and which part of the way was slow: the user, the device or the server.",
+  "You can measure on the device now, read its traffic log, or let SATOM keep the figures for weeks."
+ ],
+ "manual-restore": [
+  "Here you put an earlier configuration back on a device.",
+  "You find the stored backups and the form that checks or restores one of them.",
+  "You can do a dry run without risk; a real restore replaces the settings and restarts the device."
+ ],
+ "manual-retire-device": [
+  "Here you take a device out of use step by step, without forgetting anything.",
+  "You see what still depends on it, what was done and what is left.",
+  "You can make the last backup, close the device in SATOM and download the report."
+ ],
+ "manual-satom-health": [
+  "This page shows if SATOM itself is well.",
+  "You see the server, the database, the backup server and charts of the load.",
+  "You can choose the time of the charts and see if the disk is filling up."
+ ],
+ "manual-schema-builds": [
+  "This page shows which device software versions SATOM has studied.",
+  "You see one row per version, and whether its list of settings was read.",
+  "You can start the reading of a new version after an upgrade."
+ ],
+ "manual-scout": [
+  "Scout is an AI assistant that answers questions about your devices and sites.",
+  "You see your saved conversations on the left and the open conversation on the right.",
+  "You can ask a question, attach exceptions of a device, or open a proposal that Scout prepared."
+ ],
+ "manual-scout-agents": [
+  "This page keeps every conversation between Scout and another AI agent.",
+  "You see the agent, the first question, the result and the chat it belongs to.",
+  "You can read a conversation word for word and open the chat that needed it."
+ ],
+ "manual-scripts": [
+  "Here you start small programs that your administrators prepared for you.",
+  "You find a card for each plugin, the saved runs and the recent results.",
+  "You can fill in a form, run the plugin now or let it run at fixed times."
+ ],
+ "manual-search": [
+  "Here you find where a name or an address is used in your devices.",
+  "SATOM looks in the last copy of the settings it read, not in the live device.",
+  "Write a word, press Search and read in which device and object it appears."
+ ],
+ "manual-section-catalog": [
+  "This page shows which templates are approved and may be used today.",
+  "You find them sorted by the parts of a FortiWeb, with version and author.",
+  "You can read a template or take its approval back."
+ ],
+ "manual-segments": [
+  "This is the list of networks where new websites get their public address.",
+  "You see each segment with its zone, its line, its departments and its networks.",
+  "You can add a segment, give it more networks and save the list; no device is changed."
+ ],
+ "manual-sentinel": [
+  "Sentinel turns thousands of attack lines into a few incidents.",
+  "You see who attacked what, how serious it is and what happens now.",
+  "You can read the reasons, block the attacker and close the incident."
+ ],
+ "manual-sentinel-context": [
+  "Here you tell Sentinel what it cannot know about your company.",
+  "You see the trusted addresses, the planned work and where each device runs.",
+  "You can add a trusted address or a maintenance window."
+ ],
+ "manual-sentinel-docs": [
+  "This page explains how Sentinel comes to its score.",
+  "You see the way of a log line, the points for each reason and what a score means.",
+  "You can only read here, for example to explain a decision to somebody."
+ ],
+ "manual-sentinel-ml": [
+  "A FortiWeb learns what is normal and reports what looks strange.",
+  "You see each strange request and what the FortiWeb has learned.",
+  "You can say if it was an attack or a false alarm, and teach the device."
+ ],
+ "manual-sentinel-overview": [
+  "This page shows if Sentinel is working.",
+  "You see its health, its last decisions and the list of known weak points.",
+  "You can try examples and add a weak point by hand."
+ ],
+ "manual-sentinel-policy": [
+  "These rules say what Sentinel may do without asking a person.",
+  "You see the four modes and the values of each single action.",
+  "You can choose a mode or change one action."
+ ],
+ "manual-server-backup": [
+  "Here SATOM makes backups of a device on its own and stores them on another server.",
+  "You see the schedule, the last result and the files on the backup server.",
+  "You can switch the schedule on, choose how often it runs and make a copy now."
+ ],
+ "manual-server-objects": [
+  "Server Objects are the building bricks of your websites on the FortiWeb.",
+  "You find the addresses for visitors, the groups of web servers, the health tests and the certificates.",
+  "You can create and change them, and import a new certificate with its key."
+ ],
+ "manual-server-policies": [
+  "This page shows the websites that one FortiWeb protects; each one has its own server policy.",
+  "You find the name, the address, the servers, the protection and the state of every policy.",
+  "You can open, create, change, copy, move, switch off or delete a policy."
+ ],
+ "manual-service-checks": [
+  "SATOM opens your websites and other services again and again, like a visitor.",
+  "You see for each service if it works, how fast it answers and when its certificate ends. SATOM also warns when a web page suddenly looks different.",
+  "You can look at the details, and an administrator can add, run or mute checks."
+ ],
+ "manual-service-diagram": [
+  "This is a map of all your sites, from the Internet to the web servers.",
+  "You see your zones, your devices, the sites they publish and the servers behind them.",
+  "You can search a site or a server, open its details and save the drawing."
+ ],
+ "manual-service-monitor": [
+  "This page shows how much work your devices do right now.",
+  "You see visitors, traffic and used licences, each with a small chart.",
+  "You can open the history and set the value from which SATOM warns you."
+ ],
+ "manual-service-owners": [
+  "Here you say which person or group runs the application behind each service.",
+  "Owners see their own services in the apps of My services and nothing else.",
+  "You can add and end owners, and answer what they ask for."
+ ],
+ "manual-services-plugins": [
+  "These plugins create a service, copy it to other devices or delete it with all its parts.",
+  "You first see a plan that says what will happen; nothing is written before you agree.",
+  "You can choose services and devices, read the plan, confirm it and follow the result."
+ ],
+ "manual-session-analysis": [
+  "Here you record for a short time what one user does, to understand a problem.",
+  "You see the recordings with the user, the reason and if they are still running.",
+  "You can start and stop a recording, follow each step, and export it for the support team."
+ ],
+ "manual-settings": [
+  "Here you set the values that are valid for everybody who uses SATOM.",
+  "You find a menu on the left and the form of the chosen page next to it.",
+  "You can change the name, the time zone, the automatic sign-out and what SATOM writes in its log."
+ ],
+ "manual-settings-access": [
+  "Here you decide from which networks people may open SATOM.",
+  "You find the list of allowed addresses, and an empty list allows everybody.",
+  "You can add or remove addresses, but administrators can always come in."
+ ],
+ "manual-settings-adom-menus": [
+  "Here you make the menus of the devices shorter for everybody.",
+  "You find three switches, one for each kind of page you cannot change in SATOM.",
+  "You can hide these pages and show them again; nothing changes on the devices."
+ ],
+ "manual-settings-adoms": [
+  "Here you decide which products people can choose and how they look.",
+  "You find one box for each product, with its name, logo, colour and tools.",
+  "You can hide a product, change its texts or give it a colour."
+ ],
+ "manual-settings-ai": [
+  "Here you switch on Scout, the helper that answers questions, and choose its AI model.",
+  "You find the switches, the list of AI providers and the log servers Scout may search.",
+  "You can add a provider, test it, make it the default or stop Scout."
+ ],
+ "manual-settings-ai-agents": [
+  "Here you give Scout other AI helpers that it can ask.",
+  "You see for each agent its topics, its server, its limits and if it is in use.",
+  "You can add an agent, test it, change it or delete it."
+ ],
+ "manual-settings-ai-knowledge": [
+  "This page shows how Scout works and where its answers come from.",
+  "You find the helpers, their written procedures and the texts they look up.",
+  "You can read each procedure and download everything as one file."
+ ],
+ "manual-settings-appearance": [
+  "Here you change the colours, the logo and the menu that everybody sees.",
+  "You find the list of themes, the theme editor and the entries of the main menu.",
+  "You can use another theme, make your own, hide menu entries or go back to the first look."
+ ],
+ "manual-settings-backup-server": [
+  "Here you connect the server where SATOM keeps its copies.",
+  "You find the access data, the folders and the time of the daily backup.",
+  "You can test the connection, plan the backup and decide how many copies stay here."
+ ],
+ "manual-settings-ca-trust": [
+  "Here you tell SATOM which certificate offices it may believe.",
+  "You see each trusted CA with its role, its last day and its state.",
+  "You can add the CA of your company, disable one or test a device."
+ ],
+ "manual-settings-certificates": [
+  "Here you connect the office that signs your certificates.",
+  "You find the access to the CA, the rules for each kind and the plan for old certificates.",
+  "You can choose the CA, set the renewal days and let SATOM replace certificates by itself."
+ ],
+ "manual-settings-clone-rules": [
+  "Here you decide which address a copied policy gets, so that it does not disturb the original.",
+  "You find the rules for the first part of the address and one address for all other cases.",
+  "You can add, change or remove rules and choose if the protection is copied too."
+ ],
+ "manual-settings-deploy-clone": [
+  "Here you copy the whole configuration of one SATOM to another SATOM.",
+  "You find the export with its passphrase and the import, which replaces everything on this side.",
+  "You can write a clone file, upload one, and release the planned work after an import."
+ ],
+ "manual-settings-dns-records": [
+  "Here you connect the systems that give out addresses and publish names.",
+  "You see for each system its role, its zones, its priority and the last test.",
+  "You can add a system, test it and decide which one answers first."
+ ],
+ "manual-settings-email": [
+  "Here you decide how SATOM sends its messages and warnings.",
+  "You find the mail server, the recipients, the checks and the ways of delivery.",
+  "You can send a test mail and choose which problems are reported to whom."
+ ],
+ "manual-settings-hypervisors": [
+  "Here you connect the servers where SATOM may build new virtual devices.",
+  "You see each server with its product, the last test and the default place for machines.",
+  "You can add a server, test it, change it or stop its use."
+ ],
+ "manual-settings-languages": [
+  "Here you decide in which languages people may use SATOM.",
+  "You see each language, how many people use it and if documents can be written in it.",
+  "You can take a language away or bring it back; English always stays."
+ ],
+ "manual-settings-load": [
+  "Here you decide how much work SATOM does at the same time.",
+  "You see the saved number, the number in use and the recommended number for each limit.",
+  "You can use the recommended values or protect a small device with a lower number."
+ ],
+ "manual-settings-login": [
+  "Here you let people sign in with the account of their company.",
+  "You find the sources for passwords, their order and the data of the directory server.",
+  "You can add a directory, test it and decide if new people need an approval."
+ ],
+ "manual-settings-node-tls": [
+  "This page is about the certificate that browsers get from SATOM.",
+  "You see its name, who signed it and how many days are left.",
+  "You can ask for a new certificate, install it or renew it."
+ ],
+ "manual-settings-policy-links": [
+  "Here you put your own links on the page of every server policy.",
+  "You see the name and the address of each link, and if it is shown.",
+  "You can add up to 10 links, hide them or remove them."
+ ],
+ "manual-settings-profiles": [
+  "This page shows the three sets of rights that come with SATOM.",
+  "You see for each profile the role, the number of rights and the products.",
+  "You can read the rights of a profile or copy it to make your own."
+ ],
+ "manual-settings-proxy": [
+  "Here you tell SATOM to reach the Internet through the proxy of your company.",
+  "You find the address of the proxy and the list of systems that are reached directly.",
+  "You can test the values before you save them, or switch the proxy off."
+ ],
+ "manual-settings-scout": [
+  "Here you set the start values of Path Diagnostics, the test that finds a broken step.",
+  "You find the look-back time, the waiting times and the data of the FortiAnalyzer.",
+  "You can change these values, or close the tool for everybody."
+ ],
+ "manual-settings-sentinel": [
+  "Here you decide how Sentinel looks for attacks and if it may act.",
+  "You find the detection, the learning time, the safety limits and the networks that are never blocked.",
+  "You can make Sentinel quieter, or allow and stop all its actions."
+ ],
+ "manual-settings-sentinel-context": [
+  "Here you tell Sentinel what it cannot know about your company.",
+  "You find trusted addresses, planned maintenance and the maps of your devices.",
+  "You can add a friendly address, plan a maintenance window and say where a device runs."
+ ],
+ "manual-settings-sentinel-policy": [
+  "Here you decide what Sentinel may do alone and what a person must approve.",
+  "You find ready-made modes and a table with one line for each action.",
+  "You can apply a mode or change the level, the score and the time of one action."
+ ],
+ "manual-settings-sot": [
+  "Here you decide how SATOM keeps the history of your device configurations.",
+  "You find how many versions stay on this server and how often the devices are read.",
+  "You can change these numbers for all products or for one, and free space now."
+ ],
+ "manual-settings-thresholds": [
+  "Here you decide from which number a value is a warning or a serious problem.",
+  "You find the limits for each product, with the normal value next to every name.",
+  "You can change a limit, switch it off or go back to the normal values."
+ ],
+ "manual-settings-vault": [
+  "Here you can keep the passwords of your devices in a separate safe.",
+  "You find the connection to the vault and the choice where passwords are stored.",
+  "You can test the vault, copy the passwords to it and remove the local copies."
+ ],
+ "manual-shift-handover": [
+  "This page tells the next person what is open, due, failed and changed.",
+  "Add your notes and hand over; SATOM keeps the lists as they are at that moment.",
+  "The person who comes reads it and confirms."
+ ],
+ "manual-sign-in": [
+  "This page checks who you are before SATOM opens.",
+  "You find the fields for your user name and password.",
+  "You can sign in or ask for a new password."
+ ],
+ "manual-signature-policy": [
+  "This page decides which known attack patterns are on for your websites.",
+  "You find all signatures by family, with their description and their state.",
+  "You can search a signature, switch it off, set it to alert only or add an exception."
+ ],
+ "manual-signatures": [
+  "This page shows which attack patterns your FortiWebs know and what each update changed.",
+  "You find the versions of the list, a search, and one row that says if each device is current.",
+  "You can choose the source device, collect the list now and read the changes."
+ ],
+ "manual-software-update": [
+  "Here you bring SATOM itself to a new version.",
+  "You see the version that runs now, where updates come from and if there is a new one.",
+  "You can check for updates, install one, or upload an update package when there is no Internet."
+ ],
+ "manual-stored-assets": [
+  "This page tells you if a recent backup of every device exists.",
+  "You find the backup files, SATOM's own copies of the settings and the firmware files.",
+  "You can filter the devices without a backup, open the files, download or delete one."
+ ],
+ "manual-structure": [
+  "This page shows how the objects of a FortiWeb depend on each other.",
+  "You find a tree that says which object needs which other object.",
+  "You can search for an object and check a software version before a move."
+ ],
+ "manual-studio": [
+  "This is the workshop where you build small apps for your colleagues.",
+  "You find your apps, the folders that keep them in order, their tables, connections and ready-made examples.",
+  "You can create an app, put apps in a folder and choose who may use them."
+ ],
+ "manual-studio-apis": [
+  "Here you write down once what another system can do.",
+  "You see each list of actions with its versions, drafts and published ones, and the connections that use it.",
+  "You can create a new version, import a description file, compare two versions and publish."
+ ],
+ "manual-studio-apps": [
+  "This is the list of all apps that were built in Plugin Studio.",
+  "You see the folder of each app, if it is switched on, and which version people use now.",
+  "You can create an app, change it, test it, publish it for your colleagues or switch it off."
+ ],
+ "manual-studio-code": [
+  "Here you write the Python scripts that do the work of an app.",
+  "You see every script, which apps use it, its published version and who may run it.",
+  "You can change the code, check it for typing mistakes, test it and publish it."
+ ],
+ "manual-studio-connections": [
+  "A connection lets an app talk to another system without knowing its password.",
+  "You see each system with its type, its address and the way SATOM signs in there.",
+  "You can add a system, store or replace its secret, and test if it answers."
+ ],
+ "manual-studio-console": [
+  "This is a safe place to try a few lines of Python.",
+  "On the left are tables with information from SATOM, and on the right your code and its answer.",
+  "You can tick the tables you need, run your code and learn from examples; nothing on a device changes."
+ ],
+ "manual-studio-directories": [
+  "These are the lists of people that an app can check on its own sign-in page.",
+  "You see each directory with its type, its server, the apps that use it and if it is switched on.",
+  "You can add a directory, test it with a user name, change it or switch it off."
+ ],
+ "manual-studio-docs": [
+  "Here you write short help pages for the people who use your apps.",
+  "You see each article, the app it belongs to and if people can already read it.",
+  "You can write an article, look at a preview, publish it or hide it again."
+ ],
+ "manual-studio-examples": [
+  "These are finished example apps that you can install and learn from.",
+  "Each example says what it creates, what is already installed and what you must do afterwards.",
+  "You can read the code, install an example and copy it to make your own app."
+ ],
+ "manual-studio-stores": [
+  "A data store is a small table where an app keeps its information.",
+  "You see each table with its number of columns and rows, and who changed it last.",
+  "You can create a table, correct a row by hand, and export or import the rows as a CSV file."
+ ],
+ "manual-system-automations": [
+  "These are the regular tasks that SATOM does to look after itself.",
+  "You find backups, readings, measurements and reports, each with its last result.",
+  "You can change the time of a task, start it now or see why it failed."
+ ],
+ "manual-system-backup": [
+  "Here you save SATOM itself and bring it back after a problem.",
+  "You see what is saved, where the copies are and how fresh they are.",
+  "You can make a backup now, download it, restore it, or compare two versions of a device."
+ ],
+ "manual-system-profiles": [
+  "Here you keep templates with system settings that must be the same on many devices.",
+  "You see each template with its scope, its version and whether it is approved.",
+  "You can make a template, have it approved, preview it and send it to devices."
+ ],
+ "manual-template-matrix": [
+  "This table shows which template works with which software version of your devices.",
+  "You find one row for each template and one column for each version.",
+  "You can add a future version and see before an upgrade what needs work."
+ ],
+ "manual-templates": [
+  "Templates keep a good setting once, so that you can use it on many devices.",
+  "You find each template with its version, its author and its approval.",
+  "You can write a template, change it, ask for approval and apply it to devices."
+ ],
+ "manual-transaction-tracer": [
+  "This page sends the same request with and without the FortiWeb and compares the answers.",
+  "You see one sentence with the result, both answers and every difference.",
+  "You can find out if a problem comes from the FortiWeb or from the application."
+ ],
+ "manual-triggers": [
+  "A trigger is the condition that starts an automation.",
+  "You find each trigger with its event, its conditions and its last match.",
+  "You can create a trigger, check if it would match now, and switch it off."
+ ],
+ "manual-upgrade": [
+  "Here you prepare one device for new firmware, install it, or go back to an older one.",
+  "You see the checks of the device, the answer of each website and the firmware files that fit.",
+  "You can check everything first; the real upgrade restarts the device."
+ ],
+ "manual-upgrade-flow": [
+  "This page leads you through the firmware upgrade of several devices, step by step.",
+  "You see each device, its last check, its new version and what may cause trouble.",
+  "You can check all devices, plan the change and follow the upgrade."
+ ],
+ "manual-usable-backups": [
+  "This page answers one question: could every device be restored today?",
+  "You see the last copy of each device, why one is missing, and when a copy was last tried out.",
+  "You can switch the daily backup on for all devices and start a restore drill, which only reads the copies."
+ ],
+ "manual-users": [
+  "This is the list of all people who may sign in to SATOM.",
+  "You see the profile of each person, the last sign-in and if the account is active.",
+  "You can create a user, reset a password, change the profile, or disable and delete an account."
+ ],
+ "manual-waf": [
+  "This page shows how well the web sites behind your FortiWeb devices are protected.",
+  "You find counters, charts and a list of what to fix first, for all devices together.",
+  "You can open the policies that do not block, and download the numbers."
+ ],
+ "manual-waf-artifacts": [
+  "This page keeps safe copies of the files that your web policies need.",
+  "You see which files SATOM has, which ones are missing and what would block a move.",
+  "You can upload a file, capture it from a device, and compare two versions."
+ ],
+ "manual-waf-coverage": [
+  "This page shows which protection is switched on, and on which device.",
+  "You find one row per protection and one column per device, with the number of protected policies.",
+  "You can find gaps quickly and download the table for a report."
+ ],
+ "manual-waf-exceptions": [
+  "This page shows all WAF exceptions, the things that the WAF must not block.",
+  "You see on which devices each exception exists, which policies use it and whether it is active.",
+  "You can filter, compare devices and download the rows for a review."
+ ],
+ "manual-waf-forge": [
+  "This page shows the attack signatures that FORGE built and tested.",
+  "You see the signed packages, where each signature is in use and what the tests proved.",
+  "You can put a signature on a device and look at what it stopped."
+ ],
+ "manual-waf-inventory": [
+  "This is one table with every published web site of every FortiWeb.",
+  "You see for each policy its device, its protection profile, its certificate and its encryption.",
+  "You can filter the table, open a policy and save the rows as a file for Excel."
+ ],
+ "manual-waf-profiles": [
+  "This page lists the web protection profiles of all FortiWeb devices.",
+  "You see what each profile contains and which policies use it.",
+  "You can compare a profile between devices and find the profiles that nobody uses."
+ ],
+ "manual-web-audit": [
+  "This is the diary of everything SATOM did on the web servers.",
+  "You see who did it, when, on which server, and whether it worked.",
+  "You can filter the lines and save them as a file for a report."
+ ],
+ "manual-web-certificates": [
+  "This page shows the certificates that prove the websites of this server are real.",
+  "You see the last day of each certificate and which site uses it.",
+  "You can import a certificate, ask for a new one, and use it on a site."
+ ],
+ "manual-web-containers": [
+  "This page shows the containers of the server: closed boxes with one program each.",
+  "You see the state of each container, its image, its group and its ports.",
+  "You can start, stop or restart containers, read their messages, and add a new one."
+ ],
+ "manual-web-cron": [
+  "Here you see the work that this server does by itself at a fixed time.",
+  "You find the jobs of the server, and the jobs that SATOM starts.",
+  "You can plan a new job, change it, pause it, and see when it ran."
+ ],
+ "manual-web-files": [
+  "This is the file window of the server, inside your browser.",
+  "You see the folders and files, their size, their owner and the last change.",
+  "You can change a text, upload files, search, and bring an older version back."
+ ],
+ "manual-web-health": [
+  "This page tells you if the server is well or needs help.",
+  "You see its memory, its disks, how busy it is, and which services failed.",
+  "You can read the server again and choose when SATOM must warn you."
+ ],
+ "manual-web-htaccess": [
+  "Here you add small rules to a website without writing code.",
+  "You find the sites, their rules, and what SATOM will really write on the server.",
+  "You can redirect an old page, block addresses, or protect a folder with a password."
+ ],
+ "manual-web-logs": [
+  "Here you read what the server and its websites wrote down.",
+  "You find the visits, the errors and the messages of all programs, newest at the bottom.",
+  "You can filter the lines, follow them live, and save them as a file."
+ ],
+ "manual-web-maintenance": [
+  "Here you work on a server without cutting its visitors.",
+  "You find the FortiWeb and FortiADC pools that send visitors to this server.",
+  "You can take the server out, restart a program, and put it back, step by step."
+ ],
+ "manual-web-packages": [
+  "Here you see and change the programs that are installed on this server.",
+  "You find the installed programs, their versions, and the updates that wait.",
+  "You can search, install, update or remove a program, and see the plan first."
+ ],
+ "manual-web-protection": [
+  "This page shows the sets of protections that the FortiWeb uses for your websites.",
+  "You find every web protection profile and the rules and attack patterns it uses.",
+  "You can create, copy and change a profile, or save it as a template."
+ ],
+ "manual-web-scripts": [
+  "Here you keep small programs, called scripts, and run them on this server.",
+  "You find the shared library and the history of the runs with their results.",
+  "You can write a script, save it, run it, and read what it answered."
+ ],
+ "manual-web-security": [
+  "This page looks for weak points on the server.",
+  "You find a score, the problems sorted by danger, the firewall and the open ports.",
+  "You can run a scan, repair simple problems, and open or close a port."
+ ],
+ "manual-web-server": [
+  "This is the start page of one web server.",
+  "You find the tools of the server, the accounts SATOM uses there, and its identity.",
+  "You can choose an account, test it, add a new one, or open a tool."
+ ],
+ "manual-web-servers": [
+  "This is the list of the Linux web servers that SATOM looks after.",
+  "You see one card per server, with its address, its health and whether SATOM may change it.",
+  "You can open a server, add a new one, or read the diary of all work done."
+ ],
+ "manual-web-services": [
+  "This page shows the programs that work in the background of this server.",
+  "You see which ones run, which ones failed, and which ones start with the server.",
+  "You can start, stop or restart a program and read its last messages."
+ ],
+ "manual-web-sites": [
+  "Here you manage the websites that live on this server.",
+  "You see each site with its folder, its settings file, and whether it is on.",
+  "You can create a site, change it, switch it on or off, and check that it answers."
+ ],
+ "manual-web-ssh": [
+  "Here you decide who may enter the server from far away, and how.",
+  "You find the SSH settings and the keys that open each account.",
+  "You can change a setting, add the key of a colleague, or remove an old one."
+ ],
+ "manual-web-users": [
+  "This page shows who has an account on this Linux server.",
+  "You see each account with its groups, its home folder, and whether it is locked.",
+  "You can add an account, change its password, lock it, or delete it."
+ ],
+ "manual-what-changed": [
+  "This page shows in one list what changed on your devices and in SATOM.",
+  "You see the time, the device, the person and what was before and after.",
+  "You can choose a time and a device, and look here first when something stopped working."
+ ],
+ "manual-wiki": [
+  "The wiki is the shared notebook of your team.",
+  "You see the articles with their topic, their tags, their author and their date.",
+  "You can search, read and comment articles, and follow the ones that matter to you."
+ ],
+ "manual-wiki-write": [
+  "Here you write or change an article of the wiki.",
+  "You see the title, the text, the topic, the tags and who can read it.",
+  "You can save a draft, look at a preview, publish the text and open older versions."
+ ]
+}

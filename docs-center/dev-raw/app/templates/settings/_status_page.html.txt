@@ -1,0 +1,103 @@
+{# The status page on an outside Linux server (services/status_page.py): the
+   installer runs over the Web Server Manager, or is downloaded. #}
+{% set v = page_form %}
+<div class="fw-card mb-3 p-3" id="status-page">
+  <div class="d-flex align-items-center gap-2 mb-2">
+    <h6 class="mb-0"><i class="bi bi-window me-1"></i>{{ _("Status page on a Linux server") }}</h6>
+    <a class="btn btn-fw-outline btn-sm ms-auto" href="{{ url_for("settings.status_page_script") }}"><i class="bi bi-download me-1"></i>{{ _("Download the installer") }}</a>
+  </div>
+  <p class="text-muted" style="font-size:13px;">{{ _("The server asks SATOM every minute and shows the answer on its own page. People sign in there with user and password, and only a group of your directory may enter. They never reach SATOM.") }}</p>
+  {% if not servers %}
+  <p class="mb-0" style="font-size:13px;">{{ _("Add the server in the Web Server Manager to install it from here, or download the installer and run it on the server as root: it asks for the values.") }}</p>
+  {% else %}
+  <form id="sp-form" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label" for="sp-server">{{ _("Server") }}</label>
+        <select class="form-select form-select-sm" id="sp-server" name="server">
+          {% for c, _creds in servers %}<option value="{{ c.slug }}" {% if v.server == c.slug %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="sp-cred">{{ _("Credential with sudo") }}</label>
+        <select class="form-select form-select-sm" id="sp-cred" name="credential">
+          {% for c, creds in servers %}{% for k in creds if k.state == "active" and k.auth_type != "agent" %}<option value="{{ k.id }}" data-server="{{ c.slug }}">{{ k.name }} ({{ k.ssh_user }})</option>{% endfor %}{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="sp-ssh">{{ _("SSH password") }}</label>
+        <input type="password" class="form-control form-control-sm" id="sp-ssh" name="ssh_password" autocomplete="new-password" placeholder="{{ _("only if the credential keeps none") }}">
+      </div>
+      <div class="col-md-8">
+        <label class="form-label" for="sp-url">{{ _("Address of SATOM for that server") }}</label>
+        <input class="form-control form-control-sm font-monospace" id="sp-url" name="satom_url" value="{{ v.satom_url or request.host_url.rstrip("/") }}">
+        <div class="form-text">{{ _("The FortiWeb name when it goes through the gateway.") }}</div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="sp-port">{{ _("Port of the page") }}</label>
+        <input class="form-control form-control-sm font-monospace" id="sp-port" name="port" inputmode="numeric" value="{{ v.port or "8443" }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="sp-kind">{{ _("Directory") }}</label>
+        <select class="form-select form-select-sm" id="sp-kind" name="ldap_kind">
+          <option value="ad">Active Directory</option><option value="ldap" {% if v.ldap_kind == "ldap" %}selected{% endif %}>LDAP</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="sp-tls">{{ _("Encryption") }}</label>
+        <select class="form-select form-select-sm" id="sp-tls" name="ldap_tls">
+          <option value="ldaps">LDAPS (636)</option><option value="starttls" {% if v.ldap_tls == "starttls" %}selected{% endif %}>STARTTLS (389)</option>
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="sp-hosts">{{ _("Domain controllers") }}</label>
+        <input class="form-control form-control-sm font-monospace" id="sp-hosts" name="ldap_hosts" value="{{ v.ldap_hosts }}" placeholder="dc1.example.com dc2.example.com">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="sp-base">{{ _("Search base") }}</label>
+        <input class="form-control form-control-sm font-monospace" id="sp-base" name="ldap_base" value="{{ v.ldap_base }}" placeholder="DC=example,DC=com">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="sp-group">{{ _("Group that may enter") }}</label>
+        <input class="form-control form-control-sm font-monospace" id="sp-group" name="ldap_group" value="{{ v.ldap_group }}" placeholder="CN=Backend status,OU=Groups,DC=example,DC=com">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="sp-bind">{{ _("Account that searches") }}</label>
+        <input class="form-control form-control-sm font-monospace" id="sp-bind" name="ldap_bind_dn" value="{{ v.ldap_bind_dn }}" placeholder="CN=svc-status,OU=Service,DC=example,DC=com">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="sp-bindpw">{{ _("Password of that account") }}</label>
+        <input type="password" class="form-control form-control-sm" id="sp-bindpw" name="ldap_password" autocomplete="new-password" placeholder="{{ _("empty: keep the one on the server") }}">
+        <div class="form-text">{{ _("SATOM does not keep it. A read-only account is enough.") }}</div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="sp-users">{{ _("Only these users of the group (optional)") }}</label>
+        <input class="form-control form-control-sm font-monospace" id="sp-users" name="ldap_users" value="{{ v.ldap_users }}" placeholder="ann, bob">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="sp-ca">{{ _("Certificates of your own CA (optional)") }}</label>
+        <textarea class="form-control form-control-sm font-monospace" id="sp-ca" name="ca_pem" rows="2" placeholder="-----BEGIN CERTIFICATE-----">{{ v.ca_pem }}</textarea>
+        <div class="form-text">{{ _("When SATOM or the domain controllers use certificates of a private CA.") }}</div>
+      </div>
+      <div class="col-12">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="sp-token" name="new_token" value="on">
+          <label class="form-check-label" for="sp-token">{{ _("Make a new token (the one before stops working). The first installation always makes one.") }}</label>
+        </div>
+      </div>
+    </div>
+    <div class="d-flex gap-2 mt-3">
+      <button type="submit" class="btn btn-fw-primary btn-sm" data-sp="install"><i class="bi bi-box-arrow-in-down me-1"></i>{{ _("Install or update") }}</button>
+      <button type="button" class="btn btn-fw-outline btn-sm" data-sp="check">{{ _("Check") }}</button>
+      <button type="button" class="btn btn-outline-danger btn-sm ms-auto" data-sp="remove">{{ _("Remove from the server") }}</button>
+    </div>
+    <pre class="fw-code mt-3 mb-0" id="sp-out" role="status" style="font-size:12px;white-space:pre-wrap;" hidden></pre>
+  </form>
+  <script type="application/json" id="sp-config">{{ {"run": url_for("settings.status_page_run"),
+    "working": _("Working on the server. The first installation takes a minute or two."),
+    "sure": _("Remove the status page from this server? Its token is revoked."),
+    "lost": _("No answer from SATOM. Look at the runs of that server.")} | tojson }}</script>
+  <script src="{{ asset("js/status_page.js") }}" nonce="{{ csp_nonce }}"></script>
+  {% endif %}
+</div>

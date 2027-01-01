@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Undo') }} — {{ change.name }}{% endblock %}
+{% block breadcrumb %}
+<div class="fw-breadcrumb mb-1">
+  <a href="/">{{ _('Home') }}</a><span class="separator">/</span>
+  <a href="{{ url_for('what_changed.device', id=appliance.id) }}">{{ _('Last changes of %(device)s', device=appliance.name) }}</a><span class="separator">/</span><span>{{ _('Undo') }}</span>
+</div>
+{% endblock %}
+{% block content %}
+<div class="fw-page-header"><div>
+  <h1 class="fw-page-title"><i class="bi bi-arrow-counterclockwise me-2 text-accent"></i>{{ _('Undo: %(what)s', what=change.name) }}</h1>
+  <p class="text-muted mb-0" style="font-size:13px;">{{ change.label }}, {{ appliance.name }}, {{ change.ts|localtime('%Y-%m-%d %H:%M') }}{% if change.who %}, {{ change.who }}{% endif %}. {{ _('SATOM just read the object on the device. Nothing has been written yet.') }}</p>
+</div></div>
+{% if plan.problem %}
+<div class="fw-alert fw-alert-warning mb-3"><strong>{{ _('This cannot be undone.') }}</strong> {{ plan.problem }}</div>
+{% for n in plan.notes %}<p class="small text-muted">{{ n }}</p>{% endfor %}
+<a class="btn btn-fw-outline btn-sm" href="{{ url_for('what_changed.device', id=appliance.id) }}">{{ _('Back to the list') }}</a>
+{% else %}
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">
+    {% if plan.op == 'update' %}{{ _('These fields go back to their former value') }}
+    {% elif plan.op == 'delete' %}{{ _('The object is deleted. Nothing uses it.') }}
+    {% else %}{{ _('The object is created again from the copy SATOM stored') }}{% endif %}</span></div>
+  {% if plan.writes %}<div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('Field') }}</th>{% if plan.op == 'update' %}<th>{{ _('Now') }}</th>{% endif %}<th>{{ _('After the undo') }}</th></tr></thead>
+    <tbody>{% for w in plan.writes %}<tr><td><code>{{ w.field }}</code></td>{% if plan.op == 'update' %}<td class="text-break">{{ w.now if w.now not in (none, '') else _('empty') }}</td>{% endif %}<td class="text-break">{{ w.to if w.to not in (none, '') else _('empty') }}</td></tr>{% endfor %}</tbody>
+  </table></div>{% endif %}
+  <div class="fw-card-body">
+    {% if plan.rows %}<p>{{ _('Its tables come back too: %(n)s row(s).', n=plan.rows) }}</p>{% endif %}
+    {% if plan.holders %}<p>{{ _('Used by: %(names)s', names=plan.holders[:12]|join(', ')) }}</p>{% endif %}
+    {% for n in plan.notes %}<p class="small text-muted mb-1">{{ n }}</p>{% endfor %}
+    <form method="post" class="d-flex gap-2 mt-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="token" value="{{ plan.token }}">
+      <button type="submit" class="btn btn-fw-primary btn-sm">{{ _('Undo it on the device') }}</button>
+      <a class="btn btn-fw-outline btn-sm" href="{{ url_for('what_changed.device', id=appliance.id) }}">{{ _('Cancel') }}</a>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

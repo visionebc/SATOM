@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "prevention/_head.html" import head, csrf, crumb with context %}
+{% block title %}{{ _('Usable backups') }} — SATOM{% endblock %}
+{% block breadcrumb %}{{ crumb(_('Usable backups')) }}{% endblock %}
+{% macro drill_badge(d) %}{% if d.state == 'proven' %}<span class="fw-badge fw-badge-success">{{ _('works') }}</span>{% elif d.state == 'partial' %}<span class="fw-badge fw-badge-info">{{ _('partly checked') }}</span>{% elif d.state == 'failed' %}<span class="fw-badge fw-badge-danger">{{ _('failed') }}</span>{% else %}<span class="fw-badge fw-badge-secondary">{{ _('running') }}</span>{% endif %}{% endmacro %}
+{% block content %}
+{{ head('shield-check', _('Usable backups'), _('Could every device be restored today? This page shows the last copy of each device on the backup server, why a copy is missing or useless, and when the copy was last tried out.')) }}
+{% if not server.configured %}<div class="fw-alert fw-alert-danger mb-3">{{ _('No backup server is set, so no copy leaves the devices. Set it in Settings › Backup Server.') }}</div>{% endif %}
+
+<div class="fw-card mb-3">
+  <div class="fw-card-header d-flex flex-wrap gap-2 align-items-center">
+    <span class="fw-card-title me-auto">{{ _('Devices') }}</span>
+    {% if off and current_user.can('appliances.edit') %}<form method="post" action="{{ url_for('prevention.backup_enable_all') }}">{{ csrf() }}<button type="submit" class="btn btn-fw-primary btn-sm">{{ _('Switch the scheduled backup on for the %(n)s devices that have it off', n=off) }}</button></form>{% endif %}
+    {% if can_run %}<form method="post" action="{{ url_for('prevention.drill_start') }}">{{ csrf() }}<button type="submit" class="btn btn-fw-outline btn-sm">{{ _('Try out all copies now') }}</button></form>{% endif %}
+  </div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('Device') }}</th><th>{{ _('Copy') }}</th><th>{{ _('Last copy') }}</th><th>{{ _('Scheduled') }}</th><th>{{ _('Last proven restore') }}</th><th></th></tr></thead>
+    <tbody>
+    {% for d in rows %}{% set r = d.row %}{% set dr = drills[r.id] %}
+      <tr><td><strong>{{ r.name }}</strong><div class="small text-muted">{{ r.kind }}</div></td>
+        <td>{% if d.state == 'ok' %}<span class="fw-badge fw-badge-success">{{ _('usable') }}</span>{% elif d.state == 'old' %}<span class="fw-badge fw-badge-warning">{{ _('too old') }}</span>{% elif d.state == 'unusable' %}<span class="fw-badge fw-badge-danger">{{ _('cannot be restored') }}</span>{% elif d.state == 'failed' %}<span class="fw-badge fw-badge-danger">{{ _('failed') }}</span>{% else %}<span class="fw-badge fw-badge-danger">{{ _('none') }}</span>{% endif %}
+          {% if d.reason %}<div class="small" style="max-width:420px;">{{ d.reason }}</div>{% endif %}</td>
+        <td class="text-nowrap">{{ d.at|localtime('%Y-%m-%d %H:%M') if d.at else _('never') }}</td>
+        <td>{{ _('on') if r.server_backup_enabled else _('off') }}</td>
+        <td>{% if dr.good %}{{ dr.good.started_at|localtime('%Y-%m-%d') }} {{ drill_badge(dr.good) }}{% else %}<span class="text-muted">{{ _('never') }}</span>{% endif %}{% if dr.last and dr.last.state == 'failed' %}<div class="small">{{ drill_badge(dr.last) }} {{ dr.last.started_at|localtime('%Y-%m-%d') }}: {{ dr.last.reason }}</div>{% endif %}</td>
+        <td class="text-end text-nowrap">
+          {% if can_run and r.server_backup_file %}<form method="post" class="d-inline" action="{{ url_for('prevention.drill_start') }}">{{ csrf() }}<input type="hidden" name="device" value="{{ r.id }}"><button type="submit" class="btn btn-fw-outline btn-sm">{{ _('Try out') }}</button></form>{% endif %}
+          {% if may_open('appliances.server_backup') %}<a class="btn btn-fw-secondary btn-sm" href="{{ url_for('appliances.server_backup', id=r.id) }}">{{ _('Scheduled backup') }}</a>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="6" class="text-muted">{{ _('No devices.') }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  <div class="fw-card-body small text-muted">{{ _('Trying out reads the copy back from the backup server, opens it and compares it with the device: right device, right firmware, all services there. It writes to no device. "Partly checked" means that nothing is wrong, but the product keeps its file closed, so SATOM cannot look inside.') }}</div>
+</div>
+
+{% if admin %}
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Settings') }}</span></div>
+  <div class="fw-card-body"><form method="post" action="{{ url_for('prevention.backup_settings') }}" class="row g-2 align-items-end">{{ csrf() }}
+    <div class="col-12 form-check ms-2"><input class="form-check-input" type="checkbox" id="bs-def" name="default_on" {{ 'checked' if default_on }}><label class="form-check-label" for="bs-def">{{ _('A new device gets a daily scheduled backup, each at its own time') }}</label></div>
+    <div class="col-md-3"><label class="fw-form-label" for="bs-age">{{ _('A copy is too old after (days)') }}</label><input id="bs-age" type="number" min="1" max="365" name="max_age" value="{{ limit }}" class="form-control form-control-sm" required></div>
+    <div class="col-md-3"><label class="fw-form-label" for="bs-dage">{{ _('A drill is too old after (days)') }}</label><input id="bs-dage" type="number" min="1" max="730" name="drill_max_age" value="{{ drill_limit }}" class="form-control form-control-sm" required></div>
+    <div class="col-12 form-check ms-2 mt-3"><input class="form-check-input" type="checkbox" id="bs-on" name="drill_on" {{ 'checked' if timer and timer.enabled }}><label class="form-check-label" for="bs-on">{{ _('Try out all copies every month') }}</label></div>
+    <div class="col-md-3"><label class="fw-form-label" for="bs-day">{{ _('On day (1 to 28)') }}</label><input id="bs-day" type="number" min="1" max="28" name="drill_day" value="{{ timer_spec.day or 1 }}" class="form-control form-control-sm" required></div>
+    <div class="col-md-3"><label class="fw-form-label" for="bs-time">{{ _('At') }}</label><input id="bs-time" type="time" name="drill_time" value="{{ timer_spec.time or '05:30' }}" class="form-control form-control-sm" required></div>
+    <div class="col-auto"><button type="submit" class="btn btn-fw-primary btn-sm">{{ _('Save') }}</button></div>
+  </form></div>
+</div>
+{% endif %}
+
+{% if can_restore %}
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Restore a copy to a lab device') }}</span></div>
+  <div class="fw-card-body">
+    <div class="fw-alert fw-alert-danger mb-3">{{ _('The lab device loses its whole configuration and takes over the one of the other device, with its addresses. If both are in the same network, the same address is there twice. Use only a device that is cut off from the network of the original.') }}</div>
+    {% if targets %}
+    <form method="post" action="{{ url_for('prevention.drill_restore') }}" class="row g-2 align-items-end mb-3">{{ csrf() }}
+      <div class="col-md-3"><label class="fw-form-label" for="rs-a">{{ _('Copy of') }}</label><select id="rs-a" name="source" class="form-select form-select-sm" required><option value="">{{ _('Choose a device') }}</option>{% for d in rows if d.row.server_backup_file %}<option value="{{ d.row.id }}">{{ d.row.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-3"><label class="fw-form-label" for="rs-b">{{ _('Overwrite this lab device') }}</label><select id="rs-b" name="target" class="form-select form-select-sm" required><option value="">{{ _('Choose a device') }}</option>{% for t in targets %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-3"><label class="fw-form-label" for="rs-n">{{ _('Type the name of the lab device') }}</label><input id="rs-n" name="name" autocomplete="off" class="form-control form-control-sm" required></div>
+      <div class="col-auto"><button type="submit" class="btn btn-fw-danger btn-sm">{{ _('Overwrite it') }}</button></div>
+      <div class="col-12 form-check ms-2"><input class="form-check-input" type="checkbox" id="rs-c" name="confirmed"><label class="form-check-label" for="rs-c">{{ _('The services on the lab device may be lost') }}</label></div>
+    </form>
+    {% else %}<p class="text-muted">{{ _('No device is marked. A drill can only write to a device that is marked here.') }}</p>{% endif %}
+    {% for t in targets %}<form method="post" class="d-inline-block me-2 mb-2" action="{{ url_for('prevention.drill_target') }}">{{ csrf() }}<input type="hidden" name="device" value="{{ t.id }}"><input type="hidden" name="on" value="0"><button type="submit" class="btn btn-fw-outline btn-sm">{{ _('Protect %(name)s again', name=t.name) }}</button></form>{% endfor %}
+    <details><summary>{{ _('Mark a lab device that may be overwritten') }}</summary>
+      <form method="post" action="{{ url_for('prevention.drill_target') }}" class="row g-2 align-items-end mt-1">{{ csrf() }}<input type="hidden" name="on" value="1">
+        <div class="col-md-4"><label class="fw-form-label" for="mk-d">{{ _('Device') }}</label><select id="mk-d" name="device" class="form-select form-select-sm" required><option value="">{{ _('Choose a device') }}</option>{% for m in markable %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}</select></div>
+        <div class="col-auto"><button type="submit" class="btn btn-fw-outline btn-sm">{{ _('Mark') }}</button></div>
+        <div class="col-12 form-check ms-2"><input class="form-check-input" type="checkbox" id="mk-c" name="confirmed"><label class="form-check-label" for="mk-c">{{ _('If it publishes services, they may be lost') }}</label></div>
+      </form></details>
+  </div>
+</div>
+{% endif %}
+
+<div class="fw-card">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Drill history') }}</span></div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('When') }}</th><th>{{ _('Device') }}</th><th>{{ _('Result') }}</th><th>{{ _('Copy') }}</th><th>{{ _('Checks') }}</th><th>{{ _('Started by') }}</th></tr></thead>
+    <tbody>
+    {% for h in history %}
+      <tr><td class="text-nowrap">{{ h.started_at|localtime('%Y-%m-%d %H:%M') }}</td>
+        <td>{{ h.device_name }}{% if h.level == 2 %}<div class="small">{{ _('restored to %(name)s', name=h.target_name) }}</div>{% endif %}</td>
+        <td>{{ drill_badge(h) }}</td>
+        <td class="small text-break">{{ h.file.rsplit('/', 1)[-1] }}{% if h.copy_at %}<div class="text-muted">{{ h.copy_at|localtime('%Y-%m-%d %H:%M') }}</div>{% endif %}</td>
+        <td><details class="small"><summary>{{ _('%(n)s checks', n=h.checks|length) }}{% if h.reason %}: {{ h.reason }}{% endif %}</summary>
+          {% for c in h.checks %}<div><i class="bi bi-{{ 'check-circle text-success' if c.ok else ('x-circle text-danger' if c.ok == false else 'dash-circle text-muted') }} me-1" aria-hidden="true"></i><span class="visually-hidden">{{ _('good') if c.ok else (_('bad') if c.ok == false else _('not checked')) }}</span><strong>{{ _(c.name) }}</strong> {{ c.detail }}</div>{% endfor %}</details></td>
+        <td>{{ h.by }}</td></tr>
+    {% else %}<tr><td colspan="6" class="text-muted">{{ _('No copy has been tried out yet.') }}</td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+{% endblock %}

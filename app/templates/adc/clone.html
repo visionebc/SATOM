@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Clone / Migrate') }} — FortiADC{% endblock %}
+
+{% block breadcrumb %}
+<div class="fw-breadcrumb mb-1">
+  <a href="{{ url_for('adc.index') }}">{{ _('FortiADC') }}</a>
+  <span class="separator">/</span>
+  <span>{{ _('Clone / Migrate') }}</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="fw-page-header">
+  <div>
+    <h1 class="fw-page-title"><i class="bi bi-copy me-2 text-accent"></i>{{ _('Clone / Migrate virtual servers') }}</h1>
+    <p class="text-muted mb-0" style="font-size:13px;">{{ _('Copies a virtual server with everything it uses and checks every parameter afterwards. An object the destination already has is never changed.') }}</p>
+  </div>
+</div>
+
+<form id="cl-pick" class="fw-card p-3 mb-3">
+  <div class="row g-3">
+    <div class="col-md-4">
+      <label class="form-label fw-label" for="cl-src">{{ _('Source') }}</label>
+      <select class="form-select form-select-sm" id="cl-src" required>
+        <option value="">{{ _('Choose a FortiADC') }}</option>
+        {% for a in fleet %}<option value="{{ a.id }}" {{ 'selected' if a.id == source }}>{{ a.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label fw-label" for="cl-dst">{{ _('Destination') }}</label>
+      <select class="form-select form-select-sm" id="cl-dst" required>
+        <option value="">{{ _('Choose a FortiADC') }}</option>
+        {% for a in fleet %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <fieldset class="col-md-4">
+      <legend class="form-label fw-label" style="font-size:inherit;">{{ _('Action') }}</legend>
+      <label class="me-3"><input type="radio" name="mode" value="clone" checked> {{ _('Clone') }}</label>
+      <label><input type="radio" name="mode" value="migrate"> {{ _('Migrate') }}</label>
+      <div class="text-muted" style="font-size:12px;" id="cl-mode-help"></div>
+    </fieldset>
+    <fieldset class="col-12">
+      <legend class="form-label fw-label" style="font-size:inherit;">{{ _('Virtual servers') }}</legend>
+      <div id="cl-vs" class="text-muted" style="max-height:260px; overflow:auto;">{{ _('Choose the source first.') }}</div>
+    </fieldset>
+  </div>
+  <button class="btn btn-fw-primary btn-sm mt-3" type="submit" id="cl-compare"><i class="bi bi-search me-1"></i>{{ _('Compare') }}</button>
+</form>
+
+<div id="cl-msg" role="alert" class="fw-alert fw-alert-danger mb-3" hidden></div>
+
+<div id="cl-plan" hidden>
+  <div id="cl-version" class="fw-alert fw-alert-warning mb-3" hidden></div>
+  <div class="fw-card mb-3">
+    <div class="fw-card-header"><span class="fw-card-title">{{ _('On the destination') }}</span></div>
+    <div class="table-responsive"><table class="fw-table">
+      <thead><tr><th>{{ _('Virtual server') }}</th><th>{{ _('Name') }}</th><th>{{ _('IP address (blank: the same)') }}</th></tr></thead>
+      <tbody id="cl-names"></tbody>
+    </table></div>
+  </div>
+
+  <div class="fw-card mb-3">
+    <div class="fw-card-header d-flex flex-wrap gap-2 align-items-center">
+      <span class="fw-card-title">{{ _('What it is made of') }}</span>
+      <span id="cl-counts" class="text-muted" style="font-size:12px;"></span>
+      <span class="ms-auto d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-secondary btn-sm" data-all="rename">{{ _('Different: copy all under a new name') }}</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-all="keep">{{ _('Different: keep all') }}</button>
+        <label class="align-self-center" style="font-size:13px;"><input type="checkbox" id="cl-same"> {{ _('Show the equal ones') }}</label>
+      </span>
+    </div>
+    <div class="table-responsive"><table class="fw-table">
+      <thead><tr><th>{{ _('Object') }}</th><th>{{ _('Used by') }}</th><th>{{ _('On the destination') }}</th><th style="min-width:240px;">{{ _('What to do') }}</th></tr></thead>
+      <tbody id="cl-items"></tbody>
+    </table></div>
+  </div>
+
+  <div class="fw-card p-3">
+    <label class="d-block mb-2"><input type="checkbox" id="cl-enable"> {{ _('Enable the copy when every parameter was verified (otherwise it stays disabled)') }}</label>
+    <button type="button" class="btn btn-fw-primary" id="cl-run"><i class="bi bi-lightning-charge me-1"></i><span id="cl-run-text">{{ _('Clone') }}</span></button>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+(function () {
+  var URLS = { servers: {{ url_for('adc.clone_servers', id=0)|tojson }}, plan: {{ url_for('adc.clone_plan')|tojson }}, run: {{ url_for('adc.clone_run')|tojson }} };
+  var T = {
+    states: { missing: {{ _('Missing')|tojson }}, different: {{ _('Different')|tojson }}, unsure: {{ _('Equal, except what cannot be compared')|tojson }}, material: {{ _('Missing certificate')|tojson }}, place: {{ _('Choose one there')|tojson }}, unsupported: {{ _('Cannot be copied')|tojson }}, same: {{ _('Equal')|tojson }} },
+    choices: { copy: {{ _('Copy it')|tojson }}, skip: {{ _('Leave it out')|tojson }}, keep: {{ _('Keep the destination\'s')|tojson }}, rename: {{ _('Copy it under a new name')|tojson }}, use: {{ _('Use: %(name)s', name='{name}')|tojson }} },
+    choose: {{ _('Choose…')|tojson }}, source: {{ _('Source')|tojson }}, dest: {{ _('Destination')|tojson }}, param: {{ _('Parameter')|tojson }},
+    diffs: {{ _('Differences: {n}')|tojson }}, blind: {{ _('Cannot be compared:')|tojson }}, notused: {{ _('Not needed with these answers')|tojson }},
+    phrase: {{ _('Passphrase of the key')|tojson }}, pem: {{ _('or paste the private key (PEM)')|tojson }}, instore: {{ _('SATOM has its private key')|tojson }},
+    none: {{ _('This FortiADC has no virtual servers.')|tojson }}, loading: {{ _('Reading…')|tojson }}, pickvs: {{ _('Choose at least one virtual server.')|tojson }},
+    version: {{ _('The two boxes run different versions ({a} and {b}). The copy was only measured between equal versions: read the report with care.')|tojson }},
+    clone: {{ _('Clone')|tojson }}, migrate: {{ _('Migrate')|tojson }},
+    helpClone: {{ _('The source is not touched.')|tojson }}, helpMigrate: {{ _('The source is disabled once the copy is complete.')|tojson }}, unanswered: {{ _('Answer the marked objects first.')|tojson }}
+  };
+  var PICKED = {{ picked|tojson }}, items = [], byKey = {}, answers = {}, keys = {}, plan = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function el(tag, props, kids) {
+    var n = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) { if (k === 'class') n.className = props[k]; else if (k in n) n[k] = props[k]; else n.setAttribute(k, props[k]); });
+    (kids || []).forEach(function (c) { n.append(c); });
+    return n;
+  }
+  function say(text) { $('cl-msg').textContent = text || ''; $('cl-msg').hidden = !text; if (text) $('cl-msg').scrollIntoView({ block: 'center' }); }
+  function send(url, body) {
+    var token = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+    return fetch(url, { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token, 'X-Requested-With': 'XMLHttpRequest' }, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'HTTP ' + r.status }; }); })
+      .catch(function (e) { return { ok: false, error: String(e) }; });
+  }
+  function mode() { return document.querySelector('input[name=mode]:checked').value; }
+  function showMode() {
+    $('cl-mode-help').textContent = mode() === 'migrate' ? T.helpMigrate : T.helpClone;
+    $('cl-run-text').textContent = mode() === 'migrate' ? T.migrate : T.clone;
+  }
+  function chosen() { return Array.prototype.map.call(document.querySelectorAll('#cl-vs input:checked'), function (i) { return i.value; }); }
+  function stale() { $('cl-plan').hidden = true; plan = null; }
+
+  function loadServers() {
+    stale();
+    var id = $('cl-src').value, box = $('cl-vs');
+    if (!id) return;
+    box.textContent = T.loading;
+    send(URLS.servers.replace(/0$/, id)).then(function (d) {
+      if ($('cl-src').value !== id) return;
+      box.textContent = '';
+      if (!d.ok) { say(d.error); return; }
+      say('');
+      if (!d.servers.length) box.textContent = T.none;
+      d.servers.forEach(function (s) {
+        box.append(el('label', { 'class': 'd-block' }, [
+          el('input', { type: 'checkbox', value: s.name, checked: PICKED.indexOf(s.name) >= 0 }), ' ', el('strong', { textContent: s.name }),
+          ' ' + [s.address + (s.port ? ':' + String(s.port).trim() : ''), s.type, s.status].filter(Boolean).join(' · ')]));
+      });
+    });
+  }
+
+  // An object is needed while something above it is copied or equal; what is
+  // kept, replaced or left out does not bring its own objects along.
+  function needed() {
+    var seen = {}, queue = items.filter(function (i) { return i.state === 'root'; }).map(function (i) { return i.key; });
+    while (queue.length) {
+      var k = queue.pop();
+      if (seen[k]) continue;
+      seen[k] = 1;
+      var it = byKey[k], a = answers[k] || '';
+      if (it.state === 'root' || it.state === 'same' || a === 'copy' || a === 'rename' || (it.state === 'unsure' && a === 'keep')) queue = queue.concat(it.children);
+    }
+    return seen;
+  }
+  function refresh() {
+    var seen = needed();
+    items.forEach(function (it) {
+      if (!it.row) return;
+      it.row.hidden = it.state === 'same' && !$('cl-same').checked;
+      it.row.style.opacity = seen[it.key] ? '' : '.45';
+      if (it.pick) { it.pick.disabled = !seen[it.key]; it.pick.title = seen[it.key] ? '' : T.notused; }
+      if (it.keybox) it.keybox.hidden = !(seen[it.key] && (answers[it.key] === 'copy' || answers[it.key] === 'rename'));
+      if (answers[it.key]) it.row.classList.remove('table-danger');
+    });
+  }
+  function details(it) {
+    var out = [];
+    if (it.detail && it.state === 'unsupported') out.push(el('div', { 'class': 'text-muted', textContent: it.detail }));
+    if (it.n_diffs) {
+      var body = el('tbody', {}, it.diffs.map(function (d) {
+        return el('tr', {}, [el('td', { textContent: d.where + d.field }), el('td', { textContent: d.src }), el('td', { textContent: d.dst })]);
+      }));
+      out.push(el('details', {}, [el('summary', { textContent: T.diffs.replace('{n}', it.n_diffs) }),
+        el('table', { 'class': 'fw-table', style: 'font-size:12px;' }, [el('thead', {}, [el('tr', {}, [T.param, T.source, T.dest].map(function (h) { return el('th', { textContent: h }); }))]), body])]));
+    }
+    if (it.blind.length) out.push(el('div', { 'class': 'text-muted', style: 'font-size:12px;', textContent: T.blind + ' ' + it.blind.join(', ') }));
+    return out;
+  }
+  function decision(it) {
+    if (!it.choices.length) return [];
+    var sel = it.pick = el('select', { 'class': 'form-select form-select-sm', 'aria-label': it.label + ' ' + it.name });
+    sel.append(el('option', { value: '', textContent: T.choose }));
+    it.choices.forEach(function (c) {
+      if (c === 'use') it.others.forEach(function (o) { sel.append(el('option', { value: 'use:' + o, textContent: T.choices.use.replace('{name}', o) })); });
+      else sel.append(el('option', { value: c, textContent: T.choices[c] }));
+    });
+    sel.value = answers[it.key] = it.default || '';
+    sel.addEventListener('change', function () { answers[it.key] = sel.value; refresh(); });
+    var out = [sel];
+    if (it.table === 'system_certificate_local') {
+      if (it.detail === 'key in SATOM') it.keybox = el('div', { 'class': 'text-muted', style: 'font-size:12px;', textContent: T.instore });
+      else {
+        keys[it.key] = {};
+        var p = el('input', { type: 'password', autocomplete: 'new-password', 'class': 'form-control form-control-sm mt-1', placeholder: T.phrase, 'aria-label': T.phrase });
+        var m = el('textarea', { rows: 2, 'class': 'form-control form-control-sm mt-1', placeholder: T.pem, 'aria-label': T.pem, spellcheck: false });
+        p.addEventListener('input', function () { keys[it.key].passphrase = p.value; });
+        m.addEventListener('input', function () { keys[it.key].pem = m.value; });
+        it.keybox = el('div', {}, [p, m]);
+      }
+      out.push(it.keybox);
+    }
+    return out;
+  }
+  function draw(d) {
+    plan = { source: $('cl-src').value, dest: $('cl-dst').value, vs: chosen() };
+    items = d.items; byKey = {}; answers = {}; keys = {};
+    var tbody = $('cl-items'), names = $('cl-names'), n = {};
+    tbody.textContent = names.textContent = '';
+    items.forEach(function (it) { byKey[it.key] = it; });
+    items.slice().reverse().forEach(function (it) {
+      if (it.state === 'root') {
+        names.append(el('tr', { 'data-vs': it.name }, [el('td', { textContent: it.name }),
+          el('td', {}, [el('input', { 'class': 'form-control form-control-sm', 'data-f': 'name', maxLength: 63, 'aria-label': it.name, value: plan.source === plan.dest ? it.name + '-copy' : it.name })]),
+          el('td', {}, [el('input', { 'class': 'form-control form-control-sm', 'data-f': 'address', 'aria-label': it.name })])]));
+        return;
+      }
+      n[it.state] = (n[it.state] || 0) + 1;
+      it.row = el('tr', {}, [el('td', {}, [el('span', { 'class': 'text-muted', textContent: it.label + ' ' }), el('strong', { textContent: it.name })]),
+        el('td', { textContent: it.users.slice(0, 4).join(', ') + (it.users.length > 4 ? ' +' + (it.users.length - 4) : '') }),
+        el('td', {}, [el('div', { textContent: T.states[it.state] })].concat(details(it))), el('td', {}, decision(it))]);
+      tbody.append(it.row);
+    });
+    $('cl-counts').textContent = Object.keys(n).map(function (s) { return T.states[s] + ': ' + n[s]; }).join(' · ');
+    $('cl-version').hidden = d.source_version === d.dest_version;
+    $('cl-version').textContent = T.version.replace('{a}', d.source_version).replace('{b}', d.dest_version);
+    $('cl-plan').hidden = false;
+    refresh();
+  }
+
+  $('cl-pick').addEventListener('submit', function (e) {
+    e.preventDefault(); say('');
+    if (!chosen().length) { say(T.pickvs); return; }
+    var b = $('cl-compare'); b.disabled = true;
+    send(URLS.plan, { source: $('cl-src').value, dest: $('cl-dst').value, vs: chosen() }).then(function (d) {
+      b.disabled = false;
+      if (d.ok) draw(d); else say(d.error);
+    });
+  });
+  document.querySelectorAll('[data-all]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      items.forEach(function (it) {
+        if (it.state === 'different' && it.choices.indexOf(b.dataset.all) >= 0) it.pick.value = answers[it.key] = b.dataset.all;
+      });
+      refresh();
+    });
+  });
+  $('cl-run').addEventListener('click', function () {
+    if (!plan) return;
+    var b = this, body = { source: plan.source, dest: plan.dest, vs: plan.vs, mode: mode(), enable: $('cl-enable').checked, choices: answers, keys: keys, names: {}, address: {} };
+    document.querySelectorAll('#cl-names tr').forEach(function (tr) {
+      body.names[tr.dataset.vs] = tr.querySelector('[data-f=name]').value;
+      body.address[tr.dataset.vs] = tr.querySelector('[data-f=address]').value;
+    });
+    b.disabled = true; say('');
+    send(URLS.run, body).then(function (d) {
+      b.disabled = false;
+      if (d.ok) { window.location.href = d.report; return; }
+      (d.missing || []).forEach(function (k) { if (byKey[k] && byKey[k].row) byKey[k].row.classList.add('table-danger'); });
+      say(d.missing ? T.unanswered : d.error);
+    });
+  });
+  $('cl-src').addEventListener('change', function () { PICKED = []; loadServers(); });
+  $('cl-dst').addEventListener('change', stale);
+  $('cl-vs').addEventListener('change', stale);
+  $('cl-same').addEventListener('change', refresh);
+  document.querySelectorAll('input[name=mode]').forEach(function (r) { r.addEventListener('change', showMode); });
+  showMode(); loadServers();
+})();
+</script>
+{% endblock %}

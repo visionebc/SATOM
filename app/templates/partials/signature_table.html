@@ -1,0 +1,36 @@
+{# The signatures of one unit (views/signature_table.py listing()): filters, columns, CSV, pages. FortiGate and FortiADC. #}
+{% from 'partials/signature_macros.html' import state, sev with context %}
+{% set labels = {'id': 'ID', 'name': _('Signature'), 'cve': 'CVE', 'severity': _('Severity'), 'action': _('Fortinet action'), 'now': _('Today'), 'location': _('Protects'), 'os': _('System'), 'application': _('Application'), 'service': _('Protocol'), 'date': _('Since'), 'category': _('Category'), 'description': _('Description')} %}
+<div class="fw-card">
+  <div class="fw-card-header d-flex flex-wrap gap-2 align-items-center">
+    <span class="fw-card-title"><i class="bi bi-fingerprint me-2 text-accent"></i>{{ _('Signatures') }}</span>
+    <div class="ms-auto d-flex gap-2">
+      <button form="ips-f" class="btn btn-fw-primary btn-sm" title="{{ _('Apply') }}" aria-label="{{ _('Apply') }}"><i class="bi bi-funnel"></i></button>
+      <a class="btn btn-fw-secondary btn-sm" href="{{ url_for(endpoint, **fixed) }}" title="{{ _('Clear') }}" aria-label="{{ _('Clear') }}"><i class="bi bi-x-lg"></i></a>
+      <details class="position-relative" id="ips-cols"><summary class="btn btn-fw-secondary btn-sm"><i class="bi bi-layout-three-columns me-1"></i>{{ _('Columns') }}</summary>
+        <form method="get" class="fw-card p-3 position-absolute end-0 mt-1" style="z-index:20;min-width:12rem">
+          {% for k, v in args.items() if v is not none %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<input type="hidden" name="columns" value="1">
+          {% for c in all_cols %}<div class="form-check"><input class="form-check-input" type="checkbox" name="col" value="{{ c }}" id="col-{{ c }}" {{ 'checked' if c in cols }}><label class="form-check-label small" for="col-{{ c }}">{{ labels[c] }}</label></div>{% endfor %}
+          <button class="btn btn-fw-primary btn-sm mt-2">{{ _('Save') }}</button></form></details>
+      <a class="btn btn-fw-secondary btn-sm" href="{{ url_for(endpoint, format='csv', **args) }}"><i class="bi bi-download me-1"></i>CSV</a>
+    </div>
+  </div>
+  <form method="get" id="ips-f">{% for k, v in fixed.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="dir" value="{{ 'desc' if desc else 'asc' }}"></form>
+  <div class="table-responsive"><table class="table table-sm fw-table mb-0">
+    <thead>
+      <tr>{% for c in cols %}<th class="text-nowrap">{% if c in ('id', 'name', 'severity', 'action', 'date') %}{% set a2 = dict(args, sort=c, dir='asc' if sort == c and desc else 'desc') %}<a class="text-reset" href="{{ url_for(endpoint, **a2) }}">{{ labels[c] }}{% if sort == c %} <i class="bi bi-caret-{{ 'down' if desc else 'up' }}-fill"></i>{% endif %}</a>{% else %}{{ labels[c] }}{% endif %}</th>{% endfor %}</tr>
+      <tr>{% for c in cols %}<th>{% set opts = {'severity': ips.SEVERITIES, 'action': ('block', 'pass'), 'now': ('block', 'detect', 'unused'), 'location': ('server', 'client')}.get(c) %}
+        {% if opts %}<select form="ips-f" name="{{ c }}" class="form-select form-select-sm" aria-label="{{ labels[c] }}" data-fw-autosubmit><option value=""></option>{% for o in opts %}<option {{ 'selected' if f[c] == o }} value="{{ o }}">{{ {'block': _('blocks'), 'detect': _('only detects'), 'unused': _('not in use')}[o] if c == 'now' else o }}</option>{% endfor %}</select>
+        {% else %}<input form="ips-f" name="{{ c }}" value="{{ f[c] }}" class="form-control form-control-sm" type="{{ 'date' if c == 'date' else 'text' }}" aria-label="{{ labels[c] }}" autocomplete="off">{% endif %}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>{% for r in shown %}<tr>{% for c in cols %}
+      <td{{ ' class=text-nowrap' if c in ('id', 'date') }}>{% if c == 'id' %}<code>{{ r.id }}</code>{% elif c == 'name' %}<div style="min-width:12.5rem">{% for part in r.name.split('.') %}{% if not loop.first %}.<wbr>{% endif %}{{ part }}{% endfor %}</div>{% elif c == 'severity' %}{{ sev(r.severity) }}{% elif c == 'now' %}{{ state(r.now) }}
+        {% elif c == 'cve' %}<span class="small">{% for v in r.cve[:3] %}<a class="text-nowrap" href="{{ url_for('fgt.ips_overview', cve=v) if endpoint == 'fgt.ips_signatures' else url_for(endpoint, cve=v, **fixed) }}">{{ v }}</a> {% else %}—{% endfor %}{% if r.cve|length > 3 %}<span class="text-muted" title="{{ r.cve[3:]|join(', ') }}">+{{ r.cve|length - 3 }}</span>{% endif %}</span>
+        {% elif c == 'action' %}{{ r.action }}{% if not r.enabled %} <span class="fw-badge fw-badge-secondary">{{ _('off by default') }}</span>{% endif %}{% elif c == 'date' %}{{ r.date or '—' }}{% else %}<span class="small">{{ r[c] or '—' }}</span>{% endif %}</td>{% endfor %}</tr>
+    {% else %}<tr><td colspan="{{ cols|length }}" class="text-muted">{{ _('No signature matches these filters.') }}</td></tr>{% endfor %}</tbody>
+    <tfoot><tr><td colspan="{{ cols|length }}"><div class="d-flex flex-wrap gap-2 align-items-center small text-muted"><span>{{ _('Total') }}: {{ '{:,}'.format(total) }}</span>
+      {% if pages > 1 %}<span class="ms-auto">{{ page }} / {{ pages }}</span>
+      <a class="btn btn-fw-secondary btn-sm {{ 'disabled' if page <= 1 }}" href="{{ url_for(endpoint, page=page - 1, **args) }}">&laquo; {{ _('Previous') }}</a>
+      <a class="btn btn-fw-secondary btn-sm {{ 'disabled' if page >= pages }}" href="{{ url_for(endpoint, page=page + 1, **args) }}">{{ _('Next') }} &raquo;</a>{% endif %}</div></td></tr></tfoot>
+  </table></div>
+</div>

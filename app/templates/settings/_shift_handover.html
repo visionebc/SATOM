@@ -1,0 +1,17 @@
+{# Settings › Email & Alerts: the e-mail of Operations › Shift handover. #}
+<div class="fw-card mt-3" id="card-shift-handover">
+  <div class="fw-card-header"><span class="fw-card-title"><i class="bi bi-arrow-left-right me-2 text-accent"></i>{{ _('Shift handover by e-mail') }}</span></div>
+  <div class="fw-card-body">
+    <p class="text-muted" style="font-size:13px;">{{ _('At each shift time SATOM sends the summary of the shift that just ended. Everybody receives only what he or she may see. It is off while there is no time.') }}</p>
+    <form method="POST" action="{{ url_for('shift_handover.settings_save') }}" class="row g-2 align-items-end">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-4"><label class="form-label" for="sh-times">{{ _('Shift times') }}</label>
+        <input class="form-control form-control-sm" id="sh-times" name="times" value="{{ shift_handover.times }}" placeholder="06:00, 14:00, 22:00">
+        <div class="form-text">{{ _('In the time zone of SATOM. Empty = no e-mail.') }}</div></div>
+      <div class="col-md-6"><label class="form-label" for="sh-users">{{ _('Who receives it') }}</label>
+        <select multiple size="4" class="form-select form-select-sm" id="sh-users" name="users">{% for u in shift_handover.choices %}<option value="{{ u.id }}" {{ 'selected' if u.id in shift_handover.users }}>{{ u.username }} ({{ u.recovery_email }})</option>{% endfor %}</select>
+        <div class="form-text">{{ _('Only users with an e-mail address in their profile are listed. Hold Ctrl to choose more than one.') }}</div></div>
+      <div class="col-md-2"><button type="submit" class="btn btn-fw-primary btn-sm"><i class="bi bi-save me-1"></i>{{ _('Save') }}</button></div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,39 @@
+{# VIP, place, TTL and the written override: the fields every "block an address"
+   form shares (Administrator > Security > IP blocking, and an incident). A VIP
+   no place can enforce for is offered disabled, with nothing hidden. #}
+{% macro block_fields(vip_rows, places, blocking, ttl, uid, vip='') %}
+  <div class="col-md-4"><label class="form-label small" for="{{ uid }}-vip">VIP under attack</label>
+    <select class="form-select form-select-sm" id="{{ uid }}-vip" name="vip" required>
+      <option value="">— choose the VIP —</option>
+      {% for v in vip_rows %}
+        <option value="{{ v.address }}" {{ 'selected' if vip and vip in v.addresses }} {{ 'disabled' if not v.places }}>
+          {{ v.label }} · {{ v.places | map('replace', 'fortigate', 'FortiGate') | map('replace', 'cloudflare', 'Cloudflare') | join(', ') or 'no place can enforce for it' }}</option>
+      {% endfor %}
+    </select></div>
+  <div class="col-md-2"><label class="form-label small" for="{{ uid }}-place">Block at</label>
+    <select class="form-select form-select-sm" id="{{ uid }}-place" name="place">
+      {% for key, label in places.items() %}
+        <option value="{{ key }}" {{ 'selected' if key == blocking.default_place }}>{{ label }}</option>
+      {% endfor %}
+    </select></div>
+  <div class="col-md-2"><label class="form-label small" for="{{ uid }}-hours">Hours{% if ttl %} (blank = {{ ttl }}){% endif %}</label>
+    <input class="form-control form-control-sm" id="{{ uid }}-hours" name="hours" type="number" min="1" max="720"></div>
+{% endmacro %}
+{% macro override_fields(uid) %}
+  <div class="col-12">
+    <div class="form-check">
+      <input class="form-check-input" type="checkbox" id="{{ uid }}-override" name="override" value="1">
+      <label class="form-check-label small" for="{{ uid }}-override">
+        Accept the risk and block even if the place never saw this address
+        <span class="text-muted">— it may be a shared egress (a CDN, a proxy), and every client behind it loses access</span>
+      </label>
+    </div>
+    <input class="form-control form-control-sm mt-1" name="override_reason" aria-label="Reason for accepting the risk"
+           placeholder="Why the veto is set aside (required with the box above)">
+  </div>
+{% endmacro %}
+{% macro not_armed(blocking) %}
+  {% if blocking.not_armed %}
+    <div class="alert alert-warning py-2 small mb-2">Nothing can be blocked now: {{ blocking.not_armed }}.</div>
+  {% endif %}
+{% endmacro %}

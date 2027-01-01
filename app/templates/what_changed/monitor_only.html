@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Monitor only') }} — SATOM{% endblock %}
+{% block breadcrumb %}
+<div class="fw-breadcrumb mb-1">
+  <a href="/">{{ _('Home') }}</a><span class="separator">/</span>
+  {% if may_open('what_changed.index') %}<a href="{{ url_for('what_changed.index') }}">{{ _('What changed?') }}</a><span class="separator">/</span>{% endif %}
+  <span>{{ _('Monitor only') }}</span>
+</div>
+{% endblock %}
+{% block content %}
+<div class="fw-page-header"><div>
+  <h1 class="fw-page-title"><i class="bi bi-eye me-2 text-accent"></i>{{ _('Monitor only') }}</h1>
+  <p class="text-muted mb-0" style="font-size:13px;">{{ _('When the WAF blocks a good customer: one service stops blocking and only logs attacks for a while. SATOM puts it back by itself. For FortiWeb server policies and FortiADC virtual servers that have a WAF profile.') }}</p>
+</div></div>
+{% if silent %}<div class="fw-alert fw-alert-danger mb-3">{{ _('SATOM\'s scheduler has not run for 15 minutes. Nothing would be put back by itself: end it by hand here, and have somebody look at the service satom-scheduler.') }}</div>{% endif %}
+
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Open now') }}</span></div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('Service') }}</th><th>{{ _('Device') }}</th><th>{{ _('Time left') }}</th><th>{{ _('Started by') }}</th><th>{{ _('Reason') }}</th><th></th></tr></thead>
+    <tbody>
+    {% for w in open %}
+      <tr><td><strong>{{ w.service }}</strong></td><td>{{ w.device_name }}</td>
+        <td>{% if left(w) > 0 %}{{ _('%(n)s minutes', n=left(w)) }} ({{ w.ends_at|localtime('%H:%M') }}){% else %}<span class="fw-badge fw-badge-danger">{{ _('over, not put back yet') }}</span>{% if w.last_error %}<div class="small">{{ w.last_error }}</div>{% endif %}{% endif %}</td>
+        <td>{{ w.started_by }}<div class="small text-muted">{{ w.started_at|localtime('%Y-%m-%d %H:%M') }}</div></td><td>{{ w.reason }}</td>
+        <td class="text-end">{% if can %}
+          <form method="post" class="d-inline" action="{{ url_for('what_changed.monitor_extend', wid=w.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-fw-outline btn-sm">{{ _('+30 minutes') }}</button></form>
+          <form method="post" class="d-inline" action="{{ url_for('what_changed.monitor_end', wid=w.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-fw-primary btn-sm">{{ _('End now') }}</button></form>
+        {% endif %}</td></tr>
+    {% else %}<tr><td colspan="6" class="text-muted">{{ _('Nothing is open: every service blocks attacks as configured.') }}</td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+
+{% if can %}
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Put a service in monitor only') }}</span></div>
+  <div class="fw-card-body">
+    <form method="post" action="{{ url_for('what_changed.monitor_start') }}" class="row g-2 align-items-end">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-5"><label class="fw-form-label" for="mo-svc">{{ _('Service') }}</label>
+        <select id="mo-svc" name="service" class="form-select form-select-sm" required>
+          <option value="">{{ _('Choose a service') }}</option>
+          {% for s in services %}<option value="{{ s.value }}">{{ s.label }}</option>{% endfor %}
+        </select></div>
+      <div class="col-md-2"><label class="fw-form-label" for="mo-min">{{ _('For') }}</label>
+        <select id="mo-min" name="minutes" class="form-select form-select-sm">{% for m in minutes %}<option value="{{ m }}" {{ 'selected' if m == 30 }}>{{ _('%(n)s minutes', n=m) }}</option>{% endfor %}</select></div>
+      <div class="col-md-3"><label class="fw-form-label" for="mo-why">{{ _('Reason') }}</label>
+        <input id="mo-why" name="reason" class="form-control form-control-sm" maxlength="300" required></div>
+      <div class="col-auto"><button type="submit" class="btn btn-fw-primary btn-sm">{{ _('Stop blocking, only log') }}</button></div>
+    </form>
+    <p class="small text-muted mt-2 mb-0">{{ _('FortiADC has no switch for this: until then the virtual server uses the built-in WAF profile Alert-Only. The checks that only your own profile has do not run, and do not log, during that time.') }}</p>
+  </div>
+</div>
+{% endif %}
+
+<div class="fw-card">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('Ended') }}</span></div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('Service') }}</th><th>{{ _('Device') }}</th><th>{{ _('From') }}</th><th>{{ _('To') }}</th><th>{{ _('Started by') }}</th><th>{{ _('Reason') }}</th><th>{{ _('How it ended') }}</th></tr></thead>
+    <tbody>
+    {% for w in past %}
+      <tr><td>{{ w.service }}</td><td>{{ w.device_name }}</td><td>{{ w.started_at|localtime('%Y-%m-%d %H:%M') }}</td><td>{{ w.closed_at|localtime('%Y-%m-%d %H:%M') if w.closed_at }}</td><td>{{ w.started_by }}</td><td>{{ w.reason }}</td><td>{{ w.note }}</td></tr>
+    {% else %}<tr><td colspan="7" class="text-muted">{{ _('Never used so far.') }}</td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+{% endblock %}

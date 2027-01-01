@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "prevention/_head.html" import head, csrf, crumb with context %}
+{% block title %}{{ _('Before and after a change') }} — SATOM{% endblock %}
+{% block breadcrumb %}{{ crumb(_('Before and after a change')) }}{% endblock %}
+{% block content %}
+{{ head('arrow-left-right', _('Before and after a change'), _('Around a policy change, a template, a clone, a change request or an upgrade, SATOM looks at the services of the device: servers up or down, answer, time, certificate and sessions. If something is worse after it, the author and the administrators are told. For FortiWeb and FortiADC; each look takes at most 15 seconds.')) }}
+{% if not on %}<div class="fw-alert fw-alert-warning mb-3">{{ _('These checks are switched off.') }}</div>{% endif %}
+<div class="fw-card mb-3">
+  <div class="fw-card-header d-flex align-items-center gap-2"><span class="fw-card-title me-auto">{{ _('Last changes') }}</span>
+    {% if only %}<a class="btn btn-fw-outline btn-sm" href="{{ url_for('prevention.checks') }}">{{ _('Show all') }}</a>{% else %}<a class="btn btn-fw-outline btn-sm" href="{{ url_for('prevention.checks', state='worse') }}">{{ _('Only what got worse') }}</a>{% endif %}</div>
+  <div class="fw-table-wrapper"><table class="fw-table">
+    <thead><tr><th>{{ _('When') }}</th><th>{{ _('Change') }}</th><th>{{ _('Devices') }}</th><th>{{ _('Who') }}</th><th>{{ _('Result') }}</th></tr></thead>
+    <tbody>{% for c in rows %}<tr><td class="text-nowrap"><a href="{{ url_for('prevention.check', cid=c.id) }}">{{ c.created_at|localtime('%Y-%m-%d %H:%M') }}</a></td><td>{{ c.title or c.source }}</td><td>{% for i in c.appliance_ids if names.get(i) %}{{ names[i] }}{{ ', ' if not loop.last }}{% endfor %}</td><td>{{ c.by }}</td><td>{% include 'prevention/_check_badge.html' %}</td></tr>
+    {% else %}<tr><td colspan="5" class="text-muted">{{ _('No change has been checked yet.') }}</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% if admin %}
+<form method="post" action="{{ url_for('prevention.check_settings') }}">{{ csrf() }}
+  {% if on %}<button type="submit" class="btn btn-fw-outline btn-sm">{{ _('Switch these checks off') }}</button>{% else %}<input type="hidden" name="on" value="1"><button type="submit" class="btn btn-fw-primary btn-sm">{{ _('Switch these checks on') }}</button>{% endif %}</form>
+{% endif %}
+{% endblock %}

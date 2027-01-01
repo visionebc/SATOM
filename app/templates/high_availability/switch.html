@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% import "high_availability/_drill.html" as d with context %}
+{% block title %}{{ _('Guide for a real switch') }}{% endblock %}
+{% block breadcrumb %}{{ d.crumbs(_('Guide for a real switch')) }}{% endblock %}
+{% block content %}
+{{ d.head(_('Guide for a real switch'), _('The steps to make the standby the primary node, and the way back. You run every command yourself: SATOM starts nothing from this page.')) }}
+<div class="fw-settings-layout">
+  {% with nav_mode='links', nav_active='ha.index', is_admin=True %}{% include "settings/_nav.html" %}{% endwith %}
+  <div class="fw-settings-main">
+
+<div class="alert alert-danger">
+  <strong>{{ _('First: the old primary must be off, and it must stay off.') }}</strong>
+  {{ _('If both nodes are primary, each one writes its own database. The two cannot be joined again: the work of one of them is lost.') }}
+</div>
+
+<p class="small text-muted">{% if proven %}{{ _('The last proven drill is from %(t)s.', t=proven.started_at | localtime('%Y-%m-%d %H:%M')) }}{% else %}{{ _('No drill has proven yet that the standby can take over.') }}{% endif %}
+  <a href="{{ url_for('ha.drill') }}">{{ _('Failover drill') }}</a></p>
+
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('1. Switch off the old primary') }}</span></div>
+  <div class="fw-card-body">
+    <p>{{ _('Is it still running? Then stop SATOM on it so that nothing new is written:') }}</p>
+    {% if container %}
+    {{ d.cmd('satom-docker down') }}
+    <p class="mb-0">{{ _('Do not start it again before you reach "The way back".') }}</p>
+    {% else %}
+    {{ d.cmd('sudo satom execute stop scheduler') }}
+    {{ d.cmd('sudo satom execute stop reconciler') }}
+    {{ d.cmd('sudo satom execute stop web') }}
+    <p>{{ _('Then switch the machine off, in the hypervisor or at the power button. These commands do not stop its database, and all services start again with the machine.') }}</p>
+    <p class="mb-0">{{ _('Is it broken or out of reach? Then make sure it cannot come back by itself: switch it off or take its network away.') }}</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('2. Make the standby the primary') }}</span></div>
+  <div class="fw-card-body">
+    <p>{{ _('On the standby. The first commands only look:') }}</p>
+    {% if container %}
+    {{ d.cmd('satom-docker exec -T web /opt/satom/deploy/docker/node-role.sh') }}
+    <p>{{ _('It must answer t (standby). Then switch:') }}</p>
+    {{ d.cmd('satom-docker exec -T postgres psql -U satom -d satom -c "SELECT pg_promote();"') }}
+    <p>{{ _('After about one minute the first command answers f (primary). Now make it permanent: in satom.env set SATOM_NODE_ROLE=primary and SATOM_PG_BIND=<this node\'s address>:5432, and then:')|forceescape }}</p>
+    {{ d.cmd('satom-docker up -d') }}
+    {% else %}
+    {{ d.cmd('satom get node status') }}
+    {{ d.cmd('satom diagnose database') }}
+    {{ d.cmd('satom diagnose peer') }}
+    <p>{{ _('The first one must say standby, the last one must not reach the old primary. Then switch, with this command or with the button on the High Availability page of the standby:') }}</p>
+    {{ d.cmd('sudo satom execute promote --yes') }}
+    {% endif %}
+  </div>
+</div>
+
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('3. Check the new primary') }}</span></div>
+  <div class="fw-card-body">
+    {% if container %}
+    {{ d.cmd('satom-docker logs --tail=20 scheduler cron') }}
+    {% else %}
+    {{ d.cmd('satom get node status') }}
+    {{ d.cmd('satom diagnose scheduler') }}
+    {{ d.cmd('satom diagnose backup') }}
+    {% endif %}
+    <p class="mb-0">{{ _('Send the users to the new primary. A load balancer that asks /healthz/primary does it by itself (200 on the primary, 503 on the standby). Without one, change the address of the SATOM name in DNS.') }}</p>
+  </div>
+</div>
+
+<div class="fw-card mb-3">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('4. The way back') }}</span></div>
+  <div class="fw-card-body">
+    <p>{{ _('The old primary first comes back as a standby. Its own database is thrown away: what it wrote and did not send is lost.') }}</p>
+    {% if container %}
+    <p>{{ _('On the old primary, in satom.env, set SATOM_NODE_ROLE=standby and SATOM_PRIMARY_HOST=<new primary address>. The second command deletes its database:')|forceescape }}</p>
+    {{ d.cmd('satom-docker down') }}
+    {{ d.cmd('docker volume rm satom_satom-pgdata') }}
+    {{ d.cmd('satom-docker up -d') }}
+    {% else %}
+    <div class="alert alert-warning">{{ _('Here the procedure has a gap: SATOM has no tested command that turns an old primary into a standby. The known way is a new installation of that machine as "cluster" and "secondary", and it needs the join key, which only the installation of a primary prints. Plan this step with the person who installed SATOM, and leave the machine off until then.') }}</div>
+    <p>{{ _('When it is a standby, allow it on the new primary to copy the data folder. The installer prints the key on the standby:') }}</p>
+    {{ d.cmd('sudo ./install-satom.sh --authorize-peer <standby-ip> "ssh-ed25519 AAAA..."') }}
+    {% endif %}
+    <p>{{ _('Run the failover drill on the new primary until it is good. To give the old node its role back, do steps 1 to 3 again with the nodes exchanged.') }}</p>
+    {% if container %}<p class="small text-muted mb-0">{{ _('The installation in containers does not copy the data folder: backups and reports of the old primary stay there. This procedure is documented but not tested automatically.') }}</p>{% endif %}
+  </div>
+</div>
+
+{% if writable and names | length > 1 %}
+<form method="post" class="fw-card">
+  <div class="fw-card-header"><span class="fw-card-title">{{ _('5. Write down the result') }}</span></div>
+  <div class="fw-card-body">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3">
+      {% for field, label, chosen in [('old', _('Old primary'), form.old or names[1]), ('new', _('New primary'), form.new or names[0])] %}
+      <div class="col-md-3">
+        <label class="form-label" for="sw-{{ field }}">{{ label }}</label>
+        <select class="form-select form-select-sm" id="sw-{{ field }}" name="{{ field }}">
+          {% for n in names %}<option value="{{ n }}" {% if n == chosen %}selected{% endif %}>{{ n }}</option>{% endfor %}
+        </select>
+      </div>
+      {% endfor %}
+      <div class="col-md-3">
+        <label class="form-label" for="sw-when">{{ _('Start (%(tz)s)', tz=tz) }}</label>
+        <input type="datetime-local" class="form-control form-control-sm" id="sw-when" name="when" required value="{{ form.when }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="sw-minutes">{{ _('Duration in minutes') }}</label>
+        <input type="number" class="form-control form-control-sm" id="sw-minutes" name="minutes" min="1" max="10080" required value="{{ form.minutes }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="sw-good">{{ _('Did it go well?') }}</label>
+        <select class="form-select form-select-sm" id="sw-good" name="good">
+          <option value="yes">{{ _('Yes') }}</option>
+          <option value="no" {% if form.good == 'no' %}selected{% endif %}>{{ _('No') }}</option>
+        </select>
+      </div>
+      <div class="col-md-9">
+        <label class="form-label" for="sw-note">{{ _('Note') }}</label>
+        <textarea class="form-control form-control-sm" id="sw-note" name="note" rows="2" maxlength="2000">{{ form.note }}</textarea>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-fw-primary btn-sm mt-3">{{ _('Store the result') }}</button>
+  </div>
+</form>
+{% elif not writable %}
+<p class="text-muted">{{ _('This node is the standby. Store the result later on the new primary.') }}</p>
+{% endif %}
+  </div>
+</div>
+{% endblock %}

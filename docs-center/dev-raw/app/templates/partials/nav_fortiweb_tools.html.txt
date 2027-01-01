@@ -1,0 +1,10 @@
+{# The foot of the FortiWeb group: SATOM's own pages about FortiWeb
+   configuration. They open without a chosen device, and without a knowledge
+   pack. Where the Config Compare app is installed (Plugins › Troubleshooting)
+   it is the door, and this one is not drawn. #}
+{% if product.key == 'fortiweb' and may_open('section_config.index') %}
+<a class="fw-nav-item fw-so-nav-flat {{ 'active' if request.blueprint == 'section_config' }}" href="{{ url_for('section_config.index') }}"><i class="bi bi-sliders fw-nav-icon"></i><span>{{ _('FortiWeb Configuration') }}</span></a>
+{% endif %}
+{% if product.key == 'fortiweb' and may_open('config_compare.index') and 'config-compare' not in studio_apps_menu(product.key)|map(attribute='slug') %}
+<a class="fw-nav-item fw-so-nav-flat {{ 'active' if request.blueprint == 'config_compare' }}" href="{{ url_for('config_compare.index') }}"><i class="bi bi-intersect fw-nav-icon"></i><span>Config Compare</span></a>
+{% endif %}

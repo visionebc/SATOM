@@ -1,0 +1,1262 @@
+{
+ "manual-analysis": [
+  "Questa pagina conta tutto ciò che è configurato sui Suoi dispositivi.",
+  "Lei vede quanti siti, server e profili di protezione esistono e su quale dispositivo.",
+  "Può filtrare, confrontare i dispositivi e salvare i grafici."
+ ],
+ "manual-api-explorer": [
+  "In questa pagina fa una domanda diretta a un dispositivo e legge la risposta esatta.",
+  "Trova l'elenco degli indirizzi noti, un modulo per la domanda e la risposta.",
+  "Può leggere un'impostazione, e un amministratore può anche inviare una modifica."
+ ],
+ "manual-api-gateway": [
+  "Qui si apre una piccola porta protetta per programmi di altre reti.",
+  "Vede chi può entrare, gli indirizzi del FortiWeb davanti a SATOM e la sua configurazione già pronta.",
+  "Può attivare o disattivare la porta, cambiare i valori e copiare la configurazione per il FortiWeb."
+ ],
+ "manual-api-library": [
+  "Questa pagina è l'elenco delle impostazioni che hanno cambiato nome in un software più recente.",
+  "Vede il nome vecchio, il nome nuovo e le versioni a cui appartengono.",
+  "Può aggiungere un cambio di nome o toglierne uno sbagliato."
+ ],
+ "manual-api-plugins": [
+  "Ogni plugin ha il proprio indirizzo per i programmi. Qui si decide quali sono raggiungibili da altre reti.",
+  "Vede le reti e i limiti di ogni plugin, quante volte viene chiamato, quanto dura e cosa è stato rifiutato.",
+  "Può aprire o chiudere un plugin, cambiare i suoi limiti e leggere ciò che il FortiWeb ha fermato."
+ ],
+ "manual-api-tokens": [
+  "Un token è una chiave che permette a un altro programma di usare SATOM.",
+  "Vede ogni token con il proprietario, che cosa può fare, se funziona ancora e l'ultimo uso.",
+  "Può creare un token, cambiarne i limiti o revocarlo subito."
+ ],
+ "manual-app-sign-in": [
+  "Qui si permette a persone senza account SATOM di usare un'app con la password aziendale.",
+  "Vede quali app hanno una propria pagina di accesso, con quali regole, e chi è entrato.",
+  "Può attivare la pagina, aggiungere regole e togliere l'accesso a una persona."
+ ],
+ "manual-appids": [
+  "Questa pagina dice a quale applicazione della Sua azienda appartiene ogni sito web.",
+  "Trova l'elenco dei numeri di applicazione con il cliente e i siti web di ciascuno.",
+  "Può caricare l'elenco da un file, aggiungere un numero a mano e assegnare i siti web."
+ ],
+ "manual-appliance": [
+  "Questa è la pagina di un dispositivo, con tutto ciò che SATOM sa di esso.",
+  "Lei vede l'indirizzo, il firmware, le porte di rete e le attività eseguite sul dispositivo.",
+  "Può provare la connessione, modificare il dispositivo e avviare azioni come il backup o la console."
+ ],
+ "manual-appliances": [
+  "Questo è l'elenco di tutti i dispositivi seguiti da SATOM.",
+  "Vede una riga per dispositivo, con l'indirizzo, il prodotto e se risponde in questo momento.",
+  "Può aggiungere un dispositivo, provare la connessione, modificarne i dati o aprire la sua pagina."
+ ],
+ "manual-apps": [
+  "Questo è un piccolo modulo che un collega ha creato per un compito preciso.",
+  "Vede le domande dell'app, la sua risposta e le Sue ultime esecuzioni.",
+  "Può compilare il modulo, fare clic su Run e leggere o scaricare la risposta."
+ ],
+ "manual-around": [
+  "Qui sceglie il prodotto con cui vuole lavorare.",
+  "Vede una scheda per prodotto, e Global per tutto insieme.",
+  "Faccia clic su una scheda per aprire l'area di lavoro; può cambiarla in ogni momento."
+ ],
+ "manual-attack-search": [
+  "Questa pagina spiega perché un visitatore è stato bloccato, con il numero della pagina di blocco.",
+  "Trova la voce esatta del registro: chi, quando, quale pagina e quale protezione.",
+  "Può leggere ogni campo e preparare una piccola eccezione per un visitatore legittimo."
+ ],
+ "manual-audit-log": [
+  "Questa è la cronologia di tutto ciò che le persone fanno in SATOM.",
+  "Ogni riga mostra chi ha fatto qualcosa, quando, su che cosa e da quale computer.",
+  "Può cercare, filtrare per persona, azione o data e scaricare l'elenco come file."
+ ],
+ "manual-audits": [
+  "Un audit controlla molte cose e Le dice quali richiedono la Sua attenzione.",
+  "Vede la risposta in una frase e poi un elenco con le righe sbagliate per prime.",
+  "Può scaricare il rapporto o lasciare che l'audit si avvii da solo; non cambia nulla sui dispositivi."
+ ],
+ "manual-automations": [
+  "Qui lascia che SATOM lavori sui Suoi dispositivi all'ora che sceglie Lei.",
+  "Trova ogni automazione con la prossima esecuzione e il risultato dell'ultima.",
+  "Può creare, avviare, disattivare o eliminare un'automazione e leggerne la cronologia."
+ ],
+ "manual-automations-trigger": [
+  "Qui SATOM reagisce da solo quando succede qualcosa, per esempio un avviso o un'approvazione.",
+  "Trova ogni automazione con il suo Trigger, la modalità e l'ultima esecuzione.",
+  "Può creare un'automazione, provarla con una simulazione e poi attivarla davvero."
+ ],
+ "manual-backups": [
+  "Questa pagina conserva le copie della configurazione di un dispositivo.",
+  "Lei vede ogni copia con la data, la dimensione, l'origine e il firmware di quel giorno.",
+  "Può creare un nuovo backup, caricarne uno, scaricarlo o eliminarlo."
+ ],
+ "manual-baselines": [
+  "Una baseline è l'insieme dei modelli che un tipo di dispositivo deve avere.",
+  "Lei vede una scheda per ogni combinazione di zona, linea e reparto, con modelli e dispositivi.",
+  "Può assegnare modelli, vedere l'anteprima del risultato e applicarlo ai dispositivi."
+ ],
+ "manual-before-after": [
+  "SATOM guarda i servizi subito prima e subito dopo una modifica, e li confronta.",
+  "Vede ogni modifica e se i servizi funzionano come prima o se qualcosa è peggiorato.",
+  "Può aprirne una per vedere la differenza e, da lì, annullare la modifica o vedere che cos'altro è cambiato."
+ ],
+ "manual-blocklist": [
+  "Qui Lei ferma un attaccante prima che raggiunga i Suoi siti.",
+  "Lei vede tutti gli indirizzi bloccati, dove sono bloccati e quando finisce il blocco.",
+  "Può bloccare un indirizzo per alcune ore o lasciarlo entrare di nuovo."
+ ],
+ "manual-bug-reports": [
+  "Questo è l'elenco dei problemi di SATOM segnalati dalle persone.",
+  "Vede chi ha inviato ogni segnalazione, su quale pagina, e quali sono ancora aperte.",
+  "Può aprire la pagina di una segnalazione, scrivere una nota e segnarla come risolta."
+ ],
+ "manual-build-compat": [
+  "Questa pagina confronta due versioni software dei Suoi dispositivi, impostazione per impostazione.",
+  "Vede quali impostazioni sono nuove, quali sono sparite e quali hanno cambiato nome.",
+  "Può controllarlo prima di un aggiornamento o prima di copiare una policy."
+ ],
+ "manual-calendar": [
+  "Il calendario mostra che cosa succederà sui Suoi dispositivi e che cosa è già successo.",
+  "Trova le modifiche pianificate e le automazioni, giorno per giorno, con ora e rischio.",
+  "Può cambiare vista, aprire un giorno e pianificare una nuova modifica."
+ ],
+ "manual-capacity": [
+  "Questa pagina mostra quanti oggetti può contenere ogni FortiWeb e quanti ne ha adesso.",
+  "Lei vede il limite di Fortinet, il Suo limite e quello che vale alla fine.",
+  "Può impostare un limite più basso, così SATOM si ferma o avvisa prima che il dispositivo sia pieno."
+ ],
+ "manual-certificate-new": [
+  "Con questo modulo ottiene un nuovo certificato per un sito web.",
+  "Trova tre strade: la Sua autorità, un'altra autorità o un certificato che ha già.",
+  "Può richiedere un certificato e lasciare che SATOM lo copi sul dispositivo."
+ ],
+ "manual-certificate-providers": [
+  "Questa tabella mostra le autorità che firmano i Suoi certificati.",
+  "Trova ogni fornitore con il nome, il protocollo e se vale solo per i siti interni.",
+  "Può aggiungere, cambiare o togliere un fornitore e poi salvare la tabella."
+ ],
+ "manual-certificate-renewals": [
+  "Questa pagina Le dice se il rinnovo di un certificato è riuscito.",
+  "Trova ogni tentativo con il risultato e il messaggio d'errore esatto.",
+  "Può avviare subito il controllo e leggere che cosa non ha funzionato."
+ ],
+ "manual-certificates": [
+  "Questa pagina mostra i certificati dei Suoi siti web e quando scadono.",
+  "Trova ogni certificato con i giorni rimasti, lo stato e il prossimo passo.",
+  "Può rinnovare, sostituire o revocare un certificato, tornare al precedente e controllare i dispositivi."
+ ],
+ "manual-change-request-new": [
+  "Con questo modulo chiede il permesso per un lavoro rischioso a un'ora precisa.",
+  "Trova la lingua, il tipo di modifica, il rischio, i dispositivi e la finestra di tempo.",
+  "Può compilare il modulo e salvarlo come bozza; sul dispositivo non succede ancora nulla."
+ ],
+ "manual-change-requests": [
+  "Qui si pianificano e si approvano i lavori rischiosi, seguendoli fino alla fine.",
+  "Trova ogni Change Request con il suo stato, i dispositivi e la finestra di tempo.",
+  "Può approvare, programmare, correggere o annullare una richiesta e leggerne la cronologia."
+ ],
+ "manual-change-types": [
+  "Questa pagina è l'elenco dei lavori che si possono scegliere in un Change Request.",
+  "Trova i tipi già inclusi, i Suoi tipi e il testo che SATOM propone.",
+  "Può aggiungere un tipo Suo, cambiarne i testi o nasconderlo."
+ ],
+ "manual-classification": [
+  "Qui Lei decide quali parole descrivono il luogo, l'uso e il proprietario di un dispositivo.",
+  "Vede tre elenchi, zone, linee e reparti, e quante volte viene usata ogni parola.",
+  "Può aggiungere, rinominare o togliere una parola; il nuovo nome vale per tutti i dispositivi che la usano."
+ ],
+ "manual-clock-and-logs": [
+  "Questa pagina mostra se l'orologio di ogni dispositivo è giusto e se invia ancora i log.",
+  "Vede di quanti secondi è sfasato ogni orologio e quando è arrivato l'ultimo log; «mai» significa che non ne è mai arrivato uno.",
+  "Può controllare gli orologi ora, e un amministratore può stabilire quanti secondi sono permessi."
+ ],
+ "manual-clone-report": [
+  "Questo rapporto mostra che cosa è successo davvero copiando un sito web su un altro FortiWeb.",
+  "Trova ogni oggetto: previsto, creato, già presente o non riuscito.",
+  "Può controllare il risultato prima di attivare la copia."
+ ],
+ "manual-collection": [
+  "Qui è definito quali valori SATOM raccoglie da ogni dispositivo.",
+  "Lei vede una riga per dispositivo e tipo di valore, con l'ultima raccolta e il risultato.",
+  "Può cambiare la frequenza, fermare una riga o avviare subito una raccolta."
+ ],
+ "manual-concept-map": [
+  "Questa è una mappa di tutte le pagine di SATOM, raggruppate per scopo.",
+  "Vede una scheda per pagina, con un breve testo che dice che cosa fa.",
+  "Può cercare un argomento, aprire una pagina o vedere la mappa come disegno."
+ ],
+ "manual-config-compare": [
+  "Questa pagina verifica se un sito web è configurato allo stesso modo su due FortiWeb.",
+  "Lei vede un riepilogo e, per ogni parte, se è uguale o diversa.",
+  "Può confrontare fino a 100 siti web alla volta; sui dispositivi non viene scritto nulla."
+ ],
+ "manual-console": [
+  "Qui Lei invia comandi a un dispositivo e ne legge le risposte.",
+  "Trova l'elenco dei dispositivi, un riquadro per i comandi e il risultato di ogni comando.",
+  "Può usare comandi pronti che leggono soltanto, o creare un file per il supporto Fortinet."
+ ],
+ "manual-container-operations": [
+  "Qui si gestisce un SATOM che funziona in container.",
+  "Vede ogni parte di SATOM, se è in funzione, e le ultime richieste.",
+  "Può riavviare una parte, installare una nuova versione e cambiare il certificato del sito."
+ ],
+ "manual-custom-views": [
+  "Sono pagine in più che i Suoi amministratori hanno creato per il Suo gruppo.",
+  "Trova una scheda per ogni pagina finita del prodotto con cui lavora.",
+  "Può aprire una pagina e leggerla; non può rovinare nulla."
+ ],
+ "manual-dashboards": [
+  "Una dashboard mostra molti grafici in una sola pagina.",
+  "Lei vede valori da un'ora fino a 90 giorni, uno accanto all'altro.",
+  "Può copiare una dashboard, modificarla e aggiungere i Suoi grafici."
+ ],
+ "manual-database": [
+  "Qui guarda i dati che SATOM conserva; può soltanto leggere.",
+  "Trova una mappa delle tabelle, le righe, una console per SQL e i rapporti.",
+  "Può cercare una tabella, fare una domanda e salvare la risposta in un file."
+ ],
+ "manual-days-without-changes": [
+  "Qui un amministratore fissa i giorni in cui SATOM non scrive nulla sui dispositivi.",
+  "Vede che cosa è fermo ora, fino a quando, perché, e che cosa è previsto.",
+  "Un amministratore può aggiungere un periodo, terminarlo prima o permettere le modifiche per poco tempo in un'emergenza."
+ ],
+ "manual-deep-monitors": [
+  "Questa pagina controlla se i Suoi siti e dispositivi funzionano davvero.",
+  "Lei vede i siti pubblicati, le porte, il processore e la memoria di ogni dispositivo.",
+  "Può vedere da quando esiste un problema e creare misure per un nuovo dispositivo."
+ ],
+ "manual-device-accounts": [
+  "Qui Lei dà a SATOM un proprio account su ogni dispositivo e ottiene una password per le emergenze.",
+  "Vede anche gli amministratori dei dispositivi che SATOM non conosce.",
+  "Può cambiare le password, creare un utente per poche ore e cambiare tutto ciò che conosceva una persona che è andata via."
+ ],
+ "manual-device-configuration": [
+  "Questa pagina ordina le impostazioni di un FortiWeb per argomento.",
+  "Trova una scheda per argomento, con segni per le parti delicate e per quelle in sola lettura.",
+  "Può aprire gli oggetti del dispositivo, modificarli e conservare modelli."
+ ],
+ "manual-device-health": [
+  "Questa pagina mostra se i Suoi dispositivi stanno bene.",
+  "Lei vede una scheda per dispositivo con i suoi limiti e i suoi problemi.",
+  "Può filtrare i dispositivi e aprire la causa e la soluzione di ogni problema."
+ ],
+ "manual-device-logs": [
+  "Questa pagina raccoglie lo stato tecnico dei Suoi dispositivi in file di testo.",
+  "Lei vede i dispositivi, l'elenco dei comandi e i file che esistono già.",
+  "Può raccogliere un nuovo file, leggerlo e scaricarlo per il produttore."
+ ],
+ "manual-device-menus": [
+  "Queste pagine mostrano i menu del Suo FortiWeb dentro SATOM, senza aprire un'altra finestra.",
+  "Trova gli stessi elenchi e moduli del dispositivo, nello stesso ordine.",
+  "Può aprire, creare, copiare e modificare oggetti, e controlla tutto prima dell'invio."
+ ],
+ "manual-diag-battery": [
+  "Questo è l'elenco dei comandi che SATOM esegue quando qualcuno raccoglie i log.",
+  "Lei vede l'elenco attuale e tutti i comandi che il dispositivo conosce.",
+  "Può aggiungere o togliere comandi e chiederne di nuovi a un dispositivo."
+ ],
+ "manual-diagnostics": [
+  "Qui SATOM controlla il proprio stato di salute.",
+  "Vede il risultato di ogni controllo, i programmi installati e i file per l'assistenza.",
+  "Può avviare tutti i controlli e creare un file con tutti i dati; nulla viene modificato."
+ ],
+ "manual-diagram-import": [
+  "Questa pagina trasforma un vecchio disegno o un'immagine in un diagramma modificabile.",
+  "Vede i cinque passi, l'area per i file e le opzioni di lettura.",
+  "Può caricare file, controllare che cosa SATOM ha riconosciuto e aprire il risultato nell'editor."
+ ],
+ "manual-diagram-libraries": [
+  "Questa pagina mostra tutti i simboli che può usare nei Suoi diagrammi.",
+  "Vede ogni libreria con i simboli, il loro numero e chi l'ha aggiunta.",
+  "Può cercare un simbolo, e un amministratore può aggiungere quelli della Sua azienda."
+ ],
+ "manual-diagram-studio": [
+  "Qui Lei disegna i diagrammi e li conserva in cartelle.",
+  "Vede una riga per diagramma, con la cartella, il proprietario e se è pubblicato.",
+  "Può disegnare un diagramma, pubblicarlo nel menu e tornare a una versione precedente."
+ ],
+ "manual-directory-connections": [
+  "Qui si registrano le directory aziendali con cui le app controllano nomi e password.",
+  "Vede ogni directory con il tipo, il server e se è attiva.",
+  "Può aggiungere una directory, provarla, modificarla o disattivarla."
+ ],
+ "manual-dns-lookup": [
+  "Questa pagina mostra dove portano nomi e indirizzi e quale sito li usa.",
+  "Vede una colonna per server DNS e i siti corrispondenti sui Suoi dispositivi.",
+  "Può cercare molti nomi insieme, aprire i dettagli e copiare le tabelle."
+ ],
+ "manual-dns-resolvers": [
+  "Questo è l'elenco dei server DNS che SATOM interroga quando Lei cerca un nome.",
+  "Vede il nome e l'indirizzo di ogni server e se è attivo.",
+  "Può aggiungere un server, disattivarlo per un periodo o rimuoverlo."
+ ],
+ "manual-edit-object": [
+  "Questo editor modifica un solo oggetto di un FortiWeb, per esempio un gruppo di server web.",
+  "Trova i suoi campi, le tabelle interne e le impostazioni che la pagina del dispositivo non mostra.",
+  "Può confrontare il valore vecchio con quello nuovo e poi inviare la modifica al dispositivo."
+ ],
+ "manual-errors": [
+  "Qui si scopre che cosa c'è dietro un codice di errore visto da un utente.",
+  "Vede gli errori degli ultimi 90 giorni con codice, ora, utente e pagina.",
+  "Può cercare un codice, leggere che cosa è successo e scaricare un rapporto per l'assistenza."
+ ],
+ "manual-exceptions": [
+  "Questa pagina raccoglie i casi in cui una protezione di questo FortiWeb non deve agire.",
+  "Trova ogni eccezione con il suo sito web, il motivo e lo stato.",
+  "Può scrivere un'eccezione, controllarla, inviarla al dispositivo o recuperarne una eliminata."
+ ],
+ "manual-exceptions-to-review": [
+  "Un'eccezione lascia passare alcune richieste senza protezione, perciò ognuna ha un giorno in cui va rivista.",
+  "Vede le eccezioni il cui giorno è arrivato e quante volte sono ancora servite da allora.",
+  "Può tenerne una con una nuova data, modificarla o rimuoverla; SATOM non ne rimuove mai una da solo."
+ ],
+ "manual-expiring-soon": [
+  "Questa pagina mostra tutto ciò che termina in un giorno noto: licenze, supporto, certificati, token e supporto del firmware.",
+  "Vede quanti giorni restano e che cosa SATOM non ha potuto sapere.",
+  "Può scegliere il periodo e chiedere ora ai dispositivi le date delle licenze."
+ ],
+ "manual-factory-catalog": [
+  "Questo catalogo mostra le protezioni già pronte che arrivano con ogni versione di FortiWeb.",
+  "Trova ogni profilo predefinito con il contenuto e l'affidabilità della copia.",
+  "Può confrontare due versioni e salvare un profilo come modello proprio."
+ ],
+ "manual-failover-drill": [
+  "Questa pagina verifica se il secondo server SATOM potrebbe subentrare oggi.",
+  "Mostra il risultato di ogni controllo e che cosa fare; non avviene alcun passaggio.",
+  "Può eseguire la prova, ripeterla ogni mese e leggere i passi per un passaggio reale."
+ ],
+ "manual-firmware": [
+  "Questa libreria conserva i file del firmware, il software interno dei Suoi dispositivi.",
+  "Lei vede ogni file con il prodotto, la versione, la dimensione e chi lo ha caricato.",
+  "Può caricare, scaricare o eliminare un file; nessun dispositivo viene modificato."
+ ],
+ "manual-firmware-reports": [
+  "Ogni report mostra com'è andato un aggiornamento del firmware.",
+  "Lei vede il verdetto, il tempo di fermo e i siti web che rispondono diversamente da prima.",
+  "Può aprire un report e confrontare ogni sito web prima e dopo l'aggiornamento."
+ ],
+ "manual-fleet-objects": [
+  "Questa tabella mostra insieme le policy, i profili e i gruppi di server di tutti i FortiWeb.",
+  "Lei vede una riga per oggetto, con il dispositivo, la versione e i valori più importanti.",
+  "Può filtrare ogni colonna, cercare qualsiasi valore e salvare l'elenco come file."
+ ],
+ "manual-fortiadc": [
+  "Questa è la pagina iniziale dei Suoi bilanciatori di carico FortiADC.",
+  "Vede una scheda per dispositivo e dieci sezioni con tutti i suoi menu.",
+  "Può scegliere il FortiADC su cui vuole lavorare e aprire i suoi menu."
+ ],
+ "manual-fortiadc-api": [
+  "In questa pagina fa una domanda diretta a un FortiADC. È per chi scrive script.",
+  "Trova gli indirizzi noti, un modulo per la domanda e la risposta esatta.",
+  "Può leggere un'impostazione e vedere di quali oggetti è fatto un server virtuale."
+ ],
+ "manual-fortiadc-clone": [
+  "Questa pagina copia un server virtuale con tutto quello che gli serve.",
+  "Vede ogni oggetto e se la destinazione lo ha già.",
+  "Può confrontare due dispositivi, fare la copia e leggere il risultato verificato."
+ ],
+ "manual-fortiadc-menus": [
+  "Questa pagina è un elenco di oggetti letto direttamente dal FortiADC.",
+  "Vede una riga per oggetto, per esempio ogni server virtuale con l'indirizzo e il pool.",
+  "Può cercare, aprire un oggetto, modificarlo, crearne uno nuovo o eliminarne uno."
+ ],
+ "manual-fortiadc-signatures": [
+  "Questa pagina mostra gli attacchi che un FortiADC riconosce, sul web e sulla rete, e che cosa ne fanno i suoi criteri.",
+  "Può cercare una CVE o un nome, scegliere le colonne e scaricare l'elenco.",
+  "Può aprire un criterio di firme, renderlo più severo o crearne uno nuovo."
+ ],
+ "manual-fortiadc-wizard": [
+  "Questa pagina pubblica un sito web su un FortiADC con un solo modulo.",
+  "Trova i campi del server virtuale, del suo pool e dei suoi server reali.",
+  "Può guardare prima il piano e poi creare tutto in una volta."
+ ],
+ "manual-fortianalyzer": [
+  "Questa è la pagina iniziale dei Suoi server di log FortiAnalyzer.",
+  "Vede una scheda per dispositivo e otto aree, come log, incidenti e rapporti.",
+  "Può scegliere il FortiAnalyzer su cui vuole lavorare e aprire i suoi menu."
+ ],
+ "manual-fortianalyzer-menus": [
+  "Questa pagina è un elenco letto direttamente dal FortiAnalyzer, per esempio i suoi dispositivi.",
+  "Vede una riga per oggetto, con il nome, l'indirizzo e la versione.",
+  "Può cercare, accettare un dispositivo nuovo, esportare l'elenco o modificare un'impostazione."
+ ],
+ "manual-fortiauthenticator": [
+  "Questa è la pagina iniziale dei Suoi server di accesso FortiAuthenticator.",
+  "Vede ogni dispositivo, il suo stato, le licenze e un riquadro per ogni menu.",
+  "Può scegliere il FortiAuthenticator su cui vuole lavorare e aprire i suoi menu."
+ ],
+ "manual-fortiauthenticator-menus": [
+  "Questa pagina mostra che cosa conosce un FortiAuthenticator, per esempio utenti, gruppi e token.",
+  "Vede una scheda per elenco e una riga per oggetto, lette in questo momento.",
+  "Può controllare perché qualcuno non riesce ad accedere. In questi elenchi non si può modificare nulla."
+ ],
+ "manual-fortigate": [
+  "Questa è la pagina iniziale dei Suoi firewall FortiGate.",
+  "Vede ogni firewall, il suo stato e i pulsanti per traffico, interfacce, alta disponibilità e certificati.",
+  "Può scegliere il FortiGate su cui vuole lavorare e aprire i suoi menu."
+ ],
+ "manual-fortigate-certificates": [
+  "Questa pagina mostra tutti i certificati di un FortiGate, il più urgente per primo.",
+  "Vede chi ha emesso ognuno, per quale nome vale e quanti giorni restano.",
+  "Può pianificare il rinnovo in tempo. SATOM non sostituisce i certificati FortiGate."
+ ],
+ "manual-fortigate-ha": [
+  "Questa pagina mostra se i due firewall di una coppia sono pronti.",
+  "Trova i membri, il loro carico e un numero di controllo delle loro impostazioni.",
+  "Può vedere prima di una manutenzione se il secondo firewall può subentrare."
+ ],
+ "manual-fortigate-interfaces": [
+  "Questa pagina mostra le porte di rete di un FortiGate.",
+  "Vede per ogni porta il collegamento, l'indirizzo, la velocità, il traffico e gli errori.",
+  "Può capire in fretta se il problema è un cavo o una porta."
+ ],
+ "manual-fortigate-ips": [
+  "Questa pagina mostra che cosa fa ogni FortiGate contro gli attacchi noti: bloccarli (IPS) o solo annotarli nel registro (IDS).",
+  "Trovi ogni FortiGate con l’età delle sue firme, la licenza e quante CVE blocca.",
+  "Puoi scrivere una CVE e vedere, per ogni FortiGate, se è coperta e che cosa fare dopo."
+ ],
+ "manual-fortigate-ips-policies": [
+  "Questa pagina mostra quali regole del firewall bloccano gli attacchi, quali li rilevano soltanto e quali non fanno nulla.",
+  "Vedi il sensore di ogni regola, se il traffico cifrato viene ispezionato e le reti dietro.",
+  "Puoi aprire i sensori per modificarli."
+ ],
+ "manual-fortigate-ips-signatures": [
+  "Questa pagina elenca le firme di attacco di un FortiGate.",
+  "Vedi la CVE, la gravità, che cosa consiglia Fortinet e che cosa ne fanno oggi le tue policy.",
+  "Puoi filtrare ogni colonna, scegliere le colonne e scaricare l’elenco."
+ ],
+ "manual-fortigate-menus": [
+  "Questa pagina mostra una parte delle impostazioni di un FortiGate, letta in questo momento.",
+  "Vede uno o più elenchi, con una riga per oggetto.",
+  "Può cercare un valore e aprire tutti i dettagli di una riga. Qui non si può modificare nulla."
+ ],
+ "manual-fortigate-traffic": [
+  "Questa pagina mostra quanto traffico porta ogni regola del firewall.",
+  "Trova un grafico delle regole più attive e una tabella con byte, pacchetti e ultimo uso.",
+  "Può scegliere il periodo, ordinare le regole e trovare quelle mai usate."
+ ],
+ "manual-full-tree": [
+  "Questa pagina mostra tutto ciò che un sito web usa: indirizzo, server, certificati e protezioni.",
+  "Lo vede come albero o come comandi del dispositivo; password e chiavi sono nascoste.",
+  "Selezioni Mostra tutti i parametri per vedere tutte le impostazioni; la pagina legge soltanto."
+ ],
+ "manual-groups": [
+  "Un gruppo è un elenco di persone con cui condividere app e articoli del wiki.",
+  "Vede i membri di ogni gruppo e che cosa è condiviso con loro.",
+  "Può creare un gruppo, aggiungere o togliere membri ed eliminare un gruppo che non serve più."
+ ],
+ "manual-gslb": [
+  "Un nome su Internet può portare a due o più siti. Il FortiADC dà ai visitatori l'indirizzo di un sito che funziona.",
+  "La pagina mostra ogni nome, i suoi siti, quali funzionano e quale indirizzo ricevono ora i visitatori.",
+  "Può creare un nome, modificare i suoi siti, togliere un sito o eliminare il nome; prima vede un piano."
+ ],
+ "manual-high-availability": [
+  "Qui si seguono due computer SATOM che lavorano in coppia.",
+  "Vede quale lavora ora, quale attende e se la copia tra i due funziona.",
+  "Può registrare il secondo computer e, in caso di emergenza, farlo subentrare."
+ ],
+ "manual-home": [
+  "È la prima pagina dopo l'accesso: mostra come va tutto oggi.",
+  "Trova lo stato di SATOM, il numero di dispositivi per prodotto, i lavori in corso e i certificati in scadenza.",
+  "Faccia clic su un riquadro o un pulsante per andare a quella schermata."
+ ],
+ "manual-import-backup": [
+  "Qui Lei apre il file di backup di un FortiWeb senza alcun dispositivo.",
+  "Vede i file importati con il loro firmware e il numero di oggetti contenuti.",
+  "Può importare un file, vederne il contenuto per argomento e leggere il testo completo."
+ ],
+ "manual-incidents": [
+  "Questo è l'elenco dei problemi che qualcuno deve risolvere.",
+  "Lei vede lo stato, la gravità e la persona che lavora a ogni problema.",
+  "Può annotare un nuovo problema, aggiungere note e seguire il ticket presso il produttore."
+ ],
+ "manual-integrations": [
+  "Questa pagina collega SATOM con altri sistemi della Sua azienda.",
+  "Trova schede per i sistemi di ticket, NetBox e altri, e i Suoi piccoli script, gli hook.",
+  "Può impostare un collegamento, provarlo, e scrivere o disattivare un hook."
+ ],
+ "manual-jobs": [
+  "Questa pagina segue i lavori che SATOM svolge in secondo piano.",
+  "Trova ogni lavoro con il suo stato, l'avanzamento e il motivo se non è riuscito.",
+  "Può aprire i passi di un lavoro, metterlo in pausa o fermarlo."
+ ],
+ "manual-lua": [
+  "Lua Studio serve per piccoli programmi che un FortiWeb esegue per ogni visitatore di un sito web.",
+  "Trova i Suoi script con lo stato: bozza, provato o installato sul dispositivo.",
+  "Può partire da un esempio, controllare lo script, provarlo senza rischi e inviarlo a un dispositivo."
+ ],
+ "manual-mass-deploy": [
+  "Questa pagina invia un modello approvato a molti FortiWeb con un solo lavoro.",
+  "Trova i modelli approvati, i dispositivi adatti e lo storico dei lavori passati.",
+  "Può vedere un'anteprima; SATOM prova prima un dispositivo e continua solo se funziona."
+ ],
+ "manual-metrics": [
+  "Questa pagina conta che cosa si fa in SATOM e quanti oggetti esistono.",
+  "Lei vede le azioni, le modifiche, le persone attive e la crescita al giorno.",
+  "Può scegliere un periodo e confrontarlo con quello precedente."
+ ],
+ "manual-migrate-device": [
+  "Qui Lei copia la configurazione di un FortiWeb su un altro.",
+  "Vede l'origine, il backup da copiare, le parti interessate e un'anteprima.",
+  "Può vedere l'anteprima senza rischi; la migrazione reale sostituisce impostazioni e riavvia il dispositivo di destinazione."
+ ],
+ "manual-monitor-only": [
+  "«Solo monitoraggio» lascia passare per poco tempo tutte le richieste a un servizio e annota soltanto ciò che bloccherebbe.",
+  "Vede quali servizi sono ora in questo stato e quali modifiche si possono annullare.",
+  "Può avviarlo, terminarlo prima e annullare una modifica; la protezione torna sempre da sola."
+ ],
+ "manual-monitor-reports": [
+  "Questi rapporti riassumono come hanno lavorato i Suoi dispositivi in un giorno, una settimana o un mese.",
+  "Lei vede la salute, i valori più alti e la differenza rispetto al periodo precedente.",
+  "Può creare un rapporto, scaricarlo o inviarlo per e-mail."
+ ],
+ "manual-my-apps": [
+  "Questa è la Sua pagina iniziale con le app che l'azienda Le mette a disposizione.",
+  "Vede un riquadro per ogni app e le stesse app nel menu a sinistra.",
+  "Può aprire un'app, cambiare la password e uscire."
+ ],
+ "manual-my-services": [
+  "Queste app sono per Lei se gestisce un'applicazione protetta dal team WAF.",
+  "Vede se i Suoi servizi funzionano, perché un visitatore è stato bloccato e quanto durano i certificati.",
+  "Può togliere un server per un po' e chiedere un'eccezione, un nuovo servizio o un nuovo certificato."
+ ],
+ "manual-naming": [
+  "Questa pagina contiene le regole per i nomi dei nuovi oggetti.",
+  "Trova uno schema per ogni tipo di oggetto e i nomi che i Suoi dispositivi usano oggi.",
+  "Può scrivere uno schema, provarlo con un esempio o adottare quello trovato."
+ ],
+ "manual-network-architecture": [
+  "Qui Lei disegna il percorso nella Sua rete e SATOM aggiunge i valori reali.",
+  "Vede i dispositivi, le linee che li uniscono e un livello alla volta.",
+  "Può aggiungere elementi, leggere i dispositivi e controllare se una connessione è permessa."
+ ],
+ "manual-new-devices": [
+  "Qui SATOM crea un nuovo dispositivo passo dopo passo, dalla macchina alle impostazioni.",
+  "Lei vede le cinque modalità di lavoro, i loro vantaggi e tutte le esecuzioni con l'avanzamento.",
+  "Può creare un'esecuzione, verificarla, avviarla, riprenderla o annullarla."
+ ],
+ "manual-new-policy": [
+  "Qui pubblica un nuovo sito web sul FortiWeb creando la sua Server Policy.",
+  "Trova un modulo con l'indirizzo per i visitatori, i server web, le porte e la protezione.",
+  "Può compilarlo, controllare ogni valore e poi inviarlo al dispositivo."
+ ],
+ "manual-not-in-gui": [
+  "Questo elenco mostra impostazioni che un dispositivo ha, ma che la sua pagina web non mostra.",
+  "Lei vede le impostazioni in gruppi e il modo in cui SATOM salva ciascuna.",
+  "Può cercare qui un'impostazione e poi aprirne l'oggetto in SATOM."
+ ],
+ "manual-notifications": [
+  "Qui legge tutto ciò che SATOM voleva comunicarLe.",
+  "Trova una riga per messaggio, con data, gravità e argomento.",
+  "Può filtrare l'elenco, aprire un messaggio per vedere cosa fare e cancellare i vecchi."
+ ],
+ "manual-observability": [
+  "Questa pagina mostra il traffico e la salute di tutti i dispositivi insieme.",
+  "Lei vede quanti dati passano, quanti visitatori ci sono e quanto rispondono velocemente i siti.",
+  "Può scegliere un dispositivo e un periodo e aprire più dettagli nel menu."
+ ],
+ "manual-observability-administration": [
+  "Questa pagina mostra chi ha fatto che cosa in Observability.",
+  "Lei vede le ultime 300 azioni con la persona, l'oggetto e il risultato.",
+  "Può filtrare l'elenco per utente, azione o nome."
+ ],
+ "manual-observability-analytics": [
+  "Questa pagina mostra come cambiano nel tempo i valori misurati.",
+  "Lei vede grafici con i valori minimi, medi e massimi e le classifiche delle parti più attive.",
+  "Può scegliere il periodo e un dispositivo e allargare i grafici."
+ ],
+ "manual-observability-applications": [
+  "Questa pagina mostra la salute di ogni sito che i Suoi dispositivi pubblicano.",
+  "Lei vede i server dietro ogni sito, i visitatori e quanto dura una risposta.",
+  "Può filtrare i siti con un problema e aprire una riga per trovare il server guasto."
+ ],
+ "manual-observability-dependencies": [
+  "Questa pagina mostra che cosa smette di funzionare quando una parte si guasta.",
+  "Lei vede quali siti usano ogni server, porta, gruppo e gateway.",
+  "Può scrivere un nome o un indirizzo per vedere tutto ciò che ne dipende."
+ ],
+ "manual-observability-events": [
+  "Questa pagina mostra ogni problema aperto in questo momento e la cronologia.",
+  "Lei vede quanto è grave ogni avviso, da quando esiste e perché.",
+  "Può leggere come risolvere il problema e aprire un incidente."
+ ],
+ "manual-observability-flows": [
+  "Questa pagina mostra il percorso del traffico dal visitatore al server.",
+  "Lei vede ogni passo di ogni sito e il passo in cui il traffico si ferma.",
+  "Può controllare qualsiasi percorso con Path analysis. Non viene inviato traffico di prova."
+ ],
+ "manual-observability-incidents": [
+  "Questa pagina mostra chi si occupa di ogni problema e che cosa è stato fatto.",
+  "Lei vede gli incidenti aperti e conclusi, i loro avvisi e la loro cronologia.",
+  "Può aprire un incidente, prenderlo in carico, scrivere note e chiuderlo."
+ ],
+ "manual-observability-infrastructure": [
+  "Questa pagina mostra una scheda per ogni dispositivo che SATOM legge.",
+  "Lei vede il modello, la versione, la licenza, il carico e i problemi di ogni dispositivo.",
+  "Può aprire un dispositivo, vedere le sue porte e i suoi siti e scegliere un periodo più lungo."
+ ],
+ "manual-observability-integrations": [
+  "Questa pagina mostra i dispositivi da cui Observability prende i dati.",
+  "Lei vede quando ogni dispositivo è stato letto e a quante domande ha risposto.",
+  "Può rileggere subito un dispositivo e provare la connessione."
+ ],
+ "manual-observability-jobs": [
+  "Questa pagina è il diario di tutte le letture dei Suoi dispositivi.",
+  "Lei vede ogni attività, chi l'ha avviata, quanto è durata e se è riuscita.",
+  "Può filtrare le attività non riuscite e aprirne una per trovare il passo con l'errore."
+ ],
+ "manual-observability-maps": [
+  "Questa pagina conserva le mappe dei Suoi servizi.",
+  "Lei vede le Sue mappe e, in ogni mappa, lo stato attuale dei dispositivi.",
+  "Può disegnare una mappa, importarne una da un altro programma, esportarla o eliminarla."
+ ],
+ "manual-observability-network": [
+  "Questa pagina mostra le porte, le reti e le rotte di tutti i dispositivi.",
+  "Lei vede quali porte sono collegate, quanti dati portano e chi si trova in ogni rete.",
+  "Può filtrare le porte senza collegamento e cercare un indirizzo."
+ ],
+ "manual-observatory": [
+  "Questa pagina dà a ogni sito pubblicato un voto di sicurezza, da A+ a F.",
+  "Vede il voto, ogni test, chi invia ogni intestazione e che cosa manca.",
+  "Può valutare i siti, salvare un rapporto PDF e far aggiungere al FortiWeb un'intestazione mancante."
+ ],
+ "manual-packet-capture": [
+  "Una cattura di pacchetti registra il traffico di un FortiWeb per alcuni secondi.",
+  "Lei vede il modulo per una nuova registrazione e le registrazioni degli ultimi 7 giorni.",
+  "Può registrare una visita, leggerla nel browser e scaricare il file."
+ ],
+ "manual-path-diagnostics": [
+  "Questa pagina controlla un sito pubblicato passo per passo e trova dove si ferma.",
+  "Vede una riga per passo, chi ha guardato, il verdetto e che cosa è stato trovato.",
+  "Può scegliere un dispositivo e un sito, avviare il controllo e leggere le prove."
+ ],
+ "manual-path-reports": [
+  "Questo è l'elenco di tutti i controlli salvati di Path Diagnostics.",
+  "Vede una riga per controllo, con il dispositivo, il sito, il verdetto e la persona.",
+  "Può aprire un rapporto, confrontarlo con un altro o avviare un nuovo controllo."
+ ],
+ "manual-permission-profiles": [
+  "Un profilo decide che cosa alcune persone possono vedere e modificare in SATOM.",
+  "Vede ogni profilo con i permessi, le aree di lavoro e quante persone lo hanno.",
+  "Può creare o copiare un profilo, scegliere i permessi e limitarlo ad alcuni prodotti o dispositivi."
+ ],
+ "manual-policy-from-line": [
+  "Questo modulo crea uno o più siti web con le regole di una Line, una parte della rete aziendale.",
+  "Trova la Line, le sue reti, i domini da creare e i server web reali.",
+  "Può vedere tutto in anteprima senza rischi e poi crearlo in un solo passaggio."
+ ],
+ "manual-policy-inspector": [
+  "L'inspector mostra com'è costruito un sito web su un FortiWeb.",
+  "Lei vede un albero con l'indirizzo pubblico, i server, il controllo di salute e la protezione.",
+  "Può seguire l'albero per trovare un server o un profilo; la pagina legge soltanto."
+ ],
+ "manual-profile": [
+  "Questa pagina raccoglie tutto ciò che riguarda il Suo account.",
+  "Trova i dati di accesso, la password, il secondo passo di accesso, la lingua e le notifiche.",
+  "Può cambiare la password, proteggere meglio l'account e scegliere la lingua."
+ ],
+ "manual-reachability": [
+  "Questa pagina controlla se i Suoi dispositivi raggiungono i server web dietro molti siti.",
+  "Vede un verdetto per riga e i dettagli di ogni server web.",
+  "Può controllare un elenco, confrontare due dispositivi prima di uno spostamento e copiare la tabella."
+ ],
+ "manual-reading-the-docs": [
+  "Questa è la documentazione di SATOM, conservata in SATOM stesso.",
+  "Trova prima il manuale passo passo e poi gli articoli tecnici.",
+  "Può cercare, seguire i collegamenti e aprire le immagini a grandezza piena."
+ ],
+ "manual-reboot": [
+  "Qui Lei riavvia un dispositivo o ne passa il lavoro al secondo dispositivo di una coppia.",
+  "Vede se l'azione è permessa adesso e quale modifica approvata serve.",
+  "Può verificare che tutto sia pronto e pianificare l'azione per un orario concordato."
+ ],
+ "manual-rediscover": [
+  "Rediscovery rilegge tutte le impostazioni di un dispositivo, così SATOM ne mostra lo stato attuale.",
+  "Lei vede quando è stato letto l'ultima volta, quanti oggetti sono stati trovati e l'avanzamento.",
+  "Può avviare una nuova lettura e fermarla; sul dispositivo non cambia nulla."
+ ],
+ "manual-registry": [
+  "Questa pagina è la rubrica di tutte le impostazioni dei dispositivi che SATOM conosce.",
+  "Trova l'indirizzo di ogni impostazione e le versioni software in cui esiste.",
+  "Può cercare un'impostazione e far rileggere a SATOM una versione software."
+ ],
+ "manual-registry-reconcile": [
+  "Questa pagina confronta la rubrica di SATOM con le risposte dei Suoi dispositivi reali.",
+  "Vede gli indirizzi a cui nessun dispositivo risponde più, con la prova.",
+  "Può disattivare gli indirizzi che non servono a nessuno."
+ ],
+ "manual-report-studio": [
+  "Qui gli amministratori creano pagine proprie con i dati di SATOM.",
+  "Trova ogni vista con il suo stato: draft, testing o published.",
+  "Può partire da un esempio, provare la pagina e pubblicarla per tutti."
+ ],
+ "manual-reports": [
+  "Un rapporto risponde sempre alla stessa domanda con numeri aggiornati.",
+  "Trova rapporti già pronti e i Suoi, con tabelle e grafici.",
+  "Può aprire un rapporto, crearne uno senza programmare e scaricarlo in PDF."
+ ],
+ "manual-response-times": [
+  "Questa pagina mostra quanto durano le richieste degli utenti reali a un servizio.",
+  "Vede quante richieste sono arrivate, quante sono fallite, quanto erano veloci (P50, P90, P95, P99) e quale parte del percorso era lenta: l'utente, il dispositivo o il server.",
+  "Può misurare ora sul dispositivo, leggere il suo registro del traffico o far conservare i valori a SATOM per settimane."
+ ],
+ "manual-restore": [
+  "Qui Lei riporta una configurazione precedente su un dispositivo.",
+  "Trova i backup salvati e il modulo per verificarne o ripristinarne uno.",
+  "Può fare un Dry run senza rischi; il ripristino reale sostituisce le impostazioni e riavvia il dispositivo."
+ ],
+ "manual-retire-device": [
+  "Qui Lei dismette un dispositivo passo dopo passo, senza dimenticare nulla.",
+  "Vede che cosa dipende ancora da esso, che cosa è fatto e che cosa manca.",
+  "Può fare l'ultimo backup, chiudere il dispositivo in SATOM e scaricare il rapporto."
+ ],
+ "manual-satom-health": [
+  "Questa pagina mostra se SATOM stesso sta bene.",
+  "Lei vede il server, il database, il server di backup e i grafici del carico.",
+  "Può scegliere il periodo dei grafici e vedere se il disco si sta riempiendo."
+ ],
+ "manual-schema-builds": [
+  "Questa pagina mostra quali versioni software dei dispositivi SATOM ha studiato.",
+  "Vede una riga per versione e se il suo elenco di impostazioni è stato letto.",
+  "Può avviare la lettura di una versione nuova dopo un aggiornamento."
+ ],
+ "manual-scout": [
+  "Scout è un assistente IA che risponde a domande sui Suoi dispositivi e siti.",
+  "Vede le conversazioni salvate a sinistra e la conversazione aperta a destra.",
+  "Può fare una domanda, allegare le eccezioni di un dispositivo o aprire una proposta di Scout."
+ ],
+ "manual-scout-agents": [
+  "Questa pagina conserva ogni conversazione tra Scout e un altro agente IA.",
+  "Vede l'agente, la prima domanda, il risultato e la chat a cui appartiene.",
+  "Può leggere una conversazione parola per parola e aprire la chat che l'ha richiesta."
+ ],
+ "manual-scripts": [
+  "Qui avvia piccoli programmi che i Suoi amministratori hanno preparato per Lei.",
+  "Trova una scheda per ogni plugin, le esecuzioni salvate e i risultati recenti.",
+  "Può compilare un modulo, eseguire il plugin subito o farlo partire a orari fissi."
+ ],
+ "manual-search": [
+  "Qui scopre dove un nome o un indirizzo è usato nei Suoi dispositivi.",
+  "SATOM cerca nell'ultima copia della configurazione letta, non nel dispositivo dal vivo.",
+  "Scriva una parola, prema Search e legga in quale dispositivo e oggetto compare."
+ ],
+ "manual-section-catalog": [
+  "Questa pagina mostra quali modelli sono approvati e si possono usare oggi.",
+  "Li trova ordinati secondo le parti di un FortiWeb, con versione e autore.",
+  "Può leggere un modello o ritirare la sua approvazione."
+ ],
+ "manual-segments": [
+  "Questo è l'elenco delle reti in cui i nuovi siti web ricevono l'indirizzo pubblico.",
+  "Lei vede ogni segmento con la zona, la linea, i reparti e le reti.",
+  "Può aggiungere un segmento, dargli altre reti e salvare l'elenco; nessun dispositivo viene modificato."
+ ],
+ "manual-sentinel": [
+  "Sentinel trasforma migliaia di righe di attacco in pochi incidenti.",
+  "Lei vede chi ha attaccato che cosa, quanto è grave e che cosa succede adesso.",
+  "Può leggere i motivi, bloccare l'attaccante e chiudere l'incidente."
+ ],
+ "manual-sentinel-context": [
+  "Qui Lei dice a Sentinel ciò che non può sapere della Sua azienda.",
+  "Lei vede gli indirizzi fidati, i lavori pianificati e dove gira ogni dispositivo.",
+  "Può aggiungere un indirizzo fidato o una finestra di manutenzione."
+ ],
+ "manual-sentinel-docs": [
+  "Questa pagina spiega come Sentinel arriva al suo punteggio.",
+  "Lei vede il percorso di una riga di log, i punti per motivo e il significato di un punteggio.",
+  "Qui può solo leggere, per esempio per spiegare una decisione a qualcuno."
+ ],
+ "manual-sentinel-ml": [
+  "Un FortiWeb impara che cosa è normale e segnala ciò che sembra strano.",
+  "Lei vede ogni richiesta strana e ciò che il FortiWeb ha imparato.",
+  "Può dire se era un attacco o un falso allarme e istruire il dispositivo."
+ ],
+ "manual-sentinel-overview": [
+  "Questa pagina mostra se Sentinel sta lavorando.",
+  "Lei vede la sua salute, le ultime decisioni e l'elenco dei punti deboli noti.",
+  "Può provare degli esempi e aggiungere un punto debole a mano."
+ ],
+ "manual-sentinel-policy": [
+  "Queste regole dicono che cosa può fare Sentinel senza chiedere a una persona.",
+  "Lei vede le quattro modalità e i valori di ogni azione.",
+  "Può scegliere una modalità o modificare una sola azione."
+ ],
+ "manual-server-backup": [
+  "Qui SATOM esegue da solo i backup di un dispositivo e li salva su un altro server.",
+  "Lei vede la pianificazione, l'ultimo risultato e i file sul server di backup.",
+  "Può attivare la pianificazione, scegliere la frequenza e creare subito una copia."
+ ],
+ "manual-server-objects": [
+  "I Server Objects sono i mattoni dei Suoi siti web sul FortiWeb.",
+  "Trova gli indirizzi per i visitatori, i gruppi di server web, i test di stato e i certificati.",
+  "Può crearli e modificarli, e importare un nuovo certificato con la sua chiave."
+ ],
+ "manual-server-policies": [
+  "Questa pagina mostra i siti web protetti da un FortiWeb; ognuno ha la propria Server Policy.",
+  "Trova il nome, l'indirizzo, i server, la protezione e lo stato di ogni policy.",
+  "Può aprire, creare, modificare, copiare, spostare, disattivare o eliminare una policy."
+ ],
+ "manual-service-checks": [
+  "SATOM apre i Suoi siti web e altri servizi più e più volte, come un visitatore.",
+  "Lei vede se ogni servizio funziona, quanto è veloce e quando scade il suo certificato. SATOM avvisa anche quando una pagina web ha all'improvviso un aspetto diverso.",
+  "Può vedere i dettagli; un amministratore può aggiungere, avviare o silenziare i controlli."
+ ],
+ "manual-service-diagram": [
+  "Questa è una mappa di tutti i Suoi siti, da Internet ai server web.",
+  "Vede le zone, i dispositivi, i siti pubblicati e i server che ci sono dietro.",
+  "Può cercare un sito o un server, aprirne i dettagli e salvare il disegno."
+ ],
+ "manual-service-monitor": [
+  "Questa pagina mostra quanto lavorano adesso i Suoi dispositivi.",
+  "Lei vede visitatori, traffico e licenze usate, ciascuno con un piccolo grafico.",
+  "Può aprire lo storico e fissare il valore da cui SATOM La avvisa."
+ ],
+ "manual-service-owners": [
+  "Qui Lei indica quale persona o gruppo gestisce l'applicazione dietro ogni servizio.",
+  "I responsabili vedono solo i propri servizi nelle app di My services.",
+  "Può aggiungere e togliere responsabili e rispondere alle loro richieste."
+ ],
+ "manual-services-plugins": [
+  "Questi plugin creano un servizio, lo copiano su altri dispositivi o lo eliminano con tutte le sue parti.",
+  "Prima vede un piano che dice che cosa accadrà; nulla viene scritto prima del Suo consenso.",
+  "Può scegliere servizi e dispositivi, leggere il piano, confermarlo e seguire il risultato."
+ ],
+ "manual-session-analysis": [
+  "Qui si registra per poco tempo che cosa fa un utente, per capire un problema.",
+  "Vede le registrazioni con l'utente, il motivo e se sono ancora in corso.",
+  "Può avviare e fermare una registrazione, seguire ogni passo ed esportarla per l'assistenza."
+ ],
+ "manual-settings": [
+  "Qui imposta i valori validi per tutte le persone che usano SATOM.",
+  "Trova un menu a sinistra e, accanto, il modulo della pagina scelta.",
+  "Può modificare il nome, il fuso orario, la disconnessione automatica e il contenuto del registro."
+ ],
+ "manual-settings-access": [
+  "Qui decide da quali reti si può aprire SATOM.",
+  "Trova l'elenco degli indirizzi permessi; un elenco vuoto permette l'accesso a tutti.",
+  "Può aggiungere o togliere indirizzi; gli amministratori possono sempre entrare."
+ ],
+ "manual-settings-adom-menus": [
+  "Qui accorcia i menu dei dispositivi per tutti.",
+  "Trova tre interruttori, uno per ogni tipo di pagina che non si può modificare in SATOM.",
+  "Può nascondere queste pagine e mostrarle di nuovo; sui dispositivi non cambia nulla."
+ ],
+ "manual-settings-adoms": [
+  "Qui decide quali prodotti si possono scegliere e che aspetto hanno.",
+  "Trova un riquadro per ogni prodotto, con nome, logo, colore e strumenti.",
+  "Può nascondere un prodotto, modificarne i testi o assegnargli un colore."
+ ],
+ "manual-settings-ai": [
+  "Qui attiva Scout, l'assistente che risponde alle domande, e sceglie il suo modello di IA.",
+  "Trova gli interruttori, l'elenco dei fornitori di IA e i server di log che Scout può consultare.",
+  "Può aggiungere un fornitore, provarlo, renderlo predefinito o fermare Scout."
+ ],
+ "manual-settings-ai-agents": [
+  "Qui fornisce a Scout altri assistenti di IA a cui può fare domande.",
+  "Vede per ogni agente gli argomenti, il server, i limiti e se è in uso.",
+  "Può aggiungere un agente, provarlo, modificarlo o eliminarlo."
+ ],
+ "manual-settings-ai-knowledge": [
+  "Questa pagina mostra come lavora Scout e da dove vengono le sue risposte.",
+  "Trova gli assistenti, le loro procedure scritte e i testi che consultano.",
+  "Può leggere ogni procedura e scaricare tutto in un unico file."
+ ],
+ "manual-settings-appearance": [
+  "Qui modifica i colori, il logo e il menu che vedono tutti.",
+  "Trova l'elenco dei temi, l'editor e le voci del menu principale.",
+  "Può usare un altro tema, crearne uno Suo, nascondere voci o tornare all'aspetto originale."
+ ],
+ "manual-settings-backup-server": [
+  "Qui collega il server dove SATOM conserva le sue copie.",
+  "Trova i dati di accesso, le cartelle e l'ora del backup giornaliero.",
+  "Può provare la connessione, pianificare il backup e decidere quante copie restano qui."
+ ],
+ "manual-settings-ca-trust": [
+  "Qui indica a SATOM di quali enti di certificazione può fidarsi.",
+  "Vede ogni CA con il ruolo, l'ultimo giorno di validità e lo stato.",
+  "Può aggiungere la CA della Sua azienda, disattivarne una o provare un dispositivo."
+ ],
+ "manual-settings-certificates": [
+  "Qui collega l'ente che firma i Suoi certificati.",
+  "Trova l'accesso alla CA, le regole per ogni tipo e il piano per i certificati vecchi.",
+  "Può scegliere la CA, impostare i giorni di rinnovo e lasciare che SATOM sostituisca i certificati."
+ ],
+ "manual-settings-clone-rules": [
+  "Qui decide quale indirizzo riceve una policy copiata, perché non disturbi l'originale.",
+  "Trova le regole per l'inizio dell'indirizzo e un indirizzo per tutti gli altri casi.",
+  "Può aggiungere, modificare o togliere regole e scegliere se copiare anche la protezione."
+ ],
+ "manual-settings-deploy-clone": [
+  "Qui copia tutta la configurazione di un SATOM su un altro SATOM.",
+  "Trova l'esportazione con la sua passphrase e l'importazione, che sostituisce tutto da questo lato.",
+  "Può creare un file clone, caricarlo e sbloccare i lavori pianificati dopo l'importazione."
+ ],
+ "manual-settings-dns-records": [
+  "Qui collega i sistemi che assegnano gli indirizzi e pubblicano i nomi.",
+  "Vede per ogni sistema il ruolo, le zone, la priorità e l'ultimo test.",
+  "Può aggiungere un sistema, provarlo e decidere quale risponde per primo."
+ ],
+ "manual-settings-email": [
+  "Qui decide come SATOM invia i messaggi e gli avvisi.",
+  "Trova il server di posta, i destinatari, i controlli e i canali di invio.",
+  "Può inviare un messaggio di prova e scegliere quali problemi segnalare e a chi."
+ ],
+ "manual-settings-hypervisors": [
+  "Qui collega i server dove SATOM può creare nuovi dispositivi virtuali.",
+  "Vede ogni server con il prodotto, l'ultimo test e la posizione predefinita delle macchine.",
+  "Può aggiungere un server, provarlo, modificarlo o smettere di usarlo."
+ ],
+ "manual-settings-languages": [
+  "Qui decide in quali lingue si può usare SATOM.",
+  "Vede ogni lingua, quante persone la usano e se vi si possono scrivere documenti.",
+  "Può togliere una lingua o ripristinarla; l'inglese resta sempre."
+ ],
+ "manual-settings-load": [
+  "Qui decide quanto lavoro svolge SATOM nello stesso momento.",
+  "Vede per ogni limite il numero salvato, quello in uso e quello consigliato.",
+  "Può usare i valori consigliati o proteggere un piccolo dispositivo con un numero più basso."
+ ],
+ "manual-settings-login": [
+  "Qui permette alle persone di accedere con l'account aziendale.",
+  "Trova le fonti delle password, il loro ordine e i dati del server di directory.",
+  "Può aggiungere una directory, provarla e decidere se le nuove persone richiedono un'approvazione."
+ ],
+ "manual-settings-node-tls": [
+  "Questa pagina riguarda il certificato che i browser ricevono da SATOM.",
+  "Vede il nome, chi lo ha firmato e quanti giorni restano.",
+  "Può richiedere un nuovo certificato, installarlo o rinnovarlo."
+ ],
+ "manual-settings-policy-links": [
+  "Qui inserisce i Suoi link nella pagina di ogni server policy.",
+  "Vede il nome e l'indirizzo di ogni link, e se è visibile.",
+  "Può aggiungere fino a 10 link, nasconderli o eliminarli."
+ ],
+ "manual-settings-profiles": [
+  "Questa pagina mostra i tre insiemi di diritti forniti con SATOM.",
+  "Vede per ogni profilo il ruolo, il numero di diritti e i prodotti.",
+  "Può leggere i diritti di un profilo o copiarlo per crearne uno Suo."
+ ],
+ "manual-settings-proxy": [
+  "Qui indica a SATOM di raggiungere Internet tramite il proxy della Sua azienda.",
+  "Trova l'indirizzo del proxy e l'elenco dei sistemi raggiunti direttamente.",
+  "Può provare i valori prima di salvarli o disattivare il proxy."
+ ],
+ "manual-settings-scout": [
+  "Qui imposta i valori iniziali di Path Diagnostics, il test che trova il punto guasto.",
+  "Trova il periodo di ricerca, i tempi di attesa e i dati del FortiAnalyzer.",
+  "Può modificare questi valori o chiudere lo strumento per tutti."
+ ],
+ "manual-settings-sentinel": [
+  "Qui decide come Sentinel cerca gli attacchi e se può agire.",
+  "Trova il rilevamento, il tempo di apprendimento, i limiti di sicurezza e le reti mai bloccate.",
+  "Può rendere Sentinel più silenzioso, oppure permettere e fermare tutte le sue azioni."
+ ],
+ "manual-settings-sentinel-context": [
+  "Qui dice a Sentinel ciò che non può sapere della Sua azienda.",
+  "Trova gli indirizzi fidati, le manutenzioni pianificate e le mappe dei dispositivi.",
+  "Può aggiungere un indirizzo noto, pianificare una manutenzione e indicare dove gira un dispositivo."
+ ],
+ "manual-settings-sentinel-policy": [
+  "Qui decide che cosa Sentinel può fare da solo e che cosa deve approvare una persona.",
+  "Trova modalità già pronte e una tabella con una riga per ogni azione.",
+  "Può applicare una modalità o modificare il livello, il punteggio e la durata di un'azione."
+ ],
+ "manual-settings-sot": [
+  "Qui decide come SATOM conserva la cronologia delle configurazioni dei dispositivi.",
+  "Trova quante versioni restano su questo server e ogni quanto vengono letti i dispositivi.",
+  "Può modificare questi numeri per tutti i prodotti o per uno solo, e liberare spazio subito."
+ ],
+ "manual-settings-thresholds": [
+  "Qui decide da quale numero un valore diventa un avviso o un problema grave.",
+  "Trova i limiti di ogni prodotto, con il valore normale accanto al nome.",
+  "Può modificare un limite, disattivarlo o tornare ai valori normali."
+ ],
+ "manual-settings-vault": [
+  "Qui può conservare le password dei dispositivi in una cassaforte separata.",
+  "Trova la connessione al vault e la scelta di dove salvare le password.",
+  "Può provare il vault, copiarvi le password ed eliminare le copie locali."
+ ],
+ "manual-shift-handover": [
+  "Questa pagina dice alla persona successiva che cosa è aperto, in scadenza, non riuscito e cambiato.",
+  "Aggiunga le Sue note e passi le consegne; SATOM conserva gli elenchi così come sono in quel momento.",
+  "La persona che arriva legge le consegne e le conferma."
+ ],
+ "manual-sign-in": [
+  "Questa pagina verifica chi è Lei prima di aprire SATOM.",
+  "Trova i campi per il nome utente e la password.",
+  "Può accedere o chiedere una nuova password."
+ ],
+ "manual-signature-policy": [
+  "Questa pagina decide quali modelli di attacco conosciuti sono attivi per i Suoi siti web.",
+  "Trova tutte le firme per famiglia, con la descrizione e lo stato.",
+  "Può cercare una firma, disattivarla, limitarla al solo avviso o aggiungere un'eccezione."
+ ],
+ "manual-signatures": [
+  "Questa pagina mostra quali modelli di attacco conoscono i Suoi FortiWeb e che cosa ha cambiato ogni aggiornamento.",
+  "Trova le versioni dell'elenco, una ricerca e se ogni dispositivo è aggiornato.",
+  "Può scegliere il dispositivo di origine, leggere l'elenco adesso e vedere le modifiche."
+ ],
+ "manual-software-update": [
+  "Qui si porta SATOM stesso a una nuova versione.",
+  "Vede la versione attuale, da dove arrivano gli aggiornamenti e se ce n'è uno nuovo.",
+  "Può cercare aggiornamenti, installarne uno o, senza Internet, caricare un pacchetto."
+ ],
+ "manual-stored-assets": [
+  "Questa pagina Le dice se esiste un backup recente di ogni dispositivo.",
+  "Trova i file di backup, le copie delle impostazioni fatte da SATOM e i file di firmware.",
+  "Può filtrare i dispositivi senza backup, aprire i file, scaricarne uno o eliminarlo."
+ ],
+ "manual-structure": [
+  "Questa pagina mostra come gli oggetti di un FortiWeb dipendono l'uno dall'altro.",
+  "Trova un albero che indica quale oggetto ha bisogno di quale altro.",
+  "Può cercare un oggetto e controllare una versione software prima di una migrazione."
+ ],
+ "manual-studio": [
+  "Questo è il laboratorio dove Lei crea piccole app per i colleghi.",
+  "Trova le Sue app, le cartelle che le ordinano, le loro tabelle, le connessioni ed esempi già pronti.",
+  "Può creare un'app, mettere le app in una cartella e scegliere chi può usarle."
+ ],
+ "manual-studio-apis": [
+  "Qui si scrive una sola volta che cosa sa fare un altro sistema.",
+  "Vede ogni elenco di azioni con le sue versioni, bozze e pubblicate, e le connessioni che lo usano.",
+  "Può creare una nuova versione, importare un file di descrizione, confrontare due versioni e pubblicare."
+ ],
+ "manual-studio-apps": [
+  "Questo è l'elenco di tutte le app create in Plugin Studio.",
+  "Vede la cartella di ogni app, se è attiva e quale versione è in uso.",
+  "Può creare un'app, modificarla, provarla, pubblicarla per i colleghi o disattivarla."
+ ],
+ "manual-studio-code": [
+  "Qui si scrivono gli script Python che fanno il lavoro di un'app.",
+  "Vede ogni script, quali app lo usano, la versione pubblicata e chi può eseguirlo.",
+  "Può modificare il codice, cercare errori di battitura, provarlo e pubblicarlo."
+ ],
+ "manual-studio-connections": [
+  "Una connessione permette a un'app di parlare con un altro sistema senza conoscerne la password.",
+  "Vede ogni sistema con il tipo, l'indirizzo e il modo in cui SATOM vi accede.",
+  "Può aggiungere un sistema, salvare o sostituire il suo segreto e verificare se risponde."
+ ],
+ "manual-studio-console": [
+  "Questo è un posto sicuro per provare qualche riga di Python.",
+  "A sinistra ci sono tabelle con dati di SATOM, a destra il Suo codice e la risposta.",
+  "Può scegliere le tabelle, eseguire il codice e imparare dagli esempi; nessun dispositivo viene modificato."
+ ],
+ "manual-studio-directories": [
+  "Queste sono le directory di persone che un'app può controllare nella propria pagina di accesso.",
+  "Vede ogni directory con il tipo, il server, le app che la usano e se è attiva.",
+  "Può aggiungere una directory, provarla con un nome utente, modificarla o disattivarla."
+ ],
+ "manual-studio-docs": [
+  "Qui si scrivono brevi pagine di aiuto per chi usa le Sue app.",
+  "Vede ogni articolo, l'app a cui appartiene e se è già leggibile.",
+  "Può scrivere un articolo, vedere l'anteprima, pubblicarlo o nasconderlo di nuovo."
+ ],
+ "manual-studio-examples": [
+  "Queste sono app di esempio già finite, da installare per imparare.",
+  "Ogni esempio dice che cosa crea, che cosa è già installato e che cosa resta da fare.",
+  "Può leggere il codice, installare un esempio e copiarlo per creare la Sua app."
+ ],
+ "manual-studio-stores": [
+  "Un data store è una piccola tabella dove un'app conserva i suoi dati.",
+  "Vede ogni tabella con il numero di colonne e di righe e chi l'ha modificata per ultimo.",
+  "Può creare una tabella, correggere una riga a mano ed esportare o importare le righe come file CSV."
+ ],
+ "manual-system-automations": [
+  "Sono le attività regolari con cui SATOM si prende cura di sé.",
+  "Trova backup, letture, misure e rapporti, ognuno con il suo ultimo risultato.",
+  "Può cambiare l'ora di un'attività, avviarla subito o vedere perché non è riuscita."
+ ],
+ "manual-system-backup": [
+  "Qui si salva SATOM stesso e lo si ripristina dopo un problema.",
+  "Vede che cosa viene salvato, dove sono le copie e quanto sono recenti.",
+  "Può fare subito un backup, scaricarlo, ripristinarlo o confrontare due versioni di un dispositivo."
+ ],
+ "manual-system-profiles": [
+  "Qui Lei conserva modelli con impostazioni di sistema che devono essere uguali su molti dispositivi.",
+  "Vede ogni modello con il suo ambito, la versione e lo stato di approvazione.",
+  "Può creare un modello, farlo approvare, vederne l'anteprima e inviarlo ai dispositivi."
+ ],
+ "manual-template-matrix": [
+  "Questa tabella mostra quale modello funziona con quale versione software dei Suoi dispositivi.",
+  "Trova una riga per ogni modello e una colonna per ogni versione.",
+  "Può aggiungere una versione futura e vedere, prima dell'aggiornamento, che cosa va adattato."
+ ],
+ "manual-templates": [
+  "I modelli conservano una buona impostazione una sola volta, per usarla su molti dispositivi.",
+  "Trova ogni modello con la versione, l'autore e l'approvazione.",
+  "Può scrivere un modello, modificarlo, farlo approvare e applicarlo ai dispositivi."
+ ],
+ "manual-transaction-tracer": [
+  "Questa pagina invia la stessa richiesta con e senza il FortiWeb e confronta le risposte.",
+  "Vede una frase con il risultato, le due risposte e ogni differenza.",
+  "Può scoprire se un problema viene dal FortiWeb o dall'applicazione."
+ ],
+ "manual-triggers": [
+  "Un Trigger è la condizione che avvia un'automazione.",
+  "Trova ogni Trigger con il suo evento, le condizioni e l'ultima corrispondenza.",
+  "Può creare un Trigger, verificare se scatterebbe adesso e disattivarlo."
+ ],
+ "manual-upgrade": [
+  "Qui Lei prepara un dispositivo al nuovo firmware, lo installa o torna a quello precedente.",
+  "Vede i controlli del dispositivo, la risposta di ogni sito web e i file adatti.",
+  "Può verificare tutto prima; l'aggiornamento reale riavvia il dispositivo."
+ ],
+ "manual-upgrade-flow": [
+  "Questa pagina La guida passo dopo passo nell'aggiornamento del firmware di più dispositivi.",
+  "Lei vede ogni dispositivo, l'ultimo controllo, la nuova versione e i possibili problemi.",
+  "Può controllare tutti i dispositivi, pianificare la modifica e seguire l'aggiornamento."
+ ],
+ "manual-usable-backups": [
+  "Questa pagina risponde a una domanda: oggi si potrebbe ripristinare ogni dispositivo?",
+  "Vede l'ultima copia di ogni dispositivo, perché ne manca una e quando una copia è stata provata l'ultima volta.",
+  "Può attivare il backup giornaliero per tutti i dispositivi e avviare una prova di ripristino, che legge soltanto le copie."
+ ],
+ "manual-users": [
+  "Questo è l'elenco di tutte le persone che possono accedere a SATOM.",
+  "Vede il profilo di ogni persona, l'ultimo accesso e se l'account è attivo.",
+  "Può creare un utente, reimpostare una password, cambiare il profilo, disattivare o eliminare un account."
+ ],
+ "manual-waf": [
+  "Questa pagina mostra quanto sono protetti i siti web dietro i Suoi dispositivi FortiWeb.",
+  "Trova contatori, grafici e l'elenco delle cose più urgenti, per tutti i dispositivi insieme.",
+  "Può aprire le policy che non bloccano e scaricare i numeri."
+ ],
+ "manual-waf-artifacts": [
+  "Questa pagina conserva copie sicure dei file di cui hanno bisogno le Sue policy web.",
+  "Vede quali file ha SATOM, quali mancano e che cosa bloccherebbe una migrazione.",
+  "Può caricare un file, acquisirlo da un dispositivo e confrontare due versioni."
+ ],
+ "manual-waf-coverage": [
+  "Questa pagina mostra quale protezione è attiva e su quale dispositivo.",
+  "Trova una riga per protezione e una colonna per dispositivo, con il numero di policy protette.",
+  "Può trovare in fretta le lacune e scaricare la tabella per un rapporto."
+ ],
+ "manual-waf-exceptions": [
+  "Questa pagina mostra tutte le eccezioni del WAF, cioè quello che il WAF non deve bloccare.",
+  "Vede su quali dispositivi si trova ogni eccezione, quali policy la usano e se è attiva.",
+  "Può filtrare, confrontare i dispositivi e scaricare le righe per una verifica."
+ ],
+ "manual-waf-forge": [
+  "Questa pagina mostra le firme di attacco che FORGE ha creato e provato.",
+  "Vede i pacchetti firmati, dove si usa ogni firma e che cosa hanno dimostrato i test.",
+  "Può mettere una firma su un dispositivo e vedere che cosa ha fermato."
+ ],
+ "manual-waf-inventory": [
+  "Questa è una tabella con tutti i siti web pubblicati da tutti i FortiWeb.",
+  "Vede per ogni policy il dispositivo, il profilo di protezione, il certificato e la cifratura.",
+  "Può filtrare la tabella, aprire una policy e salvare le righe in un file per Excel."
+ ],
+ "manual-waf-profiles": [
+  "Questa pagina elenca i profili di protezione web di tutti i dispositivi FortiWeb.",
+  "Vede che cosa contiene ogni profilo e quali policy lo usano.",
+  "Può confrontare un profilo tra dispositivi e trovare i profili che nessuno usa."
+ ],
+ "manual-web-audit": [
+  "Questo è il diario di tutto ciò che SATOM ha fatto sui server web.",
+  "Vede chi l'ha fatto, quando, su quale server e se è riuscito.",
+  "Può filtrare le righe e salvarle in un file per una relazione."
+ ],
+ "manual-web-certificates": [
+  "Questa pagina mostra i certificati che provano l'autenticità dei siti di questo server.",
+  "Vede l'ultimo giorno di ogni certificato e quale sito lo usa.",
+  "Può importare un certificato, richiederne uno nuovo e usarlo su un sito."
+ ],
+ "manual-web-containers": [
+  "Questa pagina mostra i container del server: scatole chiuse con un programma ciascuna.",
+  "Vede lo stato di ogni container, la sua immagine, il suo gruppo e le sue porte.",
+  "Può avviare, fermare o riavviare i container, leggerne i messaggi e aggiungerne uno nuovo."
+ ],
+ "manual-web-cron": [
+  "Qui vede il lavoro che questo server svolge da solo a orari fissi.",
+  "Trova le attività del server e quelle avviate da SATOM.",
+  "Può pianificare un'attività, modificarla, sospenderla e vedere quando è stata eseguita."
+ ],
+ "manual-web-files": [
+  "Questa è la finestra dei file del server, nel Suo browser.",
+  "Vede cartelle e file, con dimensione, proprietario e ultima modifica.",
+  "Può modificare un testo, caricare file, cercare e ripristinare una versione precedente."
+ ],
+ "manual-web-health": [
+  "Questa pagina Le dice se il server sta bene o ha bisogno di aiuto.",
+  "Vede la memoria, i dischi, il carico e i servizi con errori.",
+  "Può rileggere il server e scegliere quando SATOM deve avvisarla."
+ ],
+ "manual-web-htaccess": [
+  "Qui aggiunge piccole regole a un sito web senza scrivere codice.",
+  "Trova i siti, le loro regole e ciò che SATOM scriverà davvero sul server.",
+  "Può reindirizzare una vecchia pagina, bloccare indirizzi o proteggere una cartella con una password."
+ ],
+ "manual-web-logs": [
+  "Qui legge ciò che il server e i suoi siti web hanno annotato.",
+  "Trova le visite, gli errori e i messaggi dei programmi, i più recenti in basso.",
+  "Può filtrare le righe, seguirle in diretta e salvarle in un file."
+ ],
+ "manual-web-maintenance": [
+  "Qui lavora su un server senza interrompere i visitatori.",
+  "Trova i gruppi FortiWeb e FortiADC che inviano visitatori a questo server.",
+  "Può togliere il server, riavviare un programma e rimetterlo in servizio, passo dopo passo."
+ ],
+ "manual-web-packages": [
+  "Qui vede e modifica i programmi installati su questo server.",
+  "Trova i programmi installati, le loro versioni e gli aggiornamenti in attesa.",
+  "Può cercare, installare, aggiornare o rimuovere un programma, vedendo prima il piano."
+ ],
+ "manual-web-protection": [
+  "Questa pagina mostra gli insiemi di protezioni che il FortiWeb usa per i Suoi siti web.",
+  "Trova ogni Web Protection Profile con le sue regole e i suoi modelli di attacco.",
+  "Può creare, copiare e modificare un profilo, o salvarlo come modello."
+ ],
+ "manual-web-scripts": [
+  "Qui conserva piccoli programmi, chiamati script, e li esegue su questo server.",
+  "Trova la libreria condivisa e la cronologia delle esecuzioni con i risultati.",
+  "Può scrivere uno script, salvarlo, eseguirlo e leggere la risposta."
+ ],
+ "manual-web-security": [
+  "Questa pagina cerca i punti deboli del server.",
+  "Trova un punteggio, i problemi ordinati per pericolo, il firewall e le porte aperte.",
+  "Può avviare un controllo, risolvere problemi semplici e aprire o chiudere una porta."
+ ],
+ "manual-web-server": [
+  "Questa è la pagina iniziale di un server web.",
+  "Trova gli strumenti del server, gli account che SATOM vi usa e la sua identità.",
+  "Può scegliere un account, provarlo, aggiungerne uno nuovo o aprire uno strumento."
+ ],
+ "manual-web-servers": [
+  "Questo è l'elenco dei server web Linux seguiti da SATOM.",
+  "Vede una scheda per server, con l'indirizzo, lo stato di salute e se SATOM può modificarlo.",
+  "Può aprire un server, aggiungerne uno nuovo o leggere il diario di tutti i lavori."
+ ],
+ "manual-web-services": [
+  "Questa pagina mostra i programmi che lavorano in background su questo server.",
+  "Vede quali sono attivi, quali hanno avuto errori e quali partono con il server.",
+  "Può avviare, fermare o riavviare un programma e leggerne gli ultimi messaggi."
+ ],
+ "manual-web-sites": [
+  "Qui gestisce i siti web che si trovano su questo server.",
+  "Vede ogni sito con la sua cartella, il file di configurazione e se è attivo.",
+  "Può creare un sito, modificarlo, attivarlo, disattivarlo e controllare che risponda."
+ ],
+ "manual-web-ssh": [
+  "Qui decide chi può entrare nel server a distanza, e come.",
+  "Trova le impostazioni SSH e le chiavi che aprono ogni account.",
+  "Può modificare un'impostazione, aggiungere la chiave di un collega o rimuoverne una vecchia."
+ ],
+ "manual-web-users": [
+  "Questa pagina mostra chi ha un account su questo server Linux.",
+  "Vede ogni account con i gruppi, la cartella personale e se è bloccato.",
+  "Può aggiungere un account, cambiarne la password, bloccarlo o eliminarlo."
+ ],
+ "manual-what-changed": [
+  "Questa pagina mostra in un solo elenco che cosa è cambiato sui Suoi dispositivi e in SATOM.",
+  "Vede l'ora, il dispositivo, la persona e com'era prima e dopo.",
+  "Può scegliere un periodo e un dispositivo, e guardare qui per primo quando qualcosa non funziona più."
+ ],
+ "manual-wiki": [
+  "Il wiki è il quaderno condiviso del Suo gruppo di lavoro.",
+  "Vede gli articoli con l'argomento, le etichette, l'autore e la data.",
+  "Può cercare, leggere e commentare gli articoli, e seguire quelli che Le interessano."
+ ],
+ "manual-wiki-write": [
+  "Qui Lei scrive o modifica un articolo del wiki.",
+  "Vede il titolo, il testo, l'argomento, le etichette e chi può leggerlo.",
+  "Può salvare una bozza, vedere un'anteprima, pubblicare il testo e aprire versioni precedenti."
+ ]
+}

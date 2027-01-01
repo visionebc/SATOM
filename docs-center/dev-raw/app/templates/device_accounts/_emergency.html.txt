@@ -1,0 +1,81 @@
+{% set ready = [] %}{% set missing = [] %}
+{% for u in units %}{% set a = live.get((u.id, 'emergency')) %}{% if a and a.state != 'creating' %}{% set _x = ready.append((u, a)) %}{% elif not a and can_create(u.kind) and not maintenance(u) %}{% set _x = missing.append(u) %}{% endif %}{% endfor %}
+{% if current_user.can('appliances.emergency') %}
+<div class="fw-card mb-3" id="card-emergency-take">
+  <div class="fw-card-header"><strong><i class="bi bi-life-preserver me-1" aria-hidden="true"></i>{{ _('I need to get into a device now') }}</strong></div>
+  <div class="fw-card-body">
+    <p class="small">{{ _('Choose the device and write why. You see the password one time. All administrators are told at once. SATOM changes the password when you give it back, or when the time is over.') }}</p>
+    {% if ready %}
+    <form method="post" action="{{ url_for('device_accounts.emergency_take') }}" class="row g-2 align-items-end" data-turbo="false">{{ csrf() }}
+      <div class="col-md-3"><label class="form-label small" for="em-dev">{{ _('Device') }}</label>
+        <select class="form-select form-select-sm" id="em-dev" name="account" required><option value="">{{ _('Choose…') }}</option>
+          {% for u, a in ready %}<option value="{{ a.id }}" {{ 'selected' if u.id == take_id }}>{{ u.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-5"><label class="form-label small" for="em-why">{{ _('Reason') }}</label>
+        <input class="form-control form-control-sm" id="em-why" name="reason" minlength="5" maxlength="500" required placeholder="{{ _('SATOM does not answer, ticket 4412') }}"></div>
+      <div class="col-md-2"><label class="form-label small" for="em-min">{{ _('For') }}</label>
+        <select class="form-select form-select-sm" id="em-min" name="minutes">{% for m in minutes %}<option value="{{ m }}" {{ 'selected' if m == 60 }}>{{ _('%(n)s minutes', n=m) if m < 60 else (_('1 hour') if m == 60 else _('%(n)s hours', n=m // 60)) }}</option>{% endfor %}</select></div>
+      <div class="col-md-2"><button class="btn btn-fw-primary btn-sm w-100">{{ _('Show the password') }}</button></div>
+    </form>
+    {% else %}<p class="text-muted mb-0">{{ _('No device has an emergency account yet. An administrator creates them below.') }}</p>{% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="fw-card mb-3" id="card-emergency-accounts">
+  <div class="fw-card-header"><strong>{{ _('Emergency accounts') }}</strong></div>
+  <div class="fw-card-body">
+    {% if ready %}
+    <div class="fw-table-wrapper"><table class="fw-table">
+      <thead><tr><th>{{ _('Device') }}</th><th>{{ _('Account') }}</th><th>{{ _('State') }}</th><th>{{ _('Password changed') }}</th><th class="actions-col"></th></tr></thead>
+      <tbody>{% for u, a in ready %}
+        <tr><td><strong>{{ u.name }}</strong></td><td class="font-monospace">{{ a.username }}</td>
+          <td>{% if a.is_out %}<span class="fw-badge fw-badge-warning">{{ _('taken, until %(when)s UTC', when=when(a.expires_at)) }}</span>{% endif %} {% if not a.is_out or a.last_error %}{{ state(a) }}{% endif %}</td>
+          <td class="small">{{ when(a.changed_at) }}</td>
+          <td class="actions-col">
+            {% if a.is_out and current_user.can('appliances.emergency') %}{{ post(url_for('device_accounts.emergency_return', account_id=a.id), _('Give it back'), 'bi-check2', 'btn-fw-primary') }}{% endif %}
+            {% if manage %}{% if not a.is_out %}{{ post(url_for('device_accounts.change', account_id=a.id), _('Change now'), 'bi-arrow-repeat') }}{% endif %}
+            {% if a.last_error %}{{ post(url_for('device_accounts.find', account_id=a.id), _('Find the working password'), 'bi-search') }}{% endif %}
+            {{ post(url_for('device_accounts.remove', account_id=a.id), _('Remove'), 'bi-trash', confirm=_('Delete the emergency account of %(device)s?', device=u.name)) }}{% endif %}
+          </td></tr>{% endfor %}
+      </tbody></table></div>
+    {% endif %}
+    {% if manage and missing %}
+    <form method="post" action="{{ url_for('device_accounts.emergency_create') }}" class="mt-2">{{ csrf() }}
+      <p class="small mb-1">{{ _('Devices without one. SATOM creates the account "emergency" with full rights and tests it.') }}</p>
+      {{ device_boxes(missing) }}
+      <button class="btn btn-fw-outline btn-sm mt-2"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ _('Create on the chosen devices') }}</button>
+    </form>
+    {% elif not ready %}<p class="text-muted mb-0">{{ _('Nothing to show.') }}</p>{% endif %}
+  </div>
+</div>
+
+{% if manage and whole_fleet %}
+<div class="fw-card mb-3" id="card-sealed-copy">
+  <div class="fw-card-header"><strong><i class="bi bi-envelope-paper me-1" aria-hidden="true"></i>{{ _('Sealed copy, for when SATOM is down') }}</strong></div>
+  <div class="fw-card-body">
+    <p class="small">{{ _('One file with the emergency passwords of all devices, closed with a passphrase you type. SATOM does not keep the passphrase: without it nobody can open the file. Keep the file and the opener outside SATOM.') }}</p>
+    {% if sealed.stale %}<div class="fw-alert fw-alert-warning mb-2">{% if sealed.at %}{{ _('The last copy is from %(when)s UTC by %(who)s, and a password changed after that. Download a new one.', when=when(sealed.at), who=sealed.by) }}{% else %}{{ _('Nobody has downloaded a sealed copy yet.') }}{% endif %}</div>
+    {% elif sealed.at %}<p class="small text-muted">{{ _('The last copy is from %(when)s UTC by %(who)s, and it is up to date.', when=when(sealed.at), who=sealed.by) }}</p>{% endif %}
+    <form method="post" action="{{ url_for('device_accounts.sealed') }}" class="row g-2 align-items-end" data-turbo="false" autocomplete="off">{{ csrf() }}
+      <div class="col-md-4"><label class="form-label small" for="sc-a">{{ _('Passphrase (at least 16 characters)') }}</label>
+        <input type="password" class="form-control form-control-sm" id="sc-a" name="passphrase" minlength="16" required autocomplete="new-password"></div>
+      <div class="col-md-4"><label class="form-label small" for="sc-b">{{ _('The same passphrase again') }}</label>
+        <input type="password" class="form-control form-control-sm" id="sc-b" name="again" minlength="16" required autocomplete="new-password"></div>
+      <div class="col-md-4"><button class="btn btn-fw-primary btn-sm"><i class="bi bi-download me-1" aria-hidden="true"></i>{{ _('Download the sealed copy') }}</button>
+        <a class="btn btn-fw-outline btn-sm" href="{{ url_for('device_accounts.opener') }}" data-turbo="false">{{ _('Download the opener') }}</a></div>
+    </form>
+    <p class="small text-muted mb-0 mt-2">{{ _('To open it on any computer with Python:') }} <code>python3 open_sealed_accounts.py satom-emergency-….sealed.json</code></p>
+  </div>
+</div>
+{% endif %}
+
+<div class="fw-card mb-3" id="card-emergency-history">
+  <div class="fw-card-header"><strong>{{ _('Who took a password') }}</strong></div>
+  <div class="fw-card-body">
+    {% if events %}<div class="fw-table-wrapper"><table class="fw-table">
+      <thead><tr><th>{{ _('When (UTC)') }}</th><th>{{ _('Device') }}</th><th>{{ _('Person') }}</th><th>{{ _('Reason') }}</th><th>{{ _('Password changed after') }}</th></tr></thead>
+      <tbody>{% for e in events %}<tr><td class="small">{{ when(e.at) }}</td><td>{{ names.get(e.appliance_id, '—') }}</td><td>{{ e.username }}</td><td class="fw-col-break">{{ e.reason }}</td>
+        <td>{% if e.returned_at %}<span class="small">{{ when(e.returned_at) }}</span>{% else %}<span class="fw-badge fw-badge-warning">{{ _('not yet') }}</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<p class="text-muted mb-0">{{ _('Nobody has taken an emergency password.') }}</p>{% endif %}
+  </div>
+</div>
